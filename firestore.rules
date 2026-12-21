@@ -1,0 +1,142 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.playerName is string &&
+             data.playerName.size() >= 2 &&
+             data.playerName.size() <= 24 &&
+             data.createdAt is timestamp &&
+             data.updatedAt is timestamp;
+    }
+
+    function isValidGameResult(data) {
+      return data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.playerName is string &&
+             data.playerName.size() >= 2 &&
+             data.playerName.size() <= 24 &&
+             data.puzzleId is int &&
+             data.puzzleId >= 1 &&
+             data.puzzleId <= 100 &&
+             data.puzzleTitle is string &&
+             data.puzzleTitle.size() >= 1 &&
+             data.puzzleTitle.size() <= 40 &&
+             data.status in ['WON', 'GAVE_UP', 'LOST'] &&
+             data.checksUsed is int &&
+             data.checksUsed >= 0 &&
+             data.checksUsed <= 500 &&
+             data.hintsUsed is int &&
+             data.hintsUsed >= 0 &&
+             data.hintsUsed <= 50 &&
+             data.elapsedSeconds is int &&
+             data.elapsedSeconds >= 0 &&
+             data.elapsedSeconds <= 86400 &&
+             data.solvedCells is int &&
+             data.solvedCells >= 0 &&
+             data.solvedCells <= 25 &&
+             data.totalCells is int &&
+             data.totalCells >= 1 &&
+             data.totalCells <= 25 &&
+             data.solvedCells <= data.totalCells &&
+             data.zenMode is bool &&
+             data.visibility == 'public' &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time;
+    }
+
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+      allow list: if isSignedIn() && request.auth.uid == userId;
+
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       incoming().keys().hasAll(['userId', 'playerName', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'playerName', 'createdAt', 'updatedAt']) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().createdAt <= request.time &&
+                       incoming().updatedAt <= request.time;
+
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['playerName', 'updatedAt']);
+
+      allow delete: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+    }
+
+    match /game_results/{resultId} {
+      allow get: if isSignedIn() && isValidId(resultId) && existing().visibility == 'public';
+      allow list: if isSignedIn() && resource.data.visibility == 'public';
+
+      allow create: if isSignedIn() &&
+                       isValidId(resultId) &&
+                       incoming().keys().hasAll([
+                         'userId',
+                         'playerName',
+                         'puzzleId',
+                         'puzzleTitle',
+                         'status',
+                         'checksUsed',
+                         'hintsUsed',
+                         'elapsedSeconds',
+                         'solvedCells',
+                         'totalCells',
+                         'zenMode',
+                         'visibility',
+                         'createdAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId',
+                         'playerName',
+                         'puzzleId',
+                         'puzzleTitle',
+                         'status',
+                         'checksUsed',
+                         'hintsUsed',
+                         'elapsedSeconds',
+                         'solvedCells',
+                         'totalCells',
+                         'zenMode',
+                         'visibility',
+                         'createdAt'
+                       ]) &&
+                       isValidGameResult(incoming());
+
+      // Posted game stats are immutable to prevent score tampering
+      allow update: if false;
+
+      allow delete: if isSignedIn() &&
+                       isValidId(resultId) &&
+                       existing().userId == request.auth.uid;
+    }
+  }
+}

@@ -1,0 +1,928 @@
+package com.example.ui
+
+import android.util.Log
+import androidx.compose.runtime.Immutable
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.data.GridleRepository
+import com.example.data.PuzzleCatalog
+import com.example.data.SavedPuzzleState
+import com.example.data.local.AppPreferencesEntity
+import com.example.data.model.CellKey
+import com.example.data.model.Direction
+import com.example.data.model.GameStats
+import com.example.data.model.LetterFeedback
+import com.example.data.model.PuzzleClue
+import com.example.data.model.PuzzleDefinition
+import com.example.data.model.PuzzleStatus
+import com.example.data.model.WordGuess
+import com.example.data.online.FeedUiState
+import com.example.data.online.OnlineGameResult
+import com.example.data.online.OnlinePostState
+import com.example.data.online.OnlineRepository
+import com.example.game.WordleEvaluator
+import com.google.firebase.firestore.FirebaseFirestoreException
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+enum class ActiveScreen {
+    GAME,
+    ARCHIVE,
+    FEED
+}
+
+@Immutable
+data class FlipAnimationEvent(
+    val id: Int = 0,
+    val cells: List<CellKey> = emptyList(),
+    val feedbacks: List<LetterFeedback> = emptyList()
+)
+
+@Immutable
+data class ToastEvent(
+    val id: Int = 0,
+    val message: String = "",
+    val isWarning: Boolean = false
+)
+
+@Immutable
+data class GameUiState(
+    val isLoaded: Boolean = false,
+    val isAnonymous: Boolean = false,
+    val isProfileLoaded: Boolean = false,
+    val hasProfileDoc: Boolean = false,
+    val playerName: String = "",
+    val suggestedName: String = "",
+    val isSavingName: Boolean = false,
+    val nameError: String? = null,
+    val showChangeNameDialog: Boolean = false,
+    val showGiveUpDialog: Boolean = false,
+    val onlinePostState: OnlinePostState = OnlinePostState.Idle,
+    val lastResultSolvedCells: Int = 0,
+    val currentScreen: ActiveScreen = ActiveScreen.GAME,
+    val puzzle: PuzzleDefinition = PuzzleCatalog.getTodayPuzzle(),
+    val gridLetters: Map<CellKey, Char> = emptyMap(),
+    val lockedCells: Set<CellKey> = emptySet(),
+    val wordHistories: Map<String, List<WordGuess>> = emptyMap(),
+    val selectedCell: CellKey? = CellKey(0, 2),
+    val activeDirection: Direction = Direction.ACROSS,
+    val checksUsed: Int = 0,
+    val hintsUsed: Int = 0,
+    val elapsedSeconds: Int = 0,
+    val status: PuzzleStatus = PuzzleStatus.IN_PROGRESS,
+    val isZenSession: Boolean = false,
+    val prefs: AppPreferencesEntity = AppPreferencesEntity(),
+    val allProgress: Map<Int, SavedPuzzleState> = emptyMap(),
+    val stats: GameStats = GameStats(),
+    val flipEvent: FlipAnimationEvent = FlipAnimationEvent(),
+    val shakeCounter: Int = 0,
+    val toastEvent: ToastEvent? = null,
+    val showTutorialDialog: Boolean = false,
+    val showStatsDialog: Boolean = false,
+    val showSettingsDialog: Boolean = false,
+    val showResultDialog: Boolean = false,
+    val showAllCluesSheet: Boolean = false
+) {
+    val activeClue: PuzzleClue?
+        get() = selectedCell?.let { puzzle.getClueForCell(it, activeDirection) }
+
+    val activeClueHistory: List<WordGuess>
+        get() = activeClue?.let { wordHistories[it.wordKey].orEmpty() }.orEmpty()
+
+    val keyboardStates: Map<Char, LetterFeedback>
+        get() = WordleEvaluator.computeKeyboardStates(
+            clue = activeClue,
+            history = activeClueHistory,
+            lockedCells = lockedCells,
+            puzzle = puzzle
+        )
+
+    val checksRemaining: Int
+        get() = (puzzle.maxChecks - checksUsed).coerceAtLeast(0)
+
+    val hintsRemaining: Int
+        get() = (puzzle.maxHints - hintsUsed).coerceAtLeast(0)
+
+    val needsPlayerName: Boolean
+        get() = !isAnonymous && isProfileLoaded && playerName.isBlank()
+
+    val isCurrentPuzzleActive: Boolean
+        get() = status == PuzzleStatus.IN_PROGRESS
+}
+
+class GameViewModel(
+    private val repository: GridleRepository,
+    private val onlineRepository: OnlineRepository?,
+    val currentUserId: String,
+    googleDisplayName: String,
+    val isAnonymous: Boolean = false
+) : ViewModel() {
+
+    private val _uiState = MutableStateFlow(
+        GameUiState(
+            isAnonymous = isAnonymous,
+            isProfileLoaded = isAnonymous,
+            playerName = if (isAnonymous) ANONYMOUS_PLAYER_NAME else "",
+            suggestedName = if (isAnonymous) "" else googleDisplayName.trim().take(24)
+        )
+    )
+    val uiState: StateFlow<GameUiState> = _uiState.asStateFlow()
+
+    val feedState: StateFlow<FeedUiState> = if (isAnonymous || onlineRepository == null || currentUserId.isBlank()) {
+        flowOf<FeedUiState>(FeedUiState.RequiresSignIn)
+    } else {
+        onlineRepository.observePublicFeed(currentUserId)
+            .map<List<OnlineGameResult>, FeedUiState> { FeedUiState.Success(it) }
+            .catch { error ->
+                val firestoreError = generateSequence(error) { it.cause }
+                    .filterIsInstance<FirebaseFirestoreException>()
+                    .firstOrNull()
+                if (firestoreError == null && error is CancellationException) throw error
+                val rootError = firestoreError ?: error
+                Log.w(TAG, "Error observing public feed", rootError)
+                emit(FeedUiState.Error(rootError.message ?: "Failed to load online stats feed."))
+            }
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000L),
+        initialValue = if (isAnonymous) FeedUiState.RequiresSignIn else FeedUiState.Loading
+    )
+
+    private var timerJob: Job? = null
+    private var isAppInForeground: Boolean = true
+    private var toastSeq = 0
+    private var flipSeq = 0
+
+    init {
+        viewModelScope.launch {
+            launch {
+                repository.preferences.collect { prefs ->
+                    _uiState.update { it.copy(prefs = prefs) }
+                }
+            }
+            launch {
+                repository.allSavedProgress.collect { progressMap ->
+                    _uiState.update {
+                        it.copy(
+                            allProgress = progressMap,
+                            stats = repository.computeStats(progressMap)
+                        )
+                    }
+                }
+            }
+            if (!isAnonymous && onlineRepository != null && currentUserId.isNotBlank()) {
+                launch {
+                    onlineRepository.observeMyProfile(currentUserId)
+                        .catch { error ->
+                            val firestoreError = generateSequence(error) { it.cause }
+                                .filterIsInstance<FirebaseFirestoreException>()
+                                .firstOrNull()
+                            if (firestoreError == null && error is CancellationException) throw error
+                            Log.w(TAG, "Error observing profile", firestoreError ?: error)
+                            _uiState.update { it.copy(isProfileLoaded = true) }
+                        }
+                        .collect { profile ->
+                            _uiState.update {
+                                it.copy(
+                                    isProfileLoaded = true,
+                                    hasProfileDoc = profile != null,
+                                    playerName = profile?.playerName ?: it.playerName
+                                )
+                            }
+                        }
+                }
+            }
+
+            val initialPrefs = repository.preferences.first()
+            val startupPuzzle = PuzzleCatalog.getTodayPuzzle()
+            loadPuzzleInternal(startupPuzzle.id, initialPrefs)
+            _uiState.update {
+                it.copy(
+                    isLoaded = true,
+                    showTutorialDialog = !initialPrefs.hasSeenTutorial
+                )
+            }
+            startTimerLoop()
+        }
+    }
+
+    private suspend fun loadPuzzleInternal(puzzleId: Int, prefs: AppPreferencesEntity) {
+        val puzzle = PuzzleCatalog.getPuzzleById(puzzleId)
+        val saved = repository.getSavedProgress(puzzleId)
+        val firstClue = puzzle.acrossClueList().firstOrNull() ?: puzzle.clues.first()
+
+        if (saved != null) {
+            val initialCell = firstClue.cells.firstOrNull { it !in saved.lockedCells }
+                ?: firstClue.cells.first()
+            _uiState.update {
+                it.copy(
+                    puzzle = puzzle,
+                    gridLetters = saved.gridLetters,
+                    lockedCells = saved.lockedCells,
+                    wordHistories = saved.wordHistories,
+                    checksUsed = saved.checksUsed,
+                    hintsUsed = saved.hintsUsed,
+                    elapsedSeconds = saved.elapsedSeconds,
+                    status = saved.status,
+                    isZenSession = saved.isZenSession,
+                    selectedCell = initialCell,
+                    activeDirection = firstClue.direction,
+                    onlinePostState = OnlinePostState.Idle,
+                    lastResultSolvedCells = saved.lockedCells.size,
+                    showResultDialog = false,
+                    showGiveUpDialog = false,
+                    showAllCluesSheet = false,
+                    flipEvent = FlipAnimationEvent()
+                )
+            }
+        } else {
+            _uiState.update {
+                it.copy(
+                    puzzle = puzzle,
+                    gridLetters = emptyMap(),
+                    lockedCells = emptySet(),
+                    wordHistories = emptyMap(),
+                    checksUsed = 0,
+                    hintsUsed = 0,
+                    elapsedSeconds = 0,
+                    status = PuzzleStatus.IN_PROGRESS,
+                    isZenSession = prefs.zenMode,
+                    selectedCell = firstClue.cells.first(),
+                    activeDirection = firstClue.direction,
+                    onlinePostState = OnlinePostState.Idle,
+                    lastResultSolvedCells = 0,
+                    showResultDialog = false,
+                    showGiveUpDialog = false,
+                    showAllCluesSheet = false,
+                    flipEvent = FlipAnimationEvent()
+                )
+            }
+        }
+    }
+
+    private fun startTimerLoop() {
+        timerJob?.cancel()
+        timerJob = viewModelScope.launch {
+            while (true) {
+                delay(1000L)
+                val state = _uiState.value
+                val shouldTick = isAppInForeground &&
+                    state.isLoaded &&
+                    !state.needsPlayerName &&
+                    state.currentScreen == ActiveScreen.GAME &&
+                    state.status == PuzzleStatus.IN_PROGRESS &&
+                    !state.showTutorialDialog &&
+                    !state.showStatsDialog &&
+                    !state.showSettingsDialog &&
+                    !state.showResultDialog &&
+                    !state.showGiveUpDialog &&
+                    !state.showChangeNameDialog
+                if (shouldTick) {
+                    _uiState.update { it.copy(elapsedSeconds = it.elapsedSeconds + 1) }
+                    if (_uiState.value.elapsedSeconds % 5 == 0) {
+                        persistCurrentState()
+                    }
+                }
+            }
+        }
+    }
+
+    fun setAppForeground(inForeground: Boolean) {
+        isAppInForeground = inForeground
+        if (!inForeground) {
+            persistCurrentState()
+        }
+    }
+
+    fun savePlayerName(rawName: String) {
+        if (isAnonymous || onlineRepository == null) return
+        val state = _uiState.value
+        val trimmed = rawName.trim()
+        if (trimmed.length < 2 || trimmed.length > 24) {
+            _uiState.update { it.copy(nameError = "Please enter 2 to 24 characters.") }
+            return
+        }
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSavingName = true, nameError = null) }
+            val result = onlineRepository.savePlayerName(trimmed, state.hasProfileDoc)
+            result.onSuccess { savedName ->
+                _uiState.update {
+                    it.copy(
+                        isSavingName = false,
+                        hasProfileDoc = true,
+                        playerName = savedName,
+                        nameError = null,
+                        showChangeNameDialog = false,
+                        toastEvent = ToastEvent(
+                            id = ++toastSeq,
+                            message = "Playing as $savedName",
+                            isWarning = false
+                        )
+                    )
+                }
+            }.onFailure { err ->
+                _uiState.update {
+                    it.copy(
+                        isSavingName = false,
+                        nameError = err.localizedMessage ?: "Couldn't save name."
+                    )
+                }
+            }
+        }
+    }
+
+    fun navigateToArchive() {
+        persistCurrentState()
+        _uiState.update { it.copy(currentScreen = ActiveScreen.ARCHIVE) }
+    }
+
+    fun navigateToFeed() {
+        persistCurrentState()
+        _uiState.update {
+            it.copy(
+                currentScreen = ActiveScreen.FEED,
+                showResultDialog = false
+            )
+        }
+    }
+
+    fun navigateToGame() {
+        _uiState.update { it.copy(currentScreen = ActiveScreen.GAME) }
+    }
+
+    fun openPuzzle(puzzleId: Int) {
+        val target = PuzzleCatalog.getPuzzleById(puzzleId)
+        if (!PuzzleCatalog.isPublished(target)) {
+            showToast(
+                "Unlocks ${PuzzleCatalog.formatPublishDate(target)} (${target.dayOfWeekName} · Lv ${target.difficultyLevel})",
+                isWarning = true
+            )
+            return
+        }
+        viewModelScope.launch {
+            val prefs = repository.getPreferencesOnce()
+            repository.updatePreferences { it.copy(currentPuzzleId = puzzleId) }
+            loadPuzzleInternal(puzzleId, prefs)
+            _uiState.update { it.copy(currentScreen = ActiveScreen.GAME) }
+        }
+    }
+
+    fun openNextPuzzle() {
+        val currentId = _uiState.value.puzzle.id
+        val published = PuzzleCatalog.publishedPuzzles()
+        if (published.isEmpty()) return
+        val idx = published.indexOfFirst { it.id == currentId }
+        val next = published[(idx + 1) % published.size]
+        openPuzzle(next.id)
+    }
+
+    fun selectCell(cell: CellKey) {
+        val state = _uiState.value
+        if (state.puzzle.isBlack(cell.row, cell.col)) return
+        if (state.selectedCell == cell) {
+            toggleDirection()
+        } else {
+            val hasCurrentDir = state.puzzle.clues.any {
+                it.direction == state.activeDirection && it.contains(cell)
+            }
+            val newDir = if (hasCurrentDir) {
+                state.activeDirection
+            } else {
+                if (state.activeDirection == Direction.ACROSS) Direction.DOWN else Direction.ACROSS
+            }
+            _uiState.update { it.copy(selectedCell = cell, activeDirection = newDir) }
+        }
+    }
+
+    fun toggleDirection() {
+        val state = _uiState.value
+        val selected = state.selectedCell ?: return
+        val alt = if (state.activeDirection == Direction.ACROSS) Direction.DOWN else Direction.ACROSS
+        val hasAlt = state.puzzle.clues.any { it.direction == alt && it.contains(selected) }
+        if (hasAlt) {
+            _uiState.update { it.copy(activeDirection = alt) }
+        }
+    }
+
+    fun selectClue(clue: PuzzleClue) {
+        val state = _uiState.value
+        val target = clue.cells.firstOrNull { it !in state.lockedCells } ?: clue.cells.first()
+        _uiState.update {
+            it.copy(
+                selectedCell = target,
+                activeDirection = clue.direction,
+                showAllCluesSheet = false
+            )
+        }
+    }
+
+    fun moveToAdjacentClue(delta: Int) {
+        val state = _uiState.value
+        val all = state.puzzle.clues
+        if (all.isEmpty()) return
+        val currentIdx = all.indexOfFirst { it.wordKey == state.activeClue?.wordKey }
+        val nextIdx = if (currentIdx == -1) {
+            if (delta >= 0) 0 else all.lastIndex
+        } else {
+            (currentIdx + delta + all.size) % all.size
+        }
+        selectClue(all[nextIdx])
+    }
+
+    fun onKeyTap(letter: Char) {
+        val state = _uiState.value
+        if (state.status != PuzzleStatus.IN_PROGRESS) return
+        val clue = state.activeClue ?: return
+        val ch = letter.uppercaseChar()
+
+        val currentCell = state.selectedCell ?: return
+        val targetCell = if (currentCell in clue.cells && currentCell !in state.lockedCells) {
+            currentCell
+        } else {
+            clue.cells.firstOrNull { it !in state.lockedCells && state.gridLetters[it] == null }
+                ?: clue.cells.firstOrNull { it !in state.lockedCells }
+                ?: return
+        }
+
+        val updatedLetters = state.gridLetters.toMutableMap().apply { this[targetCell] = ch }
+        val currentPos = clue.cells.indexOf(targetCell)
+        val nextCell = ((currentPos + 1) until clue.cells.size)
+            .map { clue.cells[it] }
+            .firstOrNull { it !in state.lockedCells && updatedLetters[it] == null }
+            ?: ((currentPos + 1) until clue.cells.size)
+                .map { clue.cells[it] }
+                .firstOrNull { it !in state.lockedCells }
+            ?: targetCell
+
+        _uiState.update {
+            it.copy(gridLetters = updatedLetters, selectedCell = nextCell)
+        }
+        persistCurrentState()
+    }
+
+    fun onBackspace() {
+        val state = _uiState.value
+        if (state.status != PuzzleStatus.IN_PROGRESS) return
+        val clue = state.activeClue ?: return
+        val currentCell = state.selectedCell ?: return
+        val updatedLetters = state.gridLetters.toMutableMap()
+
+        if (currentCell !in state.lockedCells && updatedLetters[currentCell] != null) {
+            updatedLetters.remove(currentCell)
+            _uiState.update { it.copy(gridLetters = updatedLetters) }
+            persistCurrentState()
+            return
+        }
+
+        val pos = clue.cells.indexOf(currentCell)
+        val prevCell = (pos - 1 downTo 0)
+            .map { clue.cells[it] }
+            .firstOrNull { it !in state.lockedCells }
+
+        if (prevCell != null) {
+            updatedLetters.remove(prevCell)
+            _uiState.update { it.copy(gridLetters = updatedLetters, selectedCell = prevCell) }
+            persistCurrentState()
+        }
+    }
+
+    fun onCheckWord(): Boolean {
+        val state = _uiState.value
+        if (state.status != PuzzleStatus.IN_PROGRESS) return false
+        val clue = state.activeClue ?: return false
+
+        if (clue.cells.all { it in state.lockedCells }) {
+            moveToNextUnsolvedClue()
+            return false
+        }
+
+        val guessChars = clue.cells.map { cell ->
+            if (cell in state.lockedCells) state.puzzle.answerCharAt(cell.row, cell.col)
+            else state.gridLetters[cell]
+        }
+
+        if (guessChars.any { it == null }) {
+            _uiState.update {
+                it.copy(
+                    shakeCounter = it.shakeCounter + 1,
+                    toastEvent = ToastEvent(
+                        id = ++toastSeq,
+                        message = "Fill all ${clue.length} letters first",
+                        isWarning = true
+                    )
+                )
+            }
+            return false
+        }
+
+        val guessStr = guessChars.joinToString("")
+        val feedbacks = WordleEvaluator.evaluateGuess(guessStr, clue.answer)
+
+        val updatedLocked = state.lockedCells.toMutableSet()
+        val updatedLetters = state.gridLetters.toMutableMap()
+
+        clue.cells.forEachIndexed { idx, cell ->
+            if (feedbacks[idx] == LetterFeedback.CORRECT) {
+                updatedLocked.add(cell)
+                updatedLetters[cell] = clue.answer[idx]
+            }
+        }
+
+        val updatedHistories = state.wordHistories.toMutableMap()
+        val oldList = updatedHistories[clue.wordKey].orEmpty()
+        updatedHistories[clue.wordKey] = oldList + WordGuess(guessStr, feedbacks)
+
+        val isWrongGuess = feedbacks.any { it != LetterFeedback.CORRECT }
+        val newChecks = if (isWrongGuess) state.checksUsed + 1 else state.checksUsed
+        val allSolved = updatedLocked.containsAll(state.puzzle.whiteCells)
+        val outOfChecks = !allSolved && !state.isZenSession && newChecks >= state.puzzle.maxChecks
+
+        val newStatus = when {
+            allSolved -> PuzzleStatus.WON
+            outOfChecks -> PuzzleStatus.LOST
+            else -> PuzzleStatus.IN_PROGRESS
+        }
+
+        val wordSolvedNow = clue.cells.all { it in updatedLocked }
+        val toastMsg = when {
+            allSolved -> "Brilliant — Gridle solved!"
+            outOfChecks -> if (isAnonymous) "Out of checks — sign in to post!" else "Out of checks — stats posted!"
+            wordSolvedNow -> "${clue.wordKey} locked in!"
+            else -> null
+        }
+
+        val nextDirection = if (wordSolvedNow && !allSolved) {
+            findNextUnsolvedClue(state.puzzle, clue, updatedLocked)?.direction ?: state.activeDirection
+        } else {
+            state.activeDirection
+        }
+
+        _uiState.update {
+            it.copy(
+                gridLetters = updatedLetters,
+                lockedCells = updatedLocked,
+                wordHistories = updatedHistories,
+                checksUsed = newChecks,
+                status = newStatus,
+                lastResultSolvedCells = updatedLocked.size,
+                selectedCell = null,
+                activeDirection = nextDirection,
+                flipEvent = FlipAnimationEvent(
+                    id = ++flipSeq,
+                    cells = clue.cells,
+                    feedbacks = feedbacks
+                ),
+                toastEvent = toastMsg?.let { msg ->
+                    ToastEvent(id = ++toastSeq, message = msg, isWarning = outOfChecks)
+                }
+            )
+        }
+
+        persistCurrentState(
+            completedAtOverride = if (newStatus != PuzzleStatus.IN_PROGRESS) System.currentTimeMillis() else null
+        )
+
+        if (newStatus != PuzzleStatus.IN_PROGRESS) {
+            postCurrentResultOnline(solvedCellsCount = updatedLocked.size, status = newStatus)
+            viewModelScope.launch {
+                delay(850L)
+                _uiState.update { it.copy(showResultDialog = true) }
+            }
+        }
+        return true
+    }
+
+    fun onHint() {
+        val state = _uiState.value
+        if (state.status != PuzzleStatus.IN_PROGRESS) return
+        if (state.hintsRemaining <= 0) {
+            _uiState.update {
+                it.copy(
+                    toastEvent = ToastEvent(
+                        id = ++toastSeq,
+                        message = "No hints left for this puzzle",
+                        isWarning = true
+                    )
+                )
+            }
+            return
+        }
+
+        val clue = state.activeClue
+        val candidate = clue?.cells?.firstOrNull { it !in state.lockedCells }
+            ?: state.puzzle.whiteCells.firstOrNull { it !in state.lockedCells }
+            ?: return
+
+        val correctChar = state.puzzle.answerCharAt(candidate.row, candidate.col)
+        val updatedLetters = state.gridLetters.toMutableMap().apply { this[candidate] = correctChar }
+        val updatedLocked = state.lockedCells.toMutableSet().apply { add(candidate) }
+        val newHints = state.hintsUsed + 1
+
+        val allSolved = updatedLocked.containsAll(state.puzzle.whiteCells)
+        val newStatus = if (allSolved) PuzzleStatus.WON else PuzzleStatus.IN_PROGRESS
+
+        _uiState.update {
+            it.copy(
+                gridLetters = updatedLetters,
+                lockedCells = updatedLocked,
+                hintsUsed = newHints,
+                status = newStatus,
+                lastResultSolvedCells = updatedLocked.size,
+                selectedCell = candidate,
+                flipEvent = FlipAnimationEvent(
+                    id = ++flipSeq,
+                    cells = listOf(candidate),
+                    feedbacks = listOf(LetterFeedback.CORRECT)
+                ),
+                toastEvent = ToastEvent(
+                    id = ++toastSeq,
+                    message = "Revealed letter \"$correctChar\"",
+                    isWarning = false
+                )
+            )
+        }
+
+        persistCurrentState(
+            completedAtOverride = if (allSolved) System.currentTimeMillis() else null
+        )
+        if (allSolved) {
+            postCurrentResultOnline(solvedCellsCount = updatedLocked.size, status = PuzzleStatus.WON)
+            viewModelScope.launch {
+                delay(750L)
+                _uiState.update { it.copy(showResultDialog = true) }
+            }
+        }
+    }
+
+    fun confirmGiveUp() {
+        val state = _uiState.value
+        if (state.status != PuzzleStatus.IN_PROGRESS) return
+        val solvedBeforeGiveUp = state.lockedCells.size
+        val revealedLetters = state.gridLetters.toMutableMap()
+        val revealedLocked = state.lockedCells.toMutableSet()
+        for (cell in state.puzzle.whiteCells) {
+            revealedLetters[cell] = state.puzzle.answerCharAt(cell.row, cell.col)
+            revealedLocked.add(cell)
+        }
+
+        _uiState.update {
+            it.copy(
+                gridLetters = revealedLetters,
+                lockedCells = revealedLocked,
+                status = PuzzleStatus.GAVE_UP,
+                lastResultSolvedCells = solvedBeforeGiveUp,
+                showGiveUpDialog = false,
+                showResultDialog = true,
+                toastEvent = ToastEvent(
+                    id = ++toastSeq,
+                    message = if (isAnonymous) {
+                        "Solution revealed — sign in to post!"
+                    } else {
+                        "Solution revealed — posting stats!"
+                    },
+                    isWarning = false
+                )
+            )
+        }
+
+        persistCurrentState(completedAtOverride = System.currentTimeMillis())
+        postCurrentResultOnline(solvedCellsCount = solvedBeforeGiveUp, status = PuzzleStatus.GAVE_UP)
+    }
+
+    fun retryPostCurrentResult() {
+        val state = _uiState.value
+        if (state.status == PuzzleStatus.IN_PROGRESS) return
+        postCurrentResultOnline(
+            solvedCellsCount = state.lastResultSolvedCells,
+            status = state.status
+        )
+    }
+
+    private fun postCurrentResultOnline(solvedCellsCount: Int, status: PuzzleStatus) {
+        if (isAnonymous || onlineRepository == null) {
+            _uiState.update { it.copy(onlinePostState = OnlinePostState.SignInRequired) }
+            return
+        }
+        val state = _uiState.value
+        val name = state.playerName.ifBlank { state.suggestedName }.ifBlank { "Player" }
+        viewModelScope.launch {
+            _uiState.update { it.copy(onlinePostState = OnlinePostState.Posting) }
+            val result = onlineRepository.postGameResult(
+                playerName = name,
+                puzzle = state.puzzle,
+                status = status,
+                checksUsed = state.checksUsed,
+                hintsUsed = state.hintsUsed,
+                elapsedSeconds = state.elapsedSeconds,
+                solvedCells = solvedCellsCount,
+                zenMode = state.isZenSession
+            )
+            result.onSuccess {
+                _uiState.update { it.copy(onlinePostState = OnlinePostState.Posted) }
+            }.onFailure { err ->
+                _uiState.update {
+                    it.copy(
+                        onlinePostState = OnlinePostState.Failed(
+                            err.localizedMessage ?: "Could not post stats online."
+                        )
+                    )
+                }
+            }
+        }
+    }
+
+    fun deleteOnlineResult(resultId: String) {
+        if (isAnonymous || onlineRepository == null) return
+        viewModelScope.launch {
+            val res = onlineRepository.deleteMyResult(resultId)
+            res.onSuccess {
+                _uiState.update {
+                    it.copy(toastEvent = ToastEvent(++toastSeq, "Deleted posted result"))
+                }
+            }.onFailure { err ->
+                _uiState.update {
+                    it.copy(
+                        toastEvent = ToastEvent(
+                            ++toastSeq,
+                            err.localizedMessage ?: "Could not delete result",
+                            isWarning = true
+                        )
+                    )
+                }
+            }
+        }
+    }
+
+    fun resetCurrentPuzzle() {
+        val puzzle = _uiState.value.puzzle
+        viewModelScope.launch {
+            repository.deleteProgress(puzzle.id)
+            val firstClue = puzzle.acrossClueList().firstOrNull() ?: puzzle.clues.first()
+            _uiState.update {
+                it.copy(
+                    gridLetters = emptyMap(),
+                    lockedCells = emptySet(),
+                    wordHistories = emptyMap(),
+                    checksUsed = 0,
+                    hintsUsed = 0,
+                    elapsedSeconds = 0,
+                    status = PuzzleStatus.IN_PROGRESS,
+                    isZenSession = it.prefs.zenMode,
+                    onlinePostState = OnlinePostState.Idle,
+                    lastResultSolvedCells = 0,
+                    selectedCell = firstClue.cells.first(),
+                    activeDirection = firstClue.direction,
+                    showResultDialog = false,
+                    showSettingsDialog = false,
+                    showGiveUpDialog = false,
+                    flipEvent = FlipAnimationEvent(),
+                    toastEvent = ToastEvent(id = ++toastSeq, message = "Puzzle reset")
+                )
+            }
+        }
+    }
+
+    fun toggleDarkTheme() {
+        viewModelScope.launch {
+            repository.updatePreferences { it.copy(darkTheme = !it.darkTheme) }
+        }
+    }
+
+    fun toggleZenMode() {
+        viewModelScope.launch {
+            val next = !_uiState.value.prefs.zenMode
+            repository.updatePreferences { it.copy(zenMode = next) }
+            if (_uiState.value.status == PuzzleStatus.IN_PROGRESS && (_uiState.value.checksUsed == 0 || next)) {
+                _uiState.update { it.copy(isZenSession = next) }
+                persistCurrentState()
+            }
+        }
+    }
+
+    fun toggleHaptics() {
+        viewModelScope.launch {
+            repository.updatePreferences { it.copy(hapticsEnabled = !it.hapticsEnabled) }
+        }
+    }
+
+    fun dismissTutorial() {
+        viewModelScope.launch {
+            repository.updatePreferences { it.copy(hasSeenTutorial = true) }
+        }
+        _uiState.update { it.copy(showTutorialDialog = false) }
+    }
+
+    fun openTutorial() {
+        _uiState.update { it.copy(showTutorialDialog = true) }
+    }
+
+    fun setStatsDialogVisible(visible: Boolean) {
+        _uiState.update { it.copy(showStatsDialog = visible) }
+    }
+
+    fun setSettingsDialogVisible(visible: Boolean) {
+        _uiState.update { it.copy(showSettingsDialog = visible) }
+    }
+
+    fun setResultDialogVisible(visible: Boolean) {
+        _uiState.update { it.copy(showResultDialog = visible) }
+    }
+
+    fun setAllCluesSheetVisible(visible: Boolean) {
+        _uiState.update { it.copy(showAllCluesSheet = visible) }
+    }
+
+    fun setGiveUpDialogVisible(visible: Boolean) {
+        _uiState.update { it.copy(showGiveUpDialog = visible) }
+    }
+
+    fun setChangeNameDialogVisible(visible: Boolean) {
+        _uiState.update { it.copy(showChangeNameDialog = visible, nameError = null) }
+    }
+
+    fun clearToast() {
+        _uiState.update { it.copy(toastEvent = null) }
+    }
+
+    fun showToast(message: String, isWarning: Boolean = false) {
+        _uiState.update {
+            it.copy(toastEvent = ToastEvent(id = ++toastSeq, message = message, isWarning = isWarning))
+        }
+    }
+
+    fun buildShareText(): String {
+        val state = _uiState.value
+        val base = WordleEvaluator.buildShareCard(
+            puzzle = state.puzzle,
+            won = state.status == PuzzleStatus.WON,
+            checksUsed = state.checksUsed,
+            elapsedSeconds = state.elapsedSeconds,
+            isZen = state.isZenSession,
+            lockedCells = state.lockedCells,
+            hintsUsed = state.hintsUsed
+        )
+        val headerName = state.playerName.ifBlank { "Player" }
+        val statusNote = if (state.status == PuzzleStatus.GAVE_UP) " (Gave Up)" else ""
+        return "$headerName$statusNote — $base"
+    }
+
+    private fun moveToNextUnsolvedClue() {
+        val state = _uiState.value
+        val active = state.activeClue ?: return
+        val next = findNextUnsolvedClue(state.puzzle, active, state.lockedCells) ?: return
+        selectClue(next)
+    }
+
+    private fun findNextUnsolvedClue(
+        puzzle: PuzzleDefinition,
+        fromClue: PuzzleClue,
+        locked: Set<CellKey>
+    ): PuzzleClue? {
+        val clues = puzzle.clues
+        val idx = clues.indexOfFirst { it.wordKey == fromClue.wordKey }.coerceAtLeast(0)
+        for (offset in 1..clues.size) {
+            val candidate = clues[(idx + offset) % clues.size]
+            if (candidate.cells.any { it !in locked }) return candidate
+        }
+        return null
+    }
+
+    private fun persistCurrentState(completedAtOverride: Long? = null) {
+        val state = _uiState.value
+        if (!state.isLoaded) return
+        val snapshot = SavedPuzzleState(
+            puzzleId = state.puzzle.id,
+            gridLetters = state.gridLetters,
+            lockedCells = state.lockedCells,
+            wordHistories = state.wordHistories,
+            checksUsed = state.checksUsed,
+            hintsUsed = state.hintsUsed,
+            elapsedSeconds = state.elapsedSeconds,
+            status = state.status,
+            completedAtEpochMs = completedAtOverride ?: if (state.status != PuzzleStatus.IN_PROGRESS) {
+                state.allProgress[state.puzzle.id]?.completedAtEpochMs ?: System.currentTimeMillis()
+            } else 0L,
+            isZenSession = state.isZenSession
+        )
+        viewModelScope.launch {
+            repository.saveProgress(snapshot)
+        }
+    }
+
+    companion object {
+        const val ANONYMOUS_PLAYER_NAME = "anonymous"
+        private const val TAG = "GridleVM"
+    }
+}

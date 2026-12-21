@@ -1,0 +1,117 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Public-safe player profile holding chosen Gridle display name for online play (no PII stored).",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase Auth UID owning this profile."
+        },
+        "playerName": {
+          "type": "string",
+          "description": "Player-entered display name shown on posted game stats (2-24 chars)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["userId", "playerName", "createdAt", "updatedAt"]
+    },
+    "GameResult": {
+      "title": "GameResult",
+      "description": "Immutable posted game summary created when a player completes a puzzle, gives up, or runs out of checks.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase Auth UID of the player who posted this result."
+        },
+        "playerName": {
+          "type": "string",
+          "description": "Chosen display name at the time the puzzle finished (2-24 chars)."
+        },
+        "puzzleId": {
+          "type": "integer",
+          "description": "Puzzle catalog ID (1-100)."
+        },
+        "puzzleTitle": {
+          "type": "string",
+          "description": "Title of the puzzle (1-40 chars)."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["WON", "GAVE_UP", "LOST"],
+          "description": "Outcome of the game session."
+        },
+        "checksUsed": {
+          "type": "integer",
+          "description": "Total Wordle checks performed during this puzzle."
+        },
+        "hintsUsed": {
+          "type": "integer",
+          "description": "Total letter hints revealed."
+        },
+        "elapsedSeconds": {
+          "type": "integer",
+          "description": "Total elapsed play time in seconds."
+        },
+        "solvedCells": {
+          "type": "integer",
+          "description": "Number of white grid cells locked green."
+        },
+        "totalCells": {
+          "type": "integer",
+          "description": "Total white grid cells in the puzzle."
+        },
+        "zenMode": {
+          "type": "boolean",
+          "description": "Whether the session used unlimited-checks Zen Mode."
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"],
+          "description": "Visibility scope enabling aligned authenticated list queries."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "playerName",
+        "puzzleId",
+        "puzzleTitle",
+        "status",
+        "checksUsed",
+        "hintsUsed",
+        "elapsedSeconds",
+        "solvedCells",
+        "totalCells",
+        "zenMode",
+        "visibility",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-only player profile document storing the chosen Gridle display name."
+    },
+    "/game_results/{resultId}": {
+      "schema": { "$ref": "#/entities/GameResult" },
+      "description": "Shared online feed of immutable posted game stats visible to signed-in players."
+    }
+  }
+}
