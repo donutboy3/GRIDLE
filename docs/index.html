@@ -1,0 +1,1675 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#F7F6F2" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Gridle" />
+  <title>Gridle — Daily Wordle × Mini Crossword</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700&family=Playfair+Display:wght@700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --canvas: #F7F6F2;
+      --surface: #FFFFFF;
+      --surface-elevated: #EFEDE6;
+      --ink: #1A1A1A;
+      --muted: #5C5B57;
+      --outline: #D6D3C9;
+      --outline-soft: #E5E2DA;
+      --grid-frame: #333330;
+      --black-sq: #1B1B19;
+      --active-word: #DDEBF9;
+      --active-cell: #93C5FD;
+      --active-border: #1D62B8;
+      --green: #538D4E;
+      --green-soft: #E1EFE0;
+      --yellow: #C9B458;
+      --yellow-soft: #F7F0D2;
+      --absent: #787C7E;
+      --on-feedback: #FFFFFF;
+      --key-bg: #E2E0D8;
+      --key-ink: #1A1A1A;
+      --warning: #C14949;
+      --gold: #D18A27;
+      --shadow: 0 4px 18px rgba(26, 26, 26, 0.08);
+    }
+
+    body.dark {
+      --canvas: #121314;
+      --surface: #1C1D20;
+      --surface-elevated: #26282C;
+      --ink: #F2F1EC;
+      --muted: #A7A6A0;
+      --outline: #3A3C42;
+      --outline-soft: #2E3035;
+      --grid-frame: #4B4D52;
+      --black-sq: #0A0B0C;
+      --active-word: #22364D;
+      --active-cell: #2C6CB0;
+      --active-border: #60A5FA;
+      --green: #538D4E;
+      --green-soft: #1F331E;
+      --yellow: #B59F3B;
+      --yellow-soft: #3B3418;
+      --absent: #3E4044;
+      --on-feedback: #FFFFFF;
+      --key-bg: #3A3C40;
+      --key-ink: #F2F1EC;
+      --shadow: 0 6px 22px rgba(0, 0, 0, 0.45);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--canvas);
+      color: var(--ink);
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      min-height: 100dvh;
+      overscroll-behavior: none;
+    }
+
+    button {
+      font-family: inherit;
+      color: inherit;
+      cursor: pointer;
+      border: none;
+      background: none;
+      touch-action: manipulation;
+    }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .app {
+      max-width: 960px;
+      margin: 0 auto;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    }
+
+    /* Masthead */
+    .topbar {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 8px 10px 6px;
+      border-bottom: 1px solid var(--outline-soft);
+    }
+    .icon-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      transition: background 0.15s;
+    }
+    .icon-btn:hover { background: var(--surface-elevated); }
+    .icon-btn svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .masthead {
+      flex: 1;
+      text-align: center;
+      cursor: pointer;
+      padding: 2px 4px;
+      border-radius: 10px;
+      min-width: 0;
+    }
+    .masthead:hover { background: var(--surface-elevated); }
+    .brand {
+      font-family: 'Playfair Display', Georgia, serif;
+      font-weight: 700;
+      font-size: 28px;
+      line-height: 1.05;
+      letter-spacing: -0.02em;
+    }
+    .subbrand {
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-top: 2px;
+    }
+
+    /* Status strip */
+    .status-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 12px;
+      flex-wrap: wrap;
+    }
+    .pill-group { display: flex; align-items: center; gap: 6px; }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      border: 1px solid var(--outline);
+      background: var(--surface);
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .pill.green { background: var(--green-soft); color: var(--green); border-color: transparent; font-family: inherit; }
+    .pill.warn { background: rgba(193, 73, 73, 0.14); color: var(--warning); border-color: rgba(193, 73, 73, 0.4); font-family: inherit; }
+    .pill.zen { background: var(--active-word); color: var(--ink); border-color: transparent; font-family: inherit; }
+    .pill.hint-btn { background: var(--yellow-soft); color: var(--ink); border-color: rgba(209, 138, 39, 0.45); font-family: inherit; min-height: 36px; }
+    .pill.giveup-btn { background: rgba(193, 73, 73, 0.12); color: var(--warning); border-color: rgba(193, 73, 73, 0.45); font-family: inherit; min-height: 36px; }
+    .pill.result-btn { background: var(--green); color: #fff; border-color: transparent; font-family: inherit; min-height: 36px; }
+    .pill.result-btn.gave-up { background: var(--gold); }
+    .pill.result-btn.lost { background: var(--warning); }
+
+    /* Main game layout */
+    .game-layout {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 4px 10px 12px;
+      gap: 10px;
+    }
+    .board-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+    }
+    .clues-col {
+      display: none;
+      width: 100%;
+    }
+
+    @media (min-width: 780px) {
+      .game-layout {
+        flex-direction: row;
+        align-items: flex-start;
+        justify-content: center;
+        gap: 24px;
+        padding: 16px 20px 24px;
+      }
+      .board-col { max-width: 440px; flex: 1; }
+      .clues-col { display: flex; flex-direction: column; gap: 10px; flex: 0.9; max-width: 390px; max-height: calc(100dvh - 140px); overflow-y: auto; }
+      .mobile-clue-bar { display: none !important; }
+    }
+
+    /* Grid */
+    .grid-frame {
+      width: min(100%, 376px, calc(100dvh - 320px));
+      min-width: 240px;
+      aspect-ratio: 1 / 1;
+      background: var(--grid-frame);
+      border: 3px solid var(--grid-frame);
+      border-radius: 10px;
+      padding: 2px;
+      box-shadow: var(--shadow);
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      grid-template-rows: repeat(5, 1fr);
+      gap: 2px;
+      user-select: none;
+    }
+    @media (min-width: 780px) {
+      .grid-frame { width: min(100%, 390px); }
+    }
+    .grid-frame.shake {
+      animation: shake 0.32s ease-in-out;
+    }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-8px); }
+      40% { transform: translateX(8px); }
+      60% { transform: translateX(-6px); }
+      80% { transform: translateX(6px); }
+    }
+    .cell {
+      position: relative;
+      border-radius: 3px;
+      background: var(--surface);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: clamp(20px, 6vw, 28px);
+      color: var(--ink);
+      cursor: pointer;
+      transition: background 0.2s, color 0.18s, border-color 0.15s;
+      border: 0 solid transparent;
+    }
+    .cell.black {
+      background: var(--black-sq);
+      cursor: default;
+    }
+    .cell.active-word {
+      background: var(--active-word);
+      border: 1px solid rgba(29, 98, 184, 0.35);
+    }
+    .cell.selected {
+      background: var(--active-cell);
+      border: 2.5px solid var(--active-border);
+    }
+    body.dark .cell.selected:not(.fb-correct):not(.fb-present):not(.fb-absent) {
+      color: #FFFFFF;
+    }
+    .cell.fb-correct { background: var(--green); color: var(--on-feedback); }
+    .cell.fb-present { background: var(--yellow); color: var(--on-feedback); }
+    .cell.fb-absent { background: var(--absent); color: var(--on-feedback); }
+    .cell.selected.fb-correct,
+    .cell.selected.fb-present,
+    .cell.selected.fb-absent {
+      border: 3px solid var(--active-border);
+    }
+    .cell.active-word.fb-correct:not(.selected),
+    .cell.active-word.fb-present:not(.selected),
+    .cell.active-word.fb-absent:not(.selected) {
+      border: 1.5px solid rgba(255, 255, 255, 0.65);
+    }
+    .cell.flip {
+      animation: flip 0.34s ease;
+    }
+    @keyframes flip {
+      0% { transform: rotateX(0deg); }
+      50% { transform: rotateX(90deg); }
+      100% { transform: rotateX(0deg); }
+    }
+    .cell-num {
+      position: absolute;
+      top: 2px;
+      left: 3px;
+      font-size: 10px;
+      font-weight: 700;
+      line-height: 1;
+      color: var(--muted);
+    }
+    .cell.fb-correct .cell-num,
+    .cell.fb-present .cell-num,
+    .cell.fb-absent .cell-num { color: rgba(255,255,255,0.85); }
+    body.dark .cell.selected .cell-num { color: rgba(255,255,255,0.9); }
+    .cell-lock {
+      position: absolute;
+      top: 2px;
+      right: 3px;
+      font-size: 9px;
+      opacity: 0.55;
+      line-height: 1;
+    }
+
+    /* Clue bar */
+    .clue-bar {
+      width: 100%;
+      max-width: 460px;
+      background: var(--surface);
+      border: 1px solid var(--outline);
+      border-radius: 14px;
+      padding: 6px 6px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+    }
+    .clue-bar.solved { border-color: rgba(83, 141, 78, 0.55); }
+    .clue-row {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .clue-body {
+      flex: 1;
+      min-width: 0;
+      padding: 4px 6px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .clue-body:hover { background: var(--surface-elevated); }
+    .clue-badge-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 3px;
+    }
+    .clue-badge {
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 5px;
+      background: var(--active-word);
+      color: var(--ink);
+    }
+    .clue-badge.solved { background: var(--green); color: #fff; }
+    .clue-text {
+      font-size: 14px;
+      font-weight: 600;
+      line-height: 1.3;
+    }
+    .clue-text.empty { color: var(--muted); }
+    .clue-hint {
+      font-size: 12px;
+      color: var(--muted);
+      padding: 2px 12px 4px;
+    }
+    .history-strip {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 4px 10px 4px;
+    }
+    .history-pill {
+      display: inline-flex;
+      gap: 2px;
+      padding: 3px 4px;
+      border-radius: 6px;
+      background: var(--surface-elevated);
+      flex-shrink: 0;
+    }
+    .history-tile {
+      width: 20px;
+      height: 20px;
+      border-radius: 3px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-size: 11px;
+      font-weight: 800;
+    }
+    .history-tile.CORRECT { background: var(--green); }
+    .history-tile.PRESENT { background: var(--yellow); }
+    .history-tile.ABSENT { background: var(--absent); }
+
+    /* Side clue list (desktop) */
+    .clue-list-section-title {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--muted);
+      letter-spacing: 0.08em;
+      margin: 6px 0 4px;
+    }
+    .clue-item {
+      width: 100%;
+      text-align: left;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 12px;
+      border-radius: 10px;
+      background: var(--surface);
+      border: 1px solid var(--outline-soft);
+      margin-bottom: 5px;
+      font-size: 13px;
+      transition: background 0.15s;
+    }
+    .clue-item:hover { background: var(--surface-elevated); }
+    .clue-item.selected { background: var(--active-word); border-color: var(--active-border); }
+    .clue-item.solved { background: var(--green-soft); }
+    .clue-item-key {
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 700;
+      font-size: 12px;
+      width: 28px;
+      flex-shrink: 0;
+    }
+    .clue-item.solved .clue-item-key { color: var(--green); }
+
+    /* On-screen keyboard */
+    .keyboard {
+      width: 100%;
+      max-width: 480px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding-bottom: 4px;
+    }
+    .kb-row {
+      display: flex;
+      gap: 5px;
+      justify-content: center;
+    }
+    .kb-key {
+      flex: 1;
+      height: 48px;
+      min-width: 0;
+      border-radius: 7px;
+      background: var(--key-bg);
+      color: var(--key-ink);
+      font-size: 14px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.06s, background 0.15s, opacity 0.15s;
+    }
+    .kb-key:active:not(:disabled) { transform: scale(0.94); }
+    .kb-key.wide { flex: 1.65; font-size: 12px; letter-spacing: 0.03em; }
+    .kb-key.CORRECT { background: var(--green); color: #fff; }
+    .kb-key.PRESENT { background: var(--yellow); color: #fff; }
+    .kb-key.ABSENT { background: var(--absent); color: #fff; }
+    .kb-key.submit-ready { background: var(--green); color: #fff; }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      top: 66px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      background: var(--ink);
+      color: var(--canvas);
+      padding: 9px 16px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 700;
+      box-shadow: var(--shadow);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.18s, transform 0.18s;
+      z-index: 200;
+      max-width: calc(100vw - 32px);
+      text-align: center;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .toast.warn { background: var(--warning); color: #fff; }
+
+    /* Modals & Welcome overlay */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(18, 19, 20, 0.56);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+      backdrop-filter: blur(2px);
+    }
+    .overlay.full-canvas {
+      background: var(--canvas);
+      backdrop-filter: none;
+    }
+    .card {
+      width: 100%;
+      max-width: 440px;
+      max-height: 90dvh;
+      overflow-y: auto;
+      background: var(--surface);
+      border: 1px solid var(--outline);
+      border-radius: 22px;
+      padding: 22px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .card.wide { max-width: 560px; }
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .card h2 {
+      margin: 0;
+      font-family: 'Playfair Display', Georgia, serif;
+      font-size: 24px;
+    }
+    .card p { margin: 0; font-size: 14px; color: var(--muted); line-height: 1.45; }
+    .tile-logo { display: flex; gap: 6px; justify-content: center; margin: 4px 0; }
+    .tile-logo span {
+      width: 34px; height: 34px; border-radius: 6px;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-weight: 800; color: #fff; font-size: 16px;
+    }
+    .input {
+      width: 100%;
+      height: 48px;
+      border-radius: 12px;
+      border: 1.5px solid var(--outline);
+      background: var(--canvas);
+      color: var(--ink);
+      padding: 0 14px;
+      font-size: 15px;
+      font-family: inherit;
+      outline: none;
+    }
+    .input:focus { border-color: var(--active-border); }
+    .btn {
+      width: 100%;
+      min-height: 48px;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 15px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 0 16px;
+      transition: opacity 0.15s;
+    }
+    .btn.primary { background: var(--green); color: #fff; }
+    .btn.gold { background: var(--gold); color: #fff; }
+    .btn.outline { background: transparent; border: 1px solid var(--outline); color: var(--ink); }
+    .btn.danger { background: transparent; color: var(--warning); }
+    .btn-row { display: flex; gap: 8px; }
+    .btn-row .btn { flex: 1; }
+    .divider { height: 1px; background: var(--outline-soft); margin: 2px 0; }
+
+    /* Stats & Archive helpers */
+    .stats-grid { display: flex; justify-content: space-around; gap: 6px; text-align: center; }
+    .stat-num { font-family: 'JetBrains Mono', monospace; font-size: 22px; font-weight: 700; }
+    .stat-lbl { font-size: 11px; color: var(--muted); font-weight: 600; }
+    .dist-row { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+    .dist-lbl { width: 28px; font-size: 12px; font-weight: 700; font-family: 'JetBrains Mono', monospace; }
+    .dist-track { flex: 1; height: 24px; background: var(--surface-elevated); border-radius: 6px; overflow: hidden; display: flex; align-items: center; }
+    .dist-fill { height: 100%; background: var(--green); color: #fff; font-size: 12px; font-weight: 800; display: flex; align-items: center; justify-content: flex-end; padding: 0 8px; min-width: 28px; }
+    .dist-fill.zero { background: var(--key-bg); color: var(--muted); justify-content: center; }
+
+    .ladder { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+    .ladder-cell {
+      border-radius: 6px; padding: 4px 2px; text-align: center; font-size: 11px; font-weight: 800;
+    }
+    .ladder-cell.today { outline: 2px solid var(--ink); color: #fff; }
+    .archive-item {
+      width: 100%; text-align: left;
+      display: flex; align-items: center; gap: 12px;
+      padding: 12px; border-radius: 14px;
+      border: 1px solid var(--outline);
+      background: var(--surface);
+    }
+    .archive-item.current { border: 2px solid var(--green); }
+    .archive-item.locked { opacity: 0.58; cursor: not-allowed; }
+    .mini-grid {
+      display: grid; grid-template-columns: repeat(5, 8px); grid-template-rows: repeat(5, 8px);
+      gap: 1.5px; background: var(--grid-frame); padding: 2px; border-radius: 5px; flex-shrink: 0;
+    }
+    .mini-sq { width: 8px; height: 8px; border-radius: 1.5px; background: var(--surface); }
+    .mini-sq.blk { background: var(--black-sq); }
+    .mini-sq.ok { background: var(--green); }
+    .mini-sq.gu { background: var(--gold); }
+    .tag {
+      display: inline-block; font-size: 10px; font-weight: 800;
+      padding: 2px 6px; border-radius: 5px;
+    }
+    .setting-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 0; cursor: pointer;
+    }
+    .switch {
+      width: 44px; height: 26px; border-radius: 99px; background: var(--outline);
+      position: relative; transition: background 0.18s; flex-shrink: 0;
+    }
+    .switch::after {
+      content: ""; position: absolute; top: 3px; left: 3px;
+      width: 20px; height: 20px; border-radius: 50%; background: #fff;
+      transition: transform 0.18s;
+    }
+    .switch.on { background: var(--green); }
+    .switch.on::after { transform: translateX(18px); }
+    .result-grid { display: grid; grid-template-columns: repeat(5, 20px); gap: 4px; margin: 4px auto; }
+    .result-sq { width: 20px; height: 20px; border-radius: 4px; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="app" id="app">
+    <header class="topbar">
+      <button class="icon-btn" id="btn-archive" title="Archive" aria-label="Open puzzle archive">
+        <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+      </button>
+      <button class="icon-btn" id="btn-help" title="How to Play" aria-label="How to play">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 0 1 5 0c0 1.5-2.5 2-2.5 3.5"/><circle cx="12" cy="16.5" r=".7" fill="currentColor" stroke="none"/></svg>
+      </button>
+      <div class="masthead" id="masthead" title="Change player name">
+        <div class="brand">Gridle</div>
+        <div class="subbrand" id="subbrand">anonymous · Loading…</div>
+      </div>
+      <button class="icon-btn" id="btn-stats" title="Statistics" aria-label="Open statistics">
+        <svg viewBox="0 0 24 24"><path d="M6 20V10M12 20V4M18 20v-7"/></svg>
+      </button>
+      <button class="icon-btn" id="btn-settings" title="Settings" aria-label="Open settings">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 .99-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51.99H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      </button>
+    </header>
+
+    <div class="status-strip">
+      <div class="pill-group">
+        <span class="pill" id="timer-pill">00:00</span>
+        <span class="pill green" id="checks-pill">3 left</span>
+      </div>
+      <div class="pill-group" id="action-pills">
+        <button class="pill hint-btn" id="btn-hint" aria-label="Reveal a hint letter">💡 <span id="hint-count">2</span></button>
+        <button class="pill giveup-btn" id="btn-giveup" aria-label="Give up and reveal solution">⚑ Give Up</button>
+      </div>
+    </div>
+
+    <main class="game-layout">
+      <div class="board-col">
+        <div class="grid-frame" id="grid-frame" role="grid" aria-label="Crossword puzzle grid"></div>
+
+        <div class="clue-bar mobile-clue-bar" id="mobile-clue-bar">
+          <div class="clue-row">
+            <button class="icon-btn" id="btn-prev-clue" aria-label="Previous clue">‹</button>
+            <div class="clue-body" id="clue-body">
+              <div class="clue-badge-row" id="clue-badge-row"></div>
+              <div class="clue-text" id="clue-text">Tap any box to select a clue</div>
+            </div>
+            <button class="icon-btn" id="btn-all-clues" aria-label="All clues">≡</button>
+            <button class="icon-btn" id="btn-next-clue" aria-label="Next clue">›</button>
+          </div>
+          <div id="clue-history"></div>
+        </div>
+
+        <div class="keyboard" id="keyboard"></div>
+      </div>
+
+      <aside class="clues-col" id="desktop-clues">
+        <div class="clue-bar" id="desktop-clue-bar">
+          <div class="clue-row">
+            <button class="icon-btn" id="btn-prev-clue-d" aria-label="Previous clue">‹</button>
+            <div class="clue-body" id="clue-body-d">
+              <div class="clue-badge-row" id="clue-badge-row-d"></div>
+              <div class="clue-text" id="clue-text-d">Tap any box to select a clue</div>
+            </div>
+            <button class="icon-btn" id="btn-next-clue-d" aria-label="Next clue">›</button>
+          </div>
+          <div id="clue-history-d"></div>
+        </div>
+        <div id="desktop-clue-list"></div>
+      </aside>
+    </main>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div id="modal-root"></div>
+
+  <script>
+    (() => {
+      // ============================================================
+      // 14 Verified 5x5 Daily Puzzles (2 complete Mon-Sun weeks)
+      // Launch epoch: Monday, December 14, 2026 (dayOffset = 0)
+      // ============================================================
+      const LAUNCH_Y = 2026, LAUNCH_M = 11, LAUNCH_D = 14; // Month 0-indexed: Dec = 11
+      const TIER_DESC = { 1: "Easiest", 2: "Easy", 3: "Gentle", 4: "Moderate", 5: "Tricky", 6: "Tough", 7: "Hardest" };
+      const TIER_COLOR = { 1: "#538D4E", 2: "#4F9A6E", 3: "#7FA35C", 4: "#D18A27", 5: "#D17D38", 6: "#C85B40", 7: "#C14949" };
+
+      const RAW_PUZZLES = [
+        { id:1, title:"Quiet Hours", tag:"Mon · Lv 1", lvl:1, day:"Monday", off:0, maxChecks:3, maxHints:2,
+          rows:["##SET","GRAVE","RULER","ALARM","BED##"],
+          a:{1:"Part of a tennis match",4:"Very serious expression",6:"Tool for drawing straight lines",7:"Clock sound that wakes you up",8:"Furniture you sleep on"},
+          d:{1:"Bowl of fresh lettuce and veggies",2:"At any time at all",3:"School semester",4:"Take quickly with your hand",5:"A guideline to follow"} },
+        { id:2, title:"Robin Hood", tag:"Tue · Lv 2", lvl:2, day:"Tuesday", off:1, maxChecks:3, maxHints:2,
+          rows:["#PAR#","ARROW","ROGUE","MOUNT","#FED#"],
+          a:{1:"Standard score on a golf hole",4:"Projectile shot from a bow",6:"Mischievous rule-breaker",7:"Climb onto a horse",8:"Gave dinner to"},
+          d:{1:"Evidence that settles a case",2:"Debate a disagreement",3:"Shaped like a ring or coin",4:"Where a shirt sleeve goes",5:"Soaked from the rain"} },
+        { id:3, title:"Safari Dusk", tag:"Wed · Lv 3", lvl:3, day:"Wednesday", off:2, maxChecks:3, maxHints:2,
+          rows:["SAW##","LIONS","ADMIT","PEACE","##NEW"],
+          a:{1:"Toothed shop blade, or caught sight of",4:"Prideful savanna cats",7:"Confess to a slip-up",8:"Quiet after a truce",9:"Straight out of the box"},
+          d:{1:"High-five sound",2:"Right-hand helper",3:"Adult heroine",5:"Warm and courteous",6:"Slow-simmered comfort bowl"} },
+        { id:4, title:"Ski Lodge", tag:"Thu · Lv 4", lvl:4, day:"Thursday", off:3, maxChecks:3, maxHints:2,
+          rows:["##POP","SLOPE","TOWEL","EVENT","PER##"],
+          a:{1:"Balloon burst or fizzy drink",4:"Run for skiers or line's tilt",6:"What throws in when conceding",7:"Highlighted date on a calendar",8:"Rate connector, as in miles ___ hour"},
+          d:{1:"Grid energy or exponent",2:"Ready for business",3:"Bombard with snowballs",4:"One flight unit",5:"Zero, on a tennis court"} },
+        { id:5, title:"Encore!", tag:"Fri · Lv 5", lvl:5, day:"Friday", off:4, maxChecks:3, maxHints:2,
+          rows:["ELDER","REEL#","AGAIN","#ALTO","ALTER"],
+          a:{1:"Council senior — or berry bush",5:"Angler's drum, or lively jig",6:"Curtain-call demand",8:"Harmony line below soprano",9:"Hem, as a cuff"},
+          d:{1:"Pitcher's key stat, or epoch",2:"Clear of any statute",3:"Distributed a fresh hand",4:"Inner-circle best",7:"Negative pair-up"} },
+        { id:6, title:"Gallery Walk", tag:"Sat · Lv 6", lvl:6, day:"Saturday", off:5, maxChecks:3, maxHints:2,
+          rows:["##ELF","#TRIO","FRAME","EASE#","EYE##"],
+          a:{1:"Mischievous folklore sprite",4:"Power chord lineup, maybe",5:"Curator's edge, or setup job",6:"Unfussed poise",7:"Still center of the gale"},
+          d:{1:"Strike from the record",2:"Key note in a gimlet",3:"Storybook nemesis",4:"Bistro carrier",5:"Flat charge"} },
+        { id:7, title:"Matinee", tag:"Sun · Lv 7", lvl:7, day:"Sunday", off:6, maxChecks:3, maxHints:2,
+          rows:["BUD##","OPERA","SOLAR","SNAKE","##YEA"],
+          a:{1:"Dormant promise on a bough",4:"Aria venue — or a web browser",7:"Driven by fusion miles away",8:"Winding thread, or plumber's tool",9:"Roll-call nod in marble halls"},
+          d:{1:"Final stage hurdle, to gamers",2:"Preposition in many a fable's opener",3:"Concourse board dread",5:"Pitch angle — or autumn sweep",6:"Length times breadth"} },
+        { id:8, title:"First Flight", tag:"Mon · Lv 1", lvl:1, day:"Monday", off:7, maxChecks:3, maxHints:2,
+          rows:["#FAN#","PILOT","UNITE","TAKEN","#LED#"],
+          a:{1:"Cooling desk gadget",4:"Person who flies an airplane",6:"Join together as one team",7:"Already occupied, like a chair",8:"Showed the way forward"},
+          d:{1:"Last game of a championship",2:"Very much the same",3:"Wrote down as a reminder",4:"Place something gently down",5:"Number of fingers on two hands"} },
+        { id:9, title:"Harbor Table", tag:"Tue · Lv 2", lvl:2, day:"Tuesday", off:8, maxChecks:3, maxHints:2,
+          rows:["#COD#","TOWER","OUNCE","PLEAD","#DRY#"],
+          a:{1:"Classic fish-and-chips catch",4:"Tall landmark like Big Ben",6:"Small unit of weight (1/16 pound)",7:"Ask earnestly in court",8:"No longer damp"},
+          d:{1:"Was able to",2:"Person holding the deed or key",3:"Slow breakdown over time",4:"Highest point or spinning toy",5:"Color of a ripe strawberry"} },
+        { id:10, title:"Low Tide", tag:"Wed · Lv 3", lvl:3, day:"Wednesday", off:9, maxChecks:3, maxHints:2,
+          rows:["ARC##","GIRL#","OCEAN","#HATE","##MET"],
+          a:{1:"Rainbow's gentle curve",4:"Young heroine of a tale",6:"Tide-maker on the coast",8:"Strong opposite of adore",9:"Shook hands for the first time"},
+          d:{1:"Back in the past",2:"Decadent, like dark fudge",3:"Best layer at the top",5:"Missing the early bus",7:"What remains after taxes"} },
+        { id:11, title:"Rainy Mood", tag:"Thu · Lv 4", lvl:4, day:"Thursday", off:10, maxChecks:3, maxHints:2,
+          rows:["ANGRY","CURE#","TRAIT","#SIGH","PENNY"],
+          a:{1:"Flushed with storm clouds, mood-wise",5:"Fix for a complaint, or preserve meat",6:"Inherited quirk",8:"Audible exhale of relief",9:"Wishing-well toss"},
+          d:{1:"Part of a stage bill",2:"Ward mainstay",3:"Streak in cut oak",4:"Stretch on the throne",7:"Bard's possessive"} },
+        { id:12, title:"Studio Desk", tag:"Fri · Lv 5", lvl:5, day:"Friday", off:11, maxChecks:3, maxHints:2,
+          rows:["##TAB","#FACE","PASTE","ARTS#","WEE##"],
+          a:{1:"Keep it open, at the bar or browser",4:"Meet head-on, or clock's front",5:"Drop from the clipboard",6:"Liberal ___ major",7:"Pint-sized, in Perthshire"},
+          d:{1:"Knack for picking good design",2:"Statute entries, or curtain spans",3:"Hive architect",4:"Rider's toll",5:"Velvet glove's rival on a cat"} },
+        { id:13, title:"Daily Note", tag:"Sat · Lv 6", lvl:6, day:"Saturday", off:12, maxChecks:3, maxHints:2,
+          rows:["TIP##","ORES#","TODAY","#NAME","##LET"],
+          a:{1:"Slight tilt, or extra on the check",4:"Raw seams beneath the hill",6:"Issue stamped on the masthead",8:"Credit line",9:"Do-over serve in tennis"},
+          d:{1:"Wee one, or quick tally",2:"Press flat — or pump at the gym",3:"Bicycle crank driver, or sustain bar",5:"Dead ringer",7:"Even so"} },
+        { id:14, title:"Stagecraft", tag:"Sun · Lv 7", lvl:7, day:"Sunday", off:13, maxChecks:3, maxHints:2,
+          rows:["#FUR#","MONEY","ALIVE","PIOUS","#ONE#"],
+          a:{1:"Fine coat that needs no loom",4:"Backbone of a bid, or idiomatically talks",6:"Still humming, as a wire",7:"Given to solemn observance",8:"Lonely prime? No — unit before them"},
+          d:{1:"Tall bound volume of loose leaves",2:"Joint pact — or set combine",3:"Skits, songs, and spotlight satire",4:"Projection on flat paper",5:"Motion carried"} }
+      ];
+
+      function buildPuzzle(raw) {
+        const size = 5, cellNumbers = {}, clues = [], whiteCells = [];
+        let nextNum = 1;
+        for (let r = 0; r < size; r++) {
+          for (let c = 0; c < size; c++) {
+            if (raw.rows[r][c] === "#") continue;
+            const k = `${r}_${c}`;
+            whiteCells.push(k);
+            const sa = (c === 0 || raw.rows[r][c - 1] === "#") && c + 1 < size && raw.rows[r][c + 1] !== "#";
+            const sd = (r === 0 || raw.rows[r - 1][c] === "#") && r + 1 < size && raw.rows[r + 1][c] !== "#";
+            if (sa || sd) {
+              const num = nextNum++;
+              cellNumbers[k] = num;
+              if (sa) {
+                let cc = c, ans = "", cells = [];
+                while (cc < size && raw.rows[r][cc] !== "#") { ans += raw.rows[r][cc]; cells.push(`${r}_${cc}`); cc++; }
+                clues.push({ num, dir: "A", wordKey: `${num}A`, ans, cells, text: raw.a[num] });
+              }
+              if (sd) {
+                let rr = r, ans = "", cells = [];
+                while (rr < size && raw.rows[rr][c] !== "#") { ans += raw.rows[rr][c]; cells.push(`${rr}_${c}`); rr++; }
+                clues.push({ num, dir: "D", wordKey: `${num}D`, ans, cells, text: raw.d[num] });
+              }
+            }
+          }
+        }
+        clues.sort((x, y) => (x.dir === y.dir ? x.num - y.num : x.dir === "A" ? -1 : 1));
+        return { ...raw, size, cellNumbers, clues, whiteCells };
+      }
+
+      const PUZZLES = RAW_PUZZLES.map(buildPuzzle);
+
+      // Schedule helpers
+      function launchDate() { return new Date(LAUNCH_Y, LAUNCH_M, LAUNCH_D, 0, 0, 0, 0); }
+      function daysSinceLaunch() {
+        const now = new Date();
+        const mid = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
+        return Math.round((mid - launchDate()) / 86400000);
+      }
+      function isPublished(p, off = daysSinceLaunch()) { return p.off <= off; }
+      function publishedPuzzles(off = daysSinceLaunch()) {
+        const list = PUZZLES.filter(p => isPublished(p, off));
+        return list.length ? list : [getTodayPuzzle(off)];
+      }
+      function getTodayPuzzle(off = daysSinceLaunch()) {
+        const mod = ((off % PUZZLES.length) + PUZZLES.length) % PUZZLES.length;
+        return PUZZLES[mod];
+      }
+      function formatPublishDate(p) {
+        const d = launchDate();
+        d.setDate(d.getDate() + p.off);
+        return d.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+      }
+      function formatTimer(sec) {
+        const m = Math.floor(sec / 60), s = sec % 60;
+        return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+      }
+
+      // Wordle evaluation
+      const PRIO = { NONE: 0, ABSENT: 1, PRESENT: 2, CORRECT: 3 };
+      function evaluateGuess(guess, answer) {
+        const g = guess.toUpperCase(), a = answer.toUpperCase(), n = g.length;
+        const res = Array(n).fill("ABSENT"), rem = {};
+        for (let i = 0; i < n; i++) {
+          if (g[i] === a[i]) res[i] = "CORRECT";
+          else rem[a[i]] = (rem[a[i]] || 0) + 1;
+        }
+        for (let i = 0; i < n; i++) {
+          if (res[i] === "CORRECT") continue;
+          if ((rem[g[i]] || 0) > 0) { res[i] = "PRESENT"; rem[g[i]]--; }
+        }
+        return res;
+      }
+
+      function cellHintState(cellKey, puzzle, letters, locked, histories) {
+        if (locked.has(cellKey)) return "CORRECT";
+        const typed = (letters[cellKey] || "").toUpperCase();
+        if (!typed) return "NONE";
+        let best = "NONE";
+        for (const clue of puzzle.clues) {
+          const idx = clue.cells.indexOf(cellKey);
+          if (idx === -1) continue;
+          const hist = histories[clue.wordKey];
+          if (!hist || !hist.length) continue;
+          const latest = hist[hist.length - 1];
+          if (latest.guess[idx] && latest.guess[idx].toUpperCase() === typed) {
+            const fb = latest.fb[idx];
+            if (PRIO[fb] > PRIO[best]) best = fb;
+          }
+        }
+        return best;
+      }
+
+      function computeKeyboardStates(clue, history, locked, puzzle) {
+        const map = {};
+        if (!clue) return map;
+        const up = (ch, fb) => { if (PRIO[fb] > PRIO[map[ch] || "NONE"]) map[ch] = fb; };
+        for (const att of history) {
+          for (let i = 0; i < att.guess.length; i++) up(att.guess[i].toUpperCase(), att.fb[i]);
+        }
+        for (const k of clue.cells) {
+          if (locked.has(k)) {
+            const [r, c] = k.split("_").map(Number);
+            up(puzzle.rows[r][c], "CORRECT");
+          }
+        }
+        return map;
+      }
+
+      // Persistence
+      const STORE_KEY = "gridle_web_v1";
+      function loadStore() {
+        try {
+          const raw = localStorage.getItem(STORE_KEY);
+          if (raw) return JSON.parse(raw);
+        } catch {}
+        return { playerName: null, dark: false, zen: false, progress: {} };
+      }
+      function saveStore() {
+        try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch {}
+      }
+      const store = loadStore();
+
+      // Active state
+      let currentPuzzle = getTodayPuzzle();
+      let letters = {};
+      let locked = new Set();
+      let histories = {};
+      let checksUsed = 0;
+      let hintsUsed = 0;
+      let elapsedSeconds = 0;
+      let status = "IN_PROGRESS";
+      let isZenSession = !!store.zen;
+      let lastSolvedCells = 0;
+      let selectedCell = null;
+      let activeDir = "A";
+      let activeModal = null;
+      let flipSet = new Set();
+      let timerHandle = null;
+      let toastTimer = null;
+
+      function persistProgress(completedAt = null) {
+        const prev = store.progress[currentPuzzle.id] || {};
+        store.progress[currentPuzzle.id] = {
+          letters: { ...letters },
+          locked: Array.from(locked),
+          histories: JSON.parse(JSON.stringify(histories)),
+          checksUsed,
+          hintsUsed,
+          elapsedSeconds,
+          status,
+          isZenSession,
+          completedAt: completedAt ?? (status !== "IN_PROGRESS" ? (prev.completedAt || Date.now()) : 0),
+          lastSolvedCells
+        };
+        saveStore();
+      }
+
+      function loadPuzzle(puzzle) {
+        currentPuzzle = puzzle;
+        const saved = store.progress[puzzle.id];
+        const firstClue = puzzle.clues[0];
+        if (saved) {
+          letters = { ...(saved.letters || {}) };
+          locked = new Set(saved.locked || []);
+          histories = JSON.parse(JSON.stringify(saved.histories || {}));
+          checksUsed = saved.checksUsed || 0;
+          hintsUsed = saved.hintsUsed || 0;
+          elapsedSeconds = saved.elapsedSeconds || 0;
+          status = saved.status || "IN_PROGRESS";
+          isZenSession = !!saved.isZenSession;
+          lastSolvedCells = saved.lastSolvedCells ?? locked.size;
+          selectedCell = firstClue.cells.find(k => !locked.has(k)) || firstClue.cells[0];
+          activeDir = firstClue.dir;
+        } else {
+          letters = {};
+          locked = new Set();
+          histories = {};
+          checksUsed = 0;
+          hintsUsed = 0;
+          elapsedSeconds = 0;
+          status = "IN_PROGRESS";
+          isZenSession = !!store.zen;
+          lastSolvedCells = 0;
+          selectedCell = firstClue.cells[0];
+          activeDir = firstClue.dir;
+        }
+        if (status !== "IN_PROGRESS") selectedCell = null;
+        flipSet.clear();
+        render();
+      }
+
+      function getActiveClue() {
+        if (!selectedCell) return null;
+        return currentPuzzle.clues.find(c => c.dir === activeDir && c.cells.includes(selectedCell))
+          || currentPuzzle.clues.find(c => c.cells.includes(selectedCell))
+          || null;
+      }
+
+      function computeStats() {
+        const finished = Object.values(store.progress)
+          .filter(s => ["WON", "LOST", "GAVE_UP"].includes(s.status) && !s.isZenSession)
+          .sort((a, b) => (a.completedAt || 0) - (b.completedAt || 0));
+        const wonList = finished.filter(s => s.status === "WON");
+        let streak = 0, maxStreak = 0, run = 0;
+        for (const item of finished) {
+          if (item.status === "WON") { run++; if (run > maxStreak) maxStreak = run; }
+          else run = 0;
+        }
+        streak = run;
+        const fastest = wonList.length ? Math.min(...wonList.map(w => w.elapsedSeconds || 0)) : null;
+        const dist = { "0": 0, "1": 0, "2": 0, "3+": 0 };
+        for (const w of wonList) {
+          const c = w.checksUsed || 0;
+          dist[c === 0 ? "0" : c === 1 ? "1" : c === 2 ? "2" : "3+"]++;
+        }
+        return {
+          played: finished.length,
+          won: wonList.length,
+          winPct: finished.length ? Math.round((wonList.length * 100) / finished.length) : 0,
+          streak,
+          maxStreak,
+          fastest,
+          dist
+        };
+      }
+
+      function toast(msg, warn = false) {
+        const el = document.getElementById("toast");
+        el.textContent = msg;
+        el.className = "toast show" + (warn ? " warn" : "");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove("show"), 2000);
+      }
+
+      function startTimer() {
+        clearInterval(timerHandle);
+        timerHandle = setInterval(() => {
+          if (document.hidden || activeModal || !store.playerName || status !== "IN_PROGRESS") return;
+          elapsedSeconds++;
+          document.getElementById("timer-pill").textContent = formatTimer(elapsedSeconds);
+          if (elapsedSeconds % 5 === 0) persistProgress();
+        }, 1000);
+      }
+
+      // Game actions
+      function selectCell(k) {
+        const [r, c] = k.split("_").map(Number);
+        if (currentPuzzle.rows[r][c] === "#") return;
+        if (selectedCell === k) {
+          toggleDirection();
+        } else {
+          const hasDir = currentPuzzle.clues.some(cl => cl.dir === activeDir && cl.cells.includes(k));
+          if (!hasDir) activeDir = activeDir === "A" ? "D" : "A";
+          selectedCell = k;
+        }
+        render();
+      }
+      function toggleDirection() {
+        if (!selectedCell) return;
+        const alt = activeDir === "A" ? "D" : "A";
+        if (currentPuzzle.clues.some(cl => cl.dir === alt && cl.cells.includes(selectedCell))) {
+          activeDir = alt;
+          render();
+        }
+      }
+      function selectClue(clue) {
+        activeDir = clue.dir;
+        selectedCell = clue.cells.find(k => !locked.has(k)) || clue.cells[0];
+        if (activeModal === "clues") closeModal();
+        render();
+      }
+      function moveClue(delta) {
+        const all = currentPuzzle.clues;
+        const active = getActiveClue();
+        const idx = active ? all.findIndex(c => c.wordKey === active.wordKey) : -1;
+        const nextIdx = idx === -1 ? (delta >= 0 ? 0 : all.length - 1) : (idx + delta + all.length) % all.length;
+        selectClue(all[nextIdx]);
+      }
+
+      function handleKey(letter) {
+        if (status !== "IN_PROGRESS") return;
+        const clue = getActiveClue();
+        if (!clue || !selectedCell) return;
+        const ch = letter.toUpperCase();
+        const target = (clue.cells.includes(selectedCell) && !locked.has(selectedCell))
+          ? selectedCell
+          : clue.cells.find(k => !locked.has(k) && !letters[k]) || clue.cells.find(k => !locked.has(k));
+        if (!target) return;
+        letters[target] = ch;
+        const pos = clue.cells.indexOf(target);
+        const next = clue.cells.slice(pos + 1).find(k => !locked.has(k) && !letters[k])
+          || clue.cells.slice(pos + 1).find(k => !locked.has(k))
+          || target;
+        selectedCell = next;
+        persistProgress();
+        render();
+      }
+
+      function handleBackspace() {
+        if (status !== "IN_PROGRESS") return;
+        const clue = getActiveClue();
+        if (!clue || !selectedCell) return;
+        if (!locked.has(selectedCell) && letters[selectedCell]) {
+          delete letters[selectedCell];
+        } else {
+          const pos = clue.cells.indexOf(selectedCell);
+          for (let i = pos - 1; i >= 0; i--) {
+            if (!locked.has(clue.cells[i])) {
+              selectedCell = clue.cells[i];
+              delete letters[selectedCell];
+              break;
+            }
+          }
+        }
+        persistProgress();
+        render();
+      }
+
+      function handleCheck() {
+        if (status !== "IN_PROGRESS") return;
+        const clue = getActiveClue();
+        if (!clue) return;
+        if (clue.cells.every(k => locked.has(k))) {
+          moveClue(1);
+          return;
+        }
+        const chars = clue.cells.map(k => {
+          if (locked.has(k)) { const [r, c] = k.split("_").map(Number); return currentPuzzle.rows[r][c]; }
+          return letters[k] || null;
+        });
+        if (chars.some(c => !c)) {
+          const frame = document.getElementById("grid-frame");
+          frame.classList.remove("shake");
+          void frame.offsetWidth;
+          frame.classList.add("shake");
+          toast(`Fill all ${clue.cells.length} letters first`, true);
+          return;
+        }
+        const guess = chars.join("");
+        const fb = evaluateGuess(guess, clue.ans);
+        clue.cells.forEach((k, i) => {
+          if (fb[i] === "CORRECT") {
+            locked.add(k);
+            letters[k] = clue.ans[i];
+          }
+        });
+        histories[clue.wordKey] = [...(histories[clue.wordKey] || []), { guess, fb }];
+
+        const isWrong = fb.some(f => f !== "CORRECT");
+        if (isWrong) checksUsed++;
+
+        const allSolved = currentPuzzle.whiteCells.every(k => locked.has(k));
+        const outOfChecks = !allSolved && !isZenSession && checksUsed >= currentPuzzle.maxChecks;
+        if (allSolved) status = "WON";
+        else if (outOfChecks) status = "LOST";
+        lastSolvedCells = locked.size;
+
+        // Deselect all boxes after CHECK so correctness colors show cleanly
+        selectedCell = null;
+        flipSet = new Set(clue.cells);
+        persistProgress(status !== "IN_PROGRESS" ? Date.now() : null);
+        render();
+        setTimeout(() => flipSet.clear(), 420);
+
+        if (allSolved) {
+          toast("Brilliant — Gridle solved!");
+          setTimeout(() => openModal("result"), 650);
+        } else if (outOfChecks) {
+          toast("Out of checks!", true);
+          setTimeout(() => openModal("result"), 650);
+        } else if (!isWrong) {
+          toast(`${clue.wordKey} locked in!`);
+        }
+      }
+
+      function handleHint() {
+        if (status !== "IN_PROGRESS") return;
+        const left = Math.max(0, currentPuzzle.maxHints - hintsUsed);
+        if (left <= 0) { toast("No hints left for this puzzle", true); return; }
+        const clue = getActiveClue();
+        const candidate = (clue && clue.cells.find(k => !locked.has(k)))
+          || currentPuzzle.whiteCells.find(k => !locked.has(k));
+        if (!candidate) return;
+        const [r, c] = candidate.split("_").map(Number);
+        const ch = currentPuzzle.rows[r][c];
+        letters[candidate] = ch;
+        locked.add(candidate);
+        hintsUsed++;
+        selectedCell = candidate;
+        flipSet = new Set([candidate]);
+        const allSolved = currentPuzzle.whiteCells.every(k => locked.has(k));
+        if (allSolved) status = "WON";
+        lastSolvedCells = locked.size;
+        persistProgress(allSolved ? Date.now() : null);
+        render();
+        toast(`Revealed letter "${ch}"`);
+        setTimeout(() => flipSet.clear(), 420);
+        if (allSolved) setTimeout(() => openModal("result"), 650);
+      }
+
+      function confirmGiveUp() {
+        if (status !== "IN_PROGRESS") return;
+        lastSolvedCells = locked.size;
+        for (const k of currentPuzzle.whiteCells) {
+          const [r, c] = k.split("_").map(Number);
+          letters[k] = currentPuzzle.rows[r][c];
+          locked.add(k);
+        }
+        status = "GAVE_UP";
+        selectedCell = null;
+        persistProgress(Date.now());
+        closeModal();
+        render();
+        openModal("result");
+      }
+
+      function resetPuzzle() {
+        delete store.progress[currentPuzzle.id];
+        saveStore();
+        closeModal();
+        loadPuzzle(currentPuzzle);
+        toast("Puzzle reset");
+      }
+
+      function shareText() {
+        const name = store.playerName || "anonymous";
+        const suffix = status === "GAVE_UP" ? " (Gave Up)" : "";
+        const score = isZenSession && status === "WON"
+          ? `${checksUsed} wrong (Zen)`
+          : status === "WON" ? `${checksUsed}/${currentPuzzle.maxChecks} wrong` : `X/${currentPuzzle.maxChecks} wrong`;
+        const rows = [];
+        for (let r = 0; r < 5; r++) {
+          let line = "";
+          for (let c = 0; c < 5; c++) {
+            const k = `${r}_${c}`;
+            if (currentPuzzle.rows[r][c] === "#") line += "⬛";
+            else if (status === "GAVE_UP") line += "🟨";
+            else if (locked.has(k)) line += "🟩";
+            else line += "⬜";
+          }
+          rows.push(line);
+        }
+        return `${name}${suffix} — Gridle #${currentPuzzle.id} (${currentPuzzle.day} Lv ${currentPuzzle.lvl})\n${score} · ${formatTimer(elapsedSeconds)}\n\n${rows.join("\n")}`;
+      }
+
+      // Rendering
+      function renderClueBar(prefix, clue, isSolved, hist) {
+        const badgeRow = document.getElementById(`clue-badge-row${prefix}`);
+        const textEl = document.getElementById(`clue-text${prefix}`);
+        const histEl = document.getElementById(`clue-history${prefix}`);
+        const barEl = document.getElementById(prefix ? "desktop-clue-bar" : "mobile-clue-bar");
+        barEl.classList.toggle("solved", isSolved);
+
+        if (clue) {
+          badgeRow.innerHTML = `<span class="clue-badge ${isSolved ? "solved" : ""}">${clue.num} ${clue.dir === "A" ? "ACROSS" : "DOWN"} · ${clue.cells.length}</span>${isSolved ? `<span style="color:var(--green);font-size:13px;font-weight:800">✓ Locked</span>` : ""}`;
+          textEl.textContent = clue.text;
+          textEl.classList.remove("empty");
+          if (hist.length) {
+            histEl.innerHTML = `<div class="history-strip">${[...hist].reverse().map(att =>
+              `<div class="history-pill">${att.guess.split("").map((ch, i) => `<span class="history-tile ${att.fb[i]}">${ch}</span>`).join("")}</div>`
+            ).join("")}</div>`;
+          } else {
+            histEl.innerHTML = `<div class="clue-hint">Fill this word and tap CHECK for Wordle color feedback.</div>`;
+          }
+        } else {
+          badgeRow.innerHTML = "";
+          textEl.textContent = "Tap any box to select a clue";
+          textEl.classList.add("empty");
+          histEl.innerHTML = "";
+        }
+      }
+
+      function render() {
+        document.body.classList.toggle("dark", !!store.dark);
+        const metaTheme = document.querySelector('meta[name="theme-color"]');
+        if (metaTheme) metaTheme.content = store.dark ? "#121314" : "#F7F6F2";
+
+        const pName = store.playerName || "anonymous";
+        document.getElementById("subbrand").textContent = `${pName} · ${currentPuzzle.tag} · ${TIER_DESC[currentPuzzle.lvl]}`;
+        document.getElementById("timer-pill").textContent = formatTimer(elapsedSeconds);
+
+        const checksLeft = Math.max(0, currentPuzzle.maxChecks - checksUsed);
+        const checksPill = document.getElementById("checks-pill");
+        if (isZenSession) {
+          checksPill.textContent = "Zen ∞";
+          checksPill.className = "pill zen";
+        } else {
+          checksPill.textContent = `${checksLeft} left`;
+          checksPill.className = `pill ${checksLeft <= 1 ? "warn" : "green"}`;
+        }
+
+        const actions = document.getElementById("action-pills");
+        if (status !== "IN_PROGRESS") {
+          const cls = status === "WON" ? "" : status === "GAVE_UP" ? "gave-up" : "lost";
+          const lbl = status === "WON" ? "Result" : status === "GAVE_UP" ? "Stats" : "Result";
+          actions.innerHTML = `<button class="pill result-btn ${cls}" id="btn-view-result">${lbl}</button>`;
+          document.getElementById("btn-view-result").onclick = () => openModal("result");
+        } else {
+          const hintsLeft = Math.max(0, currentPuzzle.maxHints - hintsUsed);
+          actions.innerHTML = `
+            <button class="pill hint-btn" id="btn-hint" ${hintsLeft <= 0 ? "disabled" : ""}>💡 ${hintsLeft}</button>
+            <button class="pill giveup-btn" id="btn-giveup">⚑ Give Up</button>
+          `;
+          document.getElementById("btn-hint").onclick = handleHint;
+          document.getElementById("btn-giveup").onclick = () => openModal("giveup");
+        }
+
+        const activeClue = getActiveClue();
+        const activeSolved = !!activeClue && activeClue.cells.every(k => locked.has(k));
+        const activeComplete = !!activeClue && activeClue.cells.every(k => locked.has(k) || !!letters[k]);
+        const activeHist = activeClue ? (histories[activeClue.wordKey] || []) : [];
+
+        // Grid
+        const frame = document.getElementById("grid-frame");
+        frame.innerHTML = "";
+        for (let r = 0; r < 5; r++) {
+          for (let c = 0; c < 5; c++) {
+            const k = `${r}_${c}`;
+            const cellEl = document.createElement("div");
+            if (currentPuzzle.rows[r][c] === "#") {
+              cellEl.className = "cell black";
+              frame.appendChild(cellEl);
+              continue;
+            }
+            const fb = cellHintState(k, currentPuzzle, letters, locked, histories);
+            const isSel = k === selectedCell;
+            const inWord = !!activeClue && activeClue.cells.includes(k);
+            const cls = ["cell"];
+            if (fb !== "NONE") cls.push(`fb-${fb.toLowerCase()}`);
+            if (isSel) cls.push("selected");
+            else if (inWord) cls.push("active-word");
+            if (flipSet.has(k)) cls.push("flip");
+            cellEl.className = cls.join(" ");
+            cellEl.onclick = () => selectCell(k);
+
+            const num = currentPuzzle.cellNumbers[k];
+            if (num) {
+              const n = document.createElement("span");
+              n.className = "cell-num";
+              n.textContent = num;
+              cellEl.appendChild(n);
+            }
+            if (locked.has(k)) {
+              const lk = document.createElement("span");
+              lk.className = "cell-lock";
+              lk.textContent = "🔒";
+              cellEl.appendChild(lk);
+            }
+            const ch = locked.has(k) ? currentPuzzle.rows[r][c] : (letters[k] || "");
+            if (ch) {
+              const tx = document.createElement("span");
+              tx.textContent = ch;
+              cellEl.appendChild(tx);
+            }
+            frame.appendChild(cellEl);
+          }
+        }
+
+        // Clue bars
+        renderClueBar("", activeClue, activeSolved, activeHist);
+        renderClueBar("-d", activeClue, activeSolved, activeHist);
+
+        // Desktop clue list
+        const listEl = document.getElementById("desktop-clue-list");
+        const renderGroup = (dir, title) => {
+          const items = currentPuzzle.clues.filter(c => c.dir === dir).map(cl => {
+            const solved = cl.cells.every(k => locked.has(k));
+            const sel = activeClue && activeClue.wordKey === cl.wordKey;
+            return `<button class="clue-item ${sel ? "selected" : solved ? "solved" : ""}" data-wk="${cl.wordKey}">
+              <span class="clue-item-key">${cl.wordKey}</span>
+              <span style="flex:1">${cl.text}</span>
+              ${solved ? `<span style="color:var(--green);font-weight:800">✓</span>` : ""}
+            </button>`;
+          }).join("");
+          return `<div class="clue-list-section-title">${title}</div>${items}`;
+        };
+        listEl.innerHTML = renderGroup("A", "ACROSS") + renderGroup("D", "DOWN");
+        listEl.querySelectorAll(".clue-item").forEach(btn => {
+          btn.onclick = () => {
+            const cl = currentPuzzle.clues.find(x => x.wordKey === btn.dataset.wk);
+            if (cl) selectClue(cl);
+          };
+        });
+
+        // Keyboard
+        const kbStates = computeKeyboardStates(activeClue, activeHist, locked, currentPuzzle);
+        const kbEnabled = status === "IN_PROGRESS" && !!activeClue;
+        const rows = ["QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"];
+        const kbEl = document.getElementById("keyboard");
+        kbEl.innerHTML = rows.map((row, rIdx) => {
+          const keys = row.split("").map(ch => {
+            const st = kbStates[ch] || "";
+            return `<button class="kb-key ${st}" data-k="${ch}" ${kbEnabled ? "" : "disabled"}>${ch}</button>`;
+          }).join("");
+          if (rIdx === 2) {
+            const ready = activeComplete && !activeSolved;
+            return `<div class="kb-row">
+              <button class="kb-key wide ${ready ? "submit-ready" : ""}" data-k="ENTER" ${kbEnabled ? "" : "disabled"}>CHECK</button>
+              ${keys}
+              <button class="kb-key wide" data-k="BACK" ${kbEnabled ? "" : "disabled"} aria-label="Delete">⌫</button>
+            </div>`;
+          }
+          return `<div class="kb-row">${keys}</div>`;
+        }).join("");
+        kbEl.querySelectorAll(".kb-key").forEach(btn => {
+          btn.onclick = () => {
+            const k = btn.dataset.k;
+            if (k === "ENTER") handleCheck();
+            else if (k === "BACK") handleBackspace();
+            else handleKey(k);
+          };
+        });
+      }
+
+      // Modals
+      const modalRoot = document.getElementById("modal-root");
+      function closeModal() {
+        activeModal = null;
+        modalRoot.innerHTML = "";
+      }
+
+      function openModal(type) {
+        activeModal = type;
+        if (type === "welcome") {
+          modalRoot.innerHTML = `
+            <div class="overlay full-canvas">
+              <div class="card" style="text-align:center">
+                <h2 style="font-size:34px">Gridle</h2>
+                <div class="tile-logo">
+                  <span style="background:var(--green)">G</span>
+                  <span style="background:var(--yellow)">R</span>
+                  <span style="background:var(--outline);color:var(--ink)">I</span>
+                  <span style="background:var(--green)">D</span>
+                </div>
+                <p>One new 5×5 puzzle every day — easiest on Monday (Level 1) and hardest on Sunday (Level 7). Correct checks are free; you get 3 wrong checks.</p>
+                <input class="input" id="welcome-name" maxlength="24" placeholder="Enter your player name (2–24 chars)" />
+                <button class="btn primary" id="welcome-start">Start Playing</button>
+                <button class="btn outline" id="welcome-anon">Play as anonymous</button>
+                <p style="font-size:11px">Anonymous players use the name "anonymous". Progress saves right in your browser.</p>
+              </div>
+            </div>`;
+          const inp = document.getElementById("welcome-name");
+          document.getElementById("welcome-start").onclick = () => {
+            const v = inp.value.trim();
+            if (v.length < 2 || v.length > 24) { toast("Enter 2 to 24 characters", true); return; }
+            store.playerName = v; saveStore(); closeModal(); render();
+          };
+          document.getElementById("welcome-anon").onclick = () => {
+            store.playerName = "anonymous"; saveStore(); closeModal(); render();
+          };
+          inp.onkeydown = e => { if (e.key === "Enter") document.getElementById("welcome-start").click(); };
+        }
+
+        if (type === "help") {
+          modalRoot.innerHTML = `
+            <div class="overlay" data-bg="1">
+              <div class="card">
+                <div class="card-header"><h2>How to Play</h2><button class="icon-btn" data-close="1">✕</button></div>
+                <p>One new 5×5 puzzle is published daily — easiest on Monday (Level 1) and hardest on Sunday (Level 7). Fill any clue word and tap <strong>CHECK</strong> for Wordle color clues. <strong>Correct words are free;</strong> only wrong checks count (3 per puzzle).</p>
+                <div class="divider"></div>
+                <p><strong style="color:var(--green)">Green:</strong> Locked right into the grid — solves crossing clues too!</p>
+                <p><strong style="color:var(--yellow)">Yellow:</strong> Letter belongs somewhere else in that word.</p>
+                <p><strong style="color:var(--absent)">Gray:</strong> Letter is not in that word. Checked colors stay visible until you change the letter.</p>
+                <p><strong style="color:var(--active-border)">Blue:</strong> Currently selected box (separate from Wordle yellow!). Tap a selected box again to switch Across / Down.</p>
+                <button class="btn primary" data-close="1">Got it — Play!</button>
+              </div>
+            </div>`;
+        }
+
+        if (type === "giveup") {
+          modalRoot.innerHTML = `
+            <div class="overlay" data-bg="1">
+              <div class="card">
+                <h2>Give up this puzzle?</h2>
+                <p>This will reveal the full solution and record your stats (${formatTimer(elapsedSeconds)}, ${checksUsed} wrong checks, ${locked.size}/${currentPuzzle.whiteCells.length} cells solved).</p>
+                <div class="btn-row">
+                  <button class="btn outline" data-close="1">Cancel</button>
+                  <button class="btn gold" id="do-giveup">Give Up</button>
+                </div>
+              </div>
+            </div>`;
+          document.getElementById("do-giveup").onclick = confirmGiveUp;
+        }
+
+        if (type === "result") {
+          const st = computeStats();
+          const title = status === "WON" ? "Solved!" : status === "GAVE_UP" ? "Gave Up" : "Out of Checks";
+          const color = status === "WON" ? "var(--green)" : status === "GAVE_UP" ? "var(--gold)" : "var(--warning)";
+          let sqHtml = "";
+          for (let r = 0; r < 5; r++) {
+            for (let c = 0; c < 5; c++) {
+              const k = `${r}_${c}`;
+              const bg = currentPuzzle.rows[r][c] === "#" ? "var(--black-sq)"
+                : status === "GAVE_UP" ? "var(--gold)"
+                : locked.has(k) ? "var(--green)" : "var(--outline)";
+              sqHtml += `<div class="result-sq" style="background:${bg}"></div>`;
+            }
+          }
+          modalRoot.innerHTML = `
+            <div class="overlay" data-bg="1">
+              <div class="card" style="text-align:center">
+                <h2 style="font-size:30px;color:${color}">${title}</h2>
+                <p>${store.playerName || "anonymous"} · ${currentPuzzle.day} (Lv ${currentPuzzle.lvl}) · ${currentPuzzle.title}</p>
+                <div class="result-grid">${sqHtml}</div>
+                <div class="stats-grid">
+                  <div><div class="stat-num">${formatTimer(elapsedSeconds)}</div><div class="stat-lbl">Time</div></div>
+                  <div><div class="stat-num">${isZenSession ? checksUsed : `${checksUsed}/${currentPuzzle.maxChecks}`}</div><div class="stat-lbl">Wrong</div></div>
+                  <div><div class="stat-num">${lastSolvedCells}/${currentPuzzle.whiteCells.length}</div><div class="stat-lbl">Cells</div></div>
+                  <div><div class="stat-num">${st.streak}</div><div class="stat-lbl">Streak</div></div>
+                </div>
+                <div class="btn-row">
+                  <button class="btn primary" id="res-share">Share Score</button>
+                  <button class="btn outline" id="res-archive">Archive</button>
+                </div>
+                <div class="btn-row">
+                  <button class="btn outline" id="res-sec">${status === "LOST" ? "Play Again" : "Review Board"}</button>
+                  <button class="btn outline" id="res-next">Next Published</button>
+                </div>
+              </div>
+            </div>`;
+          document.getElementById("res-share").onclick = async () => {
+            const txt = shareText();
+            try { await navigator.clipboard.writeText(txt); toast("Copied share card!"); }
+            catch { toast("Copy failed — select text manually", true); }
+          };
+          document.getElementById("res-archive").onclick = () => openModal("archive");
+          document.getElementById("res-sec").onclick = () => status === "LOST" ? resetPuzzle() : closeModal();
+          document.getElementById("res-next").onclick = () => {
+            const pub = publishedPuzzles();
+            const idx = pub.findIndex(p => p.id === currentPuzzle.id);
+            closeModal();
+            loadPuzzle(pub[(idx + 1) % pub.length]);
+          };
+        }
+
+        if (type === "stats") {
+          const st = computeStats();
+          const maxB = Math.max(1, ...Object.values(st.dist));
+          const bars = Object.entries(st.dist).map(([lbl, cnt]) => {
+            const pct = Math.max(12, Math.round((cnt / maxB) * 100));
+            return `<div class="dist-row">
+              <div class="dist-lbl">${lbl}</div>
+              <div class="dist-track"><div class="dist-fill ${cnt === 0 ? "zero" : ""}" style="width:${cnt === 0 ? 12 : pct}%">${cnt}</div></div>
+            </div>`;
+          }).join("");
+          modalRoot.innerHTML = `
+            <div class="overlay" data-bg="1">
+              <div class="card">
+                <div class="card-header"><h2>Statistics</h2><button class="icon-btn" data-close="1">✕</button></div>
+                <div class="stats-grid">
+                  <div><div class="stat-num">${st.played}</div><div class="stat-lbl">Played</div></div>
+                  <div><div class="stat-num">${st.winPct}</div><div class="stat-lbl">Win %</div></div>
+                  <div><div class="stat-num">${st.streak}</div><div class="stat-lbl">Streak</div></div>
+                  <div><div class="stat-num">${st.maxStreak}</div><div class="stat-lbl">Best</div></div>
+                  <div><div class="stat-num">${st.fastest != null ? formatTimer(st.fastest) : "—"}</div><div class="stat-lbl">Fastest</div></div>
+                </div>
+                <div class="divider"></div>
+                <div style="font-size:13px;font-weight:700">Wrong Checks Distribution</div>
+                ${bars}
+              </div>
+            </div>`;
+        }
+
+        if (type === "archive") {
+          const todayOff = daysSinceLaunch();
+          const todayP = getTodayPuzzle(todayOff);
+          const pubCount = PUZZLES.filter(p => isPublished(p, todayOff)).length;
+          const ladder = ["M","T","W","T","F","S","S"].map((d, i) => {
+            const lv = i + 1, isT = lv === todayP.lvl;
+            return `<div class="ladder-cell ${isT ? "today" : ""}" style="background:${TIER_COLOR[lv]}${isT ? "" : "33"}">${d}<br/>${lv}</div>`;
+          }).join("");
+          const cards = PUZZLES.map(p => {
+            const pub = isPublished(p, todayOff), isT = p.id === todayP.id, isCur = p.id === currentPuzzle.id;
+            const saved = store.progress[p.id];
+            const won = saved && saved.status === "WON";
+            const gu = saved && saved.status === "GAVE_UP";
+            const lck = new Set(pub && saved ? (saved.locked || []) : []);
+            let mini = "";
+            for (let r = 0; r < 5; r++) {
+              for (let c = 0; c < 5; c++) {
+                const k = `${r}_${c}`;
+                const mc = p.rows[r][c] === "#" ? "blk" : (gu ? "gu" : (lck.has(k) ? "ok" : ""));
+                mini += `<div class="mini-sq ${mc}"></div>`;
+              }
+            }
+            return `<button class="archive-item ${isCur ? "current" : ""} ${pub ? "" : "locked"}" data-pid="${p.id}" ${pub ? "" : "disabled"}>
+              <div class="mini-grid">${mini}</div>
+              <div style="flex:1;min-width:0">
+                <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap">
+                  <span style="font-size:11px;font-weight:700;color:var(--muted)">${formatPublishDate(p)}</span>
+                  <span class="tag" style="background:${TIER_COLOR[p.lvl]}2E">Lv ${p.lvl} · ${TIER_DESC[p.lvl]}</span>
+                  ${isT ? `<span class="tag" style="background:var(--green);color:#fff">TODAY</span>` : ""}
+                </div>
+                <div style="font-weight:800;font-size:15px;margin-top:2px">${pub ? p.title : `${p.day} Edition`}</div>
+                <div style="font-size:12px;color:var(--muted)">${pub ? (saved ? `${saved.checksUsed}/${p.maxChecks} wrong · ${formatTimer(saved.elapsedSeconds || 0)}` : `${p.clues.length} clues · ${p.maxChecks} wrong checks`) : `Publishes ${formatPublishDate(p)}`}</div>
+              </div>
+              <div style="font-size:18px;font-weight:800;color:${won ? "var(--green)" : "var(--muted)"}">${!pub ? "🔒" : won ? "✓" : "▶"}</div>
+            </button>`;
+          }).join("");
+          modalRoot.innerHTML = `
+            <div class="overlay" data-bg="1">
+              <div class="card wide">
+                <div class="card-header"><h2>Daily Archive</h2><button class="icon-btn" data-close="1">✕</button></div>
+                <p>${pubCount} published · Today: <strong>${todayP.day} (Lv ${todayP.lvl} · ${TIER_DESC[todayP.lvl]})</strong></p>
+                <div class="ladder">${ladder}</div>
+                <div style="display:flex;flex-direction:column;gap:8px">${cards}</div>
+              </div>
+            </div>`;
+          modalRoot.querySelectorAll(".archive-item").forEach(btn => {
+            btn.onclick = () => {
+              const p = PUZZLES.find(x => x.id === Number(btn.dataset.pid));
+              if (p && isPublished(p, todayOff)) { closeModal(); loadPuzzle(p); }
+            };
+          });
+        }
+
+        if (type === "clues") {
+          const grp = (dir, title) => `<div class="clue-list-section-title">${title}</div>` +
+            currentPuzzle.clues.filter(c => c.dir === dir).map(cl => {
+              const solved = cl.cells.every(k => locked.has(k));
+              return `<button class="clue-item ${solved ? "solved" : ""}" data-wk="${cl.wordKey}">
+                <span class="clue-item-key">${cl.wordKey}</span>
+                <span style="flex:1">${cl.text}</span>${solved ? "✓" : ""}
+              </button>`;
+            }).join("");
+          modalRoot.innerHTML = `
+            <div class="overlay" data-bg="1">
+              <div class="card">
+                <div class="card-header"><h2>All Clues</h2><button class="icon-btn" data-close="1">✕</button></div>
+                <div>${grp("A", "ACROSS")}${grp("D", "DOWN")}</div>
+              </div>
+            </div>`;
+          modalRoot.querySelectorAll(".clue-item").forEach(b => {
+            b.onclick = () => selectClue(currentPuzzle.clues.find(x => x.wordKey === b.dataset.wk));
+          });
+        }
+
+        if (type === "settings") {
+          const isAnon = store.playerName === "anonymous";
+          modalRoot.innerHTML = `
+            <div class="overlay" data-bg="1">
+              <div class="card">
+                <div class="card-header"><h2>Settings</h2><button class="icon-btn" data-close="1">✕</button></div>
+                <div style="background:var(--surface-elevated);padding:12px;border-radius:12px">
+                  <div style="font-size:11px;color:var(--muted);font-weight:700">PLAYER NAME</div>
+                  <div style="display:flex;gap:8px;margin-top:6px">
+                    <input class="input" id="set-name" maxlength="24" value="${(store.playerName || "anonymous").replace(/"/g, "&quot;")}" ${isAnon ? "" : ""} />
+                    <button class="btn primary" id="set-name-save" style="width:auto;padding:0 16px">Save</button>
+                  </div>
+                  ${isAnon ? `<div style="font-size:11px;color:var(--muted);margin-top:6px">Currently playing as "anonymous". Enter a name to personalize your stats!</div>` : ""}
+                </div>
+                <div class="setting-row" id="tog-dark">
+                  <div><div style="font-weight:700;font-size:14px">Dark Paper Theme</div><div style="font-size:12px;color:var(--muted)">Warm newsprint light or charcoal dark.</div></div>
+                  <div class="switch ${store.dark ? "on" : ""}"></div>
+                </div>
+                <div class="setting-row" id="tog-zen">
+                  <div><div style="font-weight:700;font-size:14px">Zen Mode (Unlimited Checks)</div><div style="font-size:12px;color:var(--muted)">Solve without the 3-wrong-check limit.</div></div>
+                  <div class="switch ${store.zen ? "on" : ""}"></div>
+                </div>
+                <div class="divider"></div>
+                <button class="btn outline" id="set-reset">Reset Current Puzzle</button>
+              </div>
+            </div>`;
+          document.getElementById("set-name-save").onclick = () => {
+            const v = document.getElementById("set-name").value.trim();
+            if (v.length < 2 || v.length > 24) { toast("Enter 2 to 24 characters", true); return; }
+            store.playerName = v; saveStore(); toast(`Playing as ${v}`); render(); closeModal();
+          };
+          document.getElementById("tog-dark").onclick = () => { store.dark = !store.dark; saveStore(); render(); openModal("settings"); };
+          document.getElementById("tog-zen").onclick = () => {
+            store.zen = !store.zen; saveStore();
+            if (status === "IN_PROGRESS" && (checksUsed === 0 || store.zen)) { isZenSession = store.zen; persistProgress(); }
+            render(); openModal("settings");
+          };
+          document.getElementById("set-reset").onclick = resetPuzzle;
+        }
+
+        modalRoot.querySelectorAll("[data-close]").forEach(el => el.onclick = closeModal);
+        const bg = modalRoot.querySelector("[data-bg]");
+        if (bg) bg.onclick = e => { if (e.target === bg) closeModal(); };
+      }
+
+      // Wire chrome buttons
+      document.getElementById("btn-archive").onclick = () => openModal("archive");
+      document.getElementById("btn-help").onclick = () => openModal("help");
+      document.getElementById("btn-stats").onclick = () => openModal("stats");
+      document.getElementById("btn-settings").onclick = () => openModal("settings");
+      document.getElementById("masthead").onclick = () => openModal("settings");
+      document.getElementById("btn-prev-clue").onclick = () => moveClue(-1);
+      document.getElementById("btn-next-clue").onclick = () => moveClue(1);
+      document.getElementById("btn-prev-clue-d").onclick = () => moveClue(-1);
+      document.getElementById("btn-next-clue-d").onclick = () => moveClue(1);
+      document.getElementById("btn-all-clues").onclick = () => openModal("clues");
+      document.getElementById("clue-body").onclick = toggleDirection;
+      document.getElementById("clue-body-d").onclick = toggleDirection;
+
+      // Physical keyboard support (laptops/tablets)
+      window.addEventListener("keydown", e => {
+        if (activeModal) return;
+        if (e.metaKey || e.ctrlKey || e.altKey) return;
+        if (/^[a-zA-Z]$/.test(e.key)) { e.preventDefault(); handleKey(e.key); }
+        else if (e.key === "Backspace") { e.preventDefault(); handleBackspace(); }
+        else if (e.key === "Enter") { e.preventDefault(); handleCheck(); }
+        else if (e.key === " ") { e.preventDefault(); toggleDirection(); }
+        else if (e.key === "Tab") { e.preventDefault(); moveClue(e.shiftKey ? -1 : 1); }
+        else if (e.key === "ArrowRight") { e.preventDefault(); activeDir = "A"; moveClue(1); }
+        else if (e.key === "ArrowLeft") { e.preventDefault(); activeDir = "A"; moveClue(-1); }
+      });
+
+      // Boot
+      loadPuzzle(getTodayPuzzle());
+      startTimer();
+      if (!store.playerName) openModal("welcome");
+    })();
+  </script>
+</body>
+</html>
