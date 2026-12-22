@@ -2,6 +2,7 @@ package com.example.ui.screens
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,10 +17,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -31,16 +34,21 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -50,8 +58,93 @@ import com.example.R
 import com.example.data.online.FeedUiState
 import com.example.data.online.OnlineGameResult
 import com.example.ui.components.formatTimer
+import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.LocalGridleColors
 import com.google.firebase.Timestamp
+import kotlin.math.roundToInt
+
+private data class LeaderboardRow(
+    val userId: String,
+    val playerName: String,
+    val wins: Int,
+    val played: Int,
+    val winPct: Int,
+    val avgChecks: Double?,
+    val bestTimeSeconds: Int?,
+    val avgTimeSeconds: Double?,
+    val latestPuzzleStatus: String? = null,
+    val bestSolvedCells: Int = 0,
+    val totalCells: Int = 0
+)
+
+private fun buildLeaderboard(
+    items: List<OnlineGameResult>,
+    puzzleIdFilter: Int?
+): List<LeaderboardRow> {
+    if (puzzleIdFilter != null) {
+        return items
+            .filter { it.puzzleId.toInt() == puzzleIdFilter }
+            .groupBy { it.userId }
+            .map { (uid, results) ->
+                val latestName = results.maxByOrNull { it.createdAt?.seconds ?: 0L }
+                    ?.playerName?.ifBlank { "Player" } ?: "Player"
+                val best = results.sortedWith(
+                    compareBy<OnlineGameResult>(
+                        { if (it.status == "WON") 0 else 1 },
+                        { it.checksUsed },
+                        { it.elapsedSeconds },
+                        { -it.solvedCells }
+                    )
+                ).first()
+                val won = best.status == "WON"
+                LeaderboardRow(
+                    userId = uid,
+                    playerName = latestName,
+                    wins = if (won) 1 else 0,
+                    played = results.size,
+                    winPct = if (won) 100 else 0,
+                    avgChecks = best.checksUsed.toDouble(),
+                    bestTimeSeconds = best.elapsedSeconds.toInt(),
+                    avgTimeSeconds = best.elapsedSeconds.toDouble(),
+                    latestPuzzleStatus = best.status,
+                    bestSolvedCells = best.solvedCells.toInt(),
+                    totalCells = best.totalCells.toInt()
+                )
+            }
+            .sortedWith(
+                compareByDescending<LeaderboardRow> { it.wins }
+                    .thenBy { it.avgChecks ?: Double.MAX_VALUE }
+                    .thenBy { it.bestTimeSeconds ?: Int.MAX_VALUE }
+                    .thenByDescending { it.bestSolvedCells }
+            )
+    }
+
+    return items
+        .groupBy { it.userId }
+        .map { (uid, results) ->
+            val latestName = results.maxByOrNull { it.createdAt?.seconds ?: 0L }
+                ?.playerName?.ifBlank { "Player" } ?: "Player"
+            val winResults = results.filter { it.status == "WON" }
+            val played = results.size
+            val wins = winResults.size
+            LeaderboardRow(
+                userId = uid,
+                playerName = latestName,
+                wins = wins,
+                played = played,
+                winPct = if (played == 0) 0 else ((wins * 100.0) / played).roundToInt(),
+                avgChecks = if (winResults.isEmpty()) null else winResults.map { it.checksUsed }.average(),
+                bestTimeSeconds = winResults.minOfOrNull { it.elapsedSeconds.toInt() },
+                avgTimeSeconds = if (winResults.isEmpty()) null else winResults.map { it.elapsedSeconds }.average()
+            )
+        }
+        .sortedWith(
+            compareByDescending<LeaderboardRow> { it.wins }
+                .thenByDescending { it.winPct }
+                .thenBy { it.avgChecks ?: Double.MAX_VALUE }
+                .thenBy { it.avgTimeSeconds ?: Double.MAX_VALUE }
+        )
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -65,6 +158,7 @@ fun FeedScreen(
 ) {
     BackHandler(onBack = onBack)
     val gridleColors = LocalGridleColors.current
+    var selectedTab by remember { mutableIntStateOf(0) } // 0 = Leaderboard, 1 = Recent Feed
     var filterCurrentPuzzle by remember { mutableStateOf(false) }
 
     Scaffold(
@@ -85,7 +179,7 @@ fun FeedScreen(
                 },
                 title = {
                     Text(
-                        text = "Live Stats Feed",
+                        text = stringResource(R.string.label_live_feed),
                         style = MaterialTheme.typography.headlineSmall
                     )
                 }
@@ -104,10 +198,29 @@ fun FeedScreen(
                     .widthIn(max = 680.dp)
             ) {
                 if (feedState != FeedUiState.RequiresSignIn) {
+                    TabRow(
+                        selectedTabIndex = selectedTab,
+                        containerColor = gridleColors.canvas,
+                        contentColor = gridleColors.wordleGreen
+                    ) {
+                        Tab(
+                            selected = selectedTab == 0,
+                            onClick = { selectedTab = 0 },
+                            text = { Text("Leaderboard", fontWeight = FontWeight.SemiBold) },
+                            modifier = Modifier.testTag("feed_tab_leaderboard")
+                        )
+                        Tab(
+                            selected = selectedTab == 1,
+                            onClick = { selectedTab = 1 },
+                            text = { Text("Recent Feed", fontWeight = FontWeight.SemiBold) },
+                            modifier = Modifier.testTag("feed_tab_recent")
+                        )
+                    }
+
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 4.dp),
+                            .padding(horizontal = 16.dp, vertical = 6.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         FilterChip(
@@ -143,7 +256,7 @@ fun FeedScreen(
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Icon(
-                                        imageVector = Icons.Rounded.Public,
+                                        imageVector = Icons.Rounded.EmojiEvents,
                                         contentDescription = null,
                                         tint = gridleColors.wordleGreen,
                                         modifier = Modifier.size(32.dp)
@@ -152,14 +265,14 @@ fun FeedScreen(
                             }
                             Spacer(modifier = Modifier.height(14.dp))
                             Text(
-                                text = "Join the Live Stats Feed",
+                                text = "Join the Player Leaderboard",
                                 style = MaterialTheme.typography.headlineSmall,
                                 color = MaterialTheme.colorScheme.onSurface,
                                 textAlign = TextAlign.Center
                             )
                             Spacer(modifier = Modifier.height(6.dp))
                             Text(
-                                text = "You're playing as \"anonymous\". Sign in with Google to claim your own display name, see everyone's scores, and post your game stats live.",
+                                text = "You're playing as \"anonymous\". Sign in with Google to claim your own player name, climb the rankings, and post your scores live.",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = gridleColors.mutedInk,
                                 textAlign = TextAlign.Center
@@ -209,58 +322,210 @@ fun FeedScreen(
                     }
 
                     is FeedUiState.Success -> {
-                        val visibleItems = remember(feedState.items, filterCurrentPuzzle, currentPuzzleId) {
-                            if (filterCurrentPuzzle) {
-                                feedState.items.filter { it.puzzleId.toInt() == currentPuzzleId }
-                            } else {
-                                feedState.items
+                        if (selectedTab == 0) {
+                            val rankings = remember(feedState.items, filterCurrentPuzzle, currentPuzzleId) {
+                                buildLeaderboard(
+                                    items = feedState.items,
+                                    puzzleIdFilter = if (filterCurrentPuzzle) currentPuzzleId else null
+                                )
                             }
-                        }
-
-                        if (visibleItems.isEmpty()) {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .padding(32.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.Center
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Public,
-                                    contentDescription = null,
-                                    tint = gridleColors.mutedInk,
-                                    modifier = Modifier.size(48.dp)
-                                )
-                                Spacer(modifier = Modifier.height(10.dp))
-                                Text(
-                                    text = "No games posted yet",
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                                Text(
-                                    text = "Complete a puzzle or tap Give Up to post the first score!",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = gridleColors.mutedInk,
-                                    textAlign = TextAlign.Center
-                                )
+                            if (rankings.isEmpty()) {
+                                EmptyLeaderboardState()
+                            } else {
+                                LazyColumn(
+                                    modifier = Modifier.fillMaxSize(),
+                                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    itemsIndexed(rankings, key = { _, row -> row.userId }) { idx, row ->
+                                        LeaderboardCard(
+                                            rank = idx + 1,
+                                            row = row,
+                                            isSinglePuzzle = filterCurrentPuzzle,
+                                            isMine = row.userId == currentUserId
+                                        )
+                                    }
+                                    item { Spacer(modifier = Modifier.height(16.dp)) }
+                                }
                             }
                         } else {
-                            LazyColumn(
-                                modifier = Modifier.fillMaxSize(),
-                                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
-                                verticalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                items(visibleItems, key = { it.id.ifBlank { "${it.userId}_${it.puzzleId}_${it.elapsedSeconds}" } }) { entry ->
-                                    FeedResultCard(
-                                        result = entry,
-                                        isMine = entry.userId == currentUserId,
-                                        onDelete = { onDeleteMyResult(entry.id) }
-                                    )
+                            val visibleItems = remember(feedState.items, filterCurrentPuzzle, currentPuzzleId) {
+                                if (filterCurrentPuzzle) {
+                                    feedState.items.filter { it.puzzleId.toInt() == currentPuzzleId }
+                                } else {
+                                    feedState.items
                                 }
-                                item { Spacer(modifier = Modifier.height(16.dp)) }
+                            }
+
+                            if (visibleItems.isEmpty()) {
+                                EmptyLeaderboardState()
+                            } else {
+                                LazyColumn(
+                                    modifier = Modifier.fillMaxSize(),
+                                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+                                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    items(
+                                        visibleItems,
+                                        key = { it.id.ifBlank { "${it.userId}_${it.puzzleId}_${it.elapsedSeconds}" } }
+                                    ) { entry ->
+                                        FeedResultCard(
+                                            result = entry,
+                                            isMine = entry.userId == currentUserId,
+                                            onDelete = { onDeleteMyResult(entry.id) }
+                                        )
+                                    }
+                                    item { Spacer(modifier = Modifier.height(16.dp)) }
+                                }
                             }
                         }
                     }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun EmptyLeaderboardState() {
+    val gridleColors = LocalGridleColors.current
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Icon(
+            imageVector = Icons.Rounded.Public,
+            contentDescription = null,
+            tint = gridleColors.mutedInk,
+            modifier = Modifier.size(48.dp)
+        )
+        Spacer(modifier = Modifier.height(10.dp))
+        Text(
+            text = "No games posted yet",
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        Text(
+            text = "Complete a puzzle or tap Give Up to claim #1!",
+            style = MaterialTheme.typography.bodySmall,
+            color = gridleColors.mutedInk,
+            textAlign = TextAlign.Center
+        )
+    }
+}
+
+@Composable
+private fun LeaderboardCard(
+    rank: Int,
+    row: LeaderboardRow,
+    isSinglePuzzle: Boolean,
+    isMine: Boolean
+) {
+    val gridleColors = LocalGridleColors.current
+    val badgeBg = when (rank) {
+        1 -> Color(0xFFD99B1E)
+        2 -> Color(0xFF7B8794)
+        3 -> Color(0xFFB56E3E)
+        else -> MaterialTheme.colorScheme.surfaceVariant
+    }
+    val badgeFg = if (rank <= 3) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
+
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(
+            width = if (isMine) 1.5.dp else 1.dp,
+            color = if (isMine) gridleColors.wordleGreen.copy(alpha = 0.7f)
+            else MaterialTheme.colorScheme.outline
+        )
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(34.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(badgeBg),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "#$rank",
+                    fontFamily = JetBrainsMonoFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = badgeFg
+                )
+            }
+
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        text = row.playerName,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    if (isMine) {
+                        Surface(
+                            shape = RoundedCornerShape(5.dp),
+                            color = gridleColors.wordleGreenSoft
+                        ) {
+                            Text(
+                                text = "You",
+                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                color = gridleColors.wordleGreen,
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                            )
+                        }
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (isSinglePuzzle) {
+                        MiniStatChip(
+                            label = if (row.wins > 0) "Solved" else "Cells",
+                            value = if (row.wins > 0) "✓" else "${row.bestSolvedCells}/${row.totalCells}"
+                        )
+                        MiniStatChip("Wrong", "${row.avgChecks?.roundToInt() ?: 0}")
+                        MiniStatChip("Time", row.bestTimeSeconds?.let(::formatTimer) ?: "—")
+                    } else {
+                        MiniStatChip("Win %", "${row.winPct}%")
+                        MiniStatChip(
+                            "Avg Wrong",
+                            row.avgChecks?.let { String.format("%.1f", it) } ?: "—"
+                        )
+                        MiniStatChip("Best", row.bestTimeSeconds?.let(::formatTimer) ?: "—")
+                    }
+                }
+            }
+
+            if (!isSinglePuzzle) {
+                Column(horizontalAlignment = Alignment.End) {
+                    Text(
+                        text = "${row.wins}",
+                        fontFamily = JetBrainsMonoFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.titleLarge,
+                        color = gridleColors.wordleGreen
+                    )
+                    Text(
+                        text = if (row.wins == 1) "win" else "wins",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = gridleColors.mutedInk
+                    )
                 }
             }
         }
@@ -379,9 +644,6 @@ private fun FeedResultCard(
                 MiniStatChip("Time", formatTimer(result.elapsedSeconds.toInt()))
                 MiniStatChip("Checks", result.checksUsed.toString())
                 MiniStatChip("Cells", "${result.solvedCells}/${result.totalCells}")
-                if (result.hintsUsed > 0L) {
-                    MiniStatChip("Hints", result.hintsUsed.toString())
-                }
             }
         }
     }

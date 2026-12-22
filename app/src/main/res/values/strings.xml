@@ -2,13 +2,12 @@
 <resources>
     <string name="app_name">Gridle</string>
     <string name="cd_archive">Open puzzle archive</string>
-    <string name="cd_feed">Open live online stats feed</string>
+    <string name="cd_feed">Open player leaderboard and live feed</string>
     <string name="cd_stats">Open statistics</string>
     <string name="cd_help">How to play</string>
     <string name="cd_settings">Game settings</string>
     <string name="cd_back">Navigate back</string>
     <string name="cd_share">Share result</string>
-    <string name="cd_hint">Reveal a hint letter</string>
     <string name="cd_give_up">Give up and reveal solution</string>
     <string name="cd_prev_clue">Previous clue</string>
     <string name="cd_next_clue">Next clue</string>
@@ -21,11 +20,10 @@
     <string name="label_across">ACROSS</string>
     <string name="label_down">DOWN</string>
     <string name="label_check">CHECK</string>
-    <string name="label_hint">Hint</string>
     <string name="label_give_up">Give Up</string>
     <string name="label_zen">Zen</string>
     <string name="label_archive">Archive</string>
-    <string name="label_live_feed">Live Feed</string>
+    <string name="label_live_feed">Leaderboard</string>
     <string name="label_statistics">Statistics</string>
     <string name="label_how_to_play">How to Play</string>
     <string name="label_settings">Settings</string>
@@ -64,9 +62,6 @@
     <string name="label_checks_left">%1$d left</string>
     <string name="label_checks_unlimited">Zen ∞</string>
     <string name="label_incomplete_word">Fill all %1$d letters first</string>
-    <string name="label_hint_used">Revealed %1$s</string>
-    <string name="label_no_hints_left">No hints left for this puzzle</string>
     <string name="label_word_solved">Locked in!</string>
     <string name="label_puzzle_progress">%1$d / %2$d solved</string>
-    <string name="label_hints">Hints</string>
 </resources>

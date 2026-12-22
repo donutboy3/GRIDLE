@@ -140,11 +140,9 @@ object WordleEvaluator {
             won -> "$checksUsed/${puzzle.maxChecks} checks"
             else -> "X/${puzzle.maxChecks} checks"
         }
-        val hintSuffix = if (hintsUsed > 0) " · $hintsUsed★" else ""
-
         val sb = StringBuilder()
         sb.appendLine("Gridle #${puzzle.id} · ${puzzle.title}")
-        sb.appendLine("$scoreStr · $timeStr$hintSuffix")
+        sb.appendLine("$scoreStr · $timeStr")
         sb.appendLine()
         for (r in 0 until puzzle.size) {
             for (c in 0 until puzzle.size) {

@@ -544,7 +544,6 @@ fun ResultDialog(
     playerName: String,
     status: PuzzleStatus,
     checksUsed: Int,
-    hintsUsed: Int,
     elapsedSeconds: Int,
     solvedCells: Int,
     isZen: Boolean,
@@ -729,10 +728,6 @@ fun ResultDialog(
                     StatBadge(
                         if (isZen) "$checksUsed" else "$checksUsed/${puzzle.maxChecks}",
                         "Checks"
-                    )
-                    StatBadge(
-                        "$hintsUsed/${puzzle.maxHints}",
-                        stringResource(R.string.label_hints)
                     )
                     StatBadge("$solvedCells/${puzzle.whiteCells.size}", "Cells")
                     StatBadge(streak.toString(), "Streak")

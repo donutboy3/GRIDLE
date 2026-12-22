@@ -33,7 +33,6 @@ import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.rounded.Flag
-import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -85,7 +84,6 @@ fun GameScreen(
     onKeyTap: (Char) -> Unit,
     onBackspace: () -> Unit,
     onCheckWord: () -> Boolean,
-    onHint: () -> Unit,
     onRequestGiveUp: () -> Unit,
     onConfirmGiveUp: () -> Unit,
     onCancelGiveUp: () -> Unit,
@@ -319,47 +317,6 @@ fun GameScreen(
                                 )
                             }
                         } else {
-                            // Hint button
-                            Surface(
-                                shape = RoundedCornerShape(8.dp),
-                                color = if (state.hintsRemaining > 0) gridleColors.wordleYellowSoft
-                                else MaterialTheme.colorScheme.surfaceVariant,
-                                border = BorderStroke(
-                                    1.dp,
-                                    if (state.hintsRemaining > 0) gridleColors.hintGold.copy(alpha = 0.5f)
-                                    else MaterialTheme.colorScheme.outline
-                                ),
-                                modifier = Modifier
-                                    .minimumInteractiveComponentSize()
-                                    .clickable(enabled = state.hintsRemaining > 0) {
-                                        if (state.prefs.hapticsEnabled) {
-                                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                        }
-                                        onHint()
-                                    }
-                                    .testTag("hint_button")
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 5.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(3.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Lightbulb,
-                                        contentDescription = stringResource(R.string.cd_hint),
-                                        tint = if (state.hintsRemaining > 0) gridleColors.hintGold
-                                        else gridleColors.mutedInk,
-                                        modifier = Modifier.size(15.dp)
-                                    )
-                                    Text(
-                                        text = "${state.hintsRemaining}",
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = if (state.hintsRemaining > 0) MaterialTheme.colorScheme.onSurface
-                                        else gridleColors.mutedInk
-                                    )
-                                }
-                            }
-
                             // Give Up button
                             Surface(
                                 shape = RoundedCornerShape(8.dp),
@@ -681,7 +638,6 @@ fun GameScreen(
             playerName = state.playerName,
             status = state.status,
             checksUsed = state.checksUsed,
-            hintsUsed = state.hintsUsed,
             elapsedSeconds = state.elapsedSeconds,
             solvedCells = state.lastResultSolvedCells,
             isZen = state.isZenSession,

@@ -611,6 +611,47 @@
     .switch.on::after { transform: translateX(18px); }
     .result-grid { display: grid; grid-template-columns: repeat(5, 20px); gap: 4px; margin: 4px auto; }
     .result-sq { width: 20px; height: 20px; border-radius: 4px; }
+    .tabs { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--outline-soft); }
+    .tab-btn {
+      padding: 10px 8px; font-weight: 700; font-size: 13px; color: var(--muted);
+      border-bottom: 2.5px solid transparent; transition: color 0.15s, border-color 0.15s;
+    }
+    .tab-btn.active { color: var(--green); border-bottom-color: var(--green); }
+    .chip-row { display: flex; gap: 6px; flex-wrap: wrap; }
+    .chip {
+      padding: 6px 12px; border-radius: 99px; font-size: 12px; font-weight: 700;
+      border: 1px solid var(--outline); color: var(--muted); background: var(--surface);
+      min-height: 36px;
+    }
+    .chip.active { background: var(--green-soft); color: var(--green); border-color: var(--green); }
+    .lb-card {
+      display: flex; align-items: center; gap: 10px;
+      padding: 11px 12px; border-radius: 13px;
+      border: 1px solid var(--outline); background: var(--surface);
+    }
+    .lb-card.mine { border: 1.5px solid var(--green); }
+    .lb-rank {
+      width: 34px; height: 34px; border-radius: 10px; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 700;
+      background: var(--surface-elevated); color: var(--muted);
+    }
+    .lb-rank.r1 { background: #D99B1E; color: #fff; }
+    .lb-rank.r2 { background: #7B8794; color: #fff; }
+    .lb-rank.r3 { background: #B56E3E; color: #fff; }
+    .mini-chip {
+      display: inline-flex; align-items: center; gap: 3px;
+      padding: 2px 7px; border-radius: 6px; font-size: 11px;
+      background: var(--surface-elevated); color: var(--muted); font-weight: 600;
+    }
+    .mini-chip b { color: var(--ink); font-family: 'JetBrains Mono', monospace; }
+    .cloud-badge {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 6px 10px; border-radius: 9px; font-size: 12px; font-weight: 700;
+      background: var(--surface-elevated); color: var(--muted);
+    }
+    .cloud-badge.ok { background: var(--green-soft); color: var(--green); }
+    .cloud-badge.warn { background: rgba(193, 73, 73, 0.14); color: var(--warning); }
     .hidden { display: none !important; }
   </style>
 </head>
@@ -620,10 +661,10 @@
       <button class="icon-btn" id="btn-archive" title="Archive" aria-label="Open puzzle archive">
         <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
       </button>
-      <button class="icon-btn" id="btn-help" title="How to Play" aria-label="How to play">
-        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 0 1 5 0c0 1.5-2.5 2-2.5 3.5"/><circle cx="12" cy="16.5" r=".7" fill="currentColor" stroke="none"/></svg>
+      <button class="icon-btn" id="btn-leaderboard" title="Leaderboard" aria-label="Open player leaderboard" style="color:var(--green)">
+        <svg viewBox="0 0 24 24"><path d="M6 9H4a2 2 0 0 1-2-2V5h4M18 9h2a2 2 0 0 0 2-2V5h-4M6 5h12v5a6 6 0 0 1-12 0V5zM9 21h6M12 16v5"/></svg>
       </button>
-      <div class="masthead" id="masthead" title="Change player name">
+      <div class="masthead" id="masthead" title="Account &amp; settings">
         <div class="brand">Gridle</div>
         <div class="subbrand" id="subbrand">anonymous · Loading…</div>
       </div>
@@ -641,7 +682,6 @@
         <span class="pill green" id="checks-pill">3 left</span>
       </div>
       <div class="pill-group" id="action-pills">
-        <button class="pill hint-btn" id="btn-hint" aria-label="Reveal a hint letter">💡 <span id="hint-count">2</span></button>
         <button class="pill giveup-btn" id="btn-giveup" aria-label="Give up and reveal solution">⚑ Give Up</button>
       </div>
     </div>
@@ -884,7 +924,6 @@
       let locked = new Set();
       let histories = {};
       let checksUsed = 0;
-      let hintsUsed = 0;
       let elapsedSeconds = 0;
       let status = "IN_PROGRESS";
       let isZenSession = !!store.zen;
@@ -896,6 +935,38 @@
       let timerHandle = null;
       let toastTimer = null;
 
+      // Cloud Auth & Leaderboard state
+      let cloudUser = null;
+      let cloudProfileExists = false;
+      let cloudFeed = [];
+      let cloudFeedState = "IDLE"; // IDLE | LOADING | READY | ERROR
+      let cloudFeedError = "";
+      let onlinePostState = "IDLE"; // IDLE | POSTING | POSTED | FAILED | SIGN_IN_REQUIRED
+      let authBusy = false;
+      let authError = "";
+      let lbTab = "board"; // board | feed
+      let lbFilterCurrent = false;
+      let unsubFeed = null;
+
+      function escHtml(s) {
+        return String(s ?? "").replace(/[&<>"']/g, ch => ({
+          "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+        }[ch]));
+      }
+
+      function formatRelTime(ms) {
+        if (!ms) return "Just now";
+        const diff = Math.max(0, Math.floor((Date.now() - ms) / 1000));
+        if (diff < 60) return "Just now";
+        if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
+        if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
+        return `${Math.floor(diff / 86400)}d ago`;
+      }
+
+      function displayPlayerName() {
+        return cloudUser ? (store.playerName || cloudUser.displayName || "Player") : "anonymous";
+      }
+
       function persistProgress(completedAt = null) {
         const prev = store.progress[currentPuzzle.id] || {};
         store.progress[currentPuzzle.id] = {
@@ -903,7 +974,7 @@
           locked: Array.from(locked),
           histories: JSON.parse(JSON.stringify(histories)),
           checksUsed,
-          hintsUsed,
+          hintsUsed: 0,
           elapsedSeconds,
           status,
           isZenSession,
@@ -917,12 +988,12 @@
         currentPuzzle = puzzle;
         const saved = store.progress[puzzle.id];
         const firstClue = puzzle.clues[0];
+        onlinePostState = "IDLE";
         if (saved) {
           letters = { ...(saved.letters || {}) };
           locked = new Set(saved.locked || []);
           histories = JSON.parse(JSON.stringify(saved.histories || {}));
           checksUsed = saved.checksUsed || 0;
-          hintsUsed = saved.hintsUsed || 0;
           elapsedSeconds = saved.elapsedSeconds || 0;
           status = saved.status || "IN_PROGRESS";
           isZenSession = !!saved.isZenSession;
@@ -934,7 +1005,6 @@
           locked = new Set();
           histories = {};
           checksUsed = 0;
-          hintsUsed = 0;
           elapsedSeconds = 0;
           status = "IN_PROGRESS";
           isZenSession = !!store.zen;
@@ -1121,39 +1191,16 @@
         setTimeout(() => flipSet.clear(), 420);
 
         if (allSolved) {
+          postResultOnline(lastSolvedCells, "WON");
           toast("Brilliant — Gridle solved!");
           setTimeout(() => openModal("result"), 650);
         } else if (outOfChecks) {
+          postResultOnline(lastSolvedCells, "LOST");
           toast("Out of checks!", true);
           setTimeout(() => openModal("result"), 650);
         } else if (!isWrong) {
           toast(`${clue.wordKey} locked in!`);
         }
-      }
-
-      function handleHint() {
-        if (status !== "IN_PROGRESS") return;
-        const left = Math.max(0, currentPuzzle.maxHints - hintsUsed);
-        if (left <= 0) { toast("No hints left for this puzzle", true); return; }
-        const clue = getActiveClue();
-        const candidate = (clue && clue.cells.find(k => !locked.has(k)))
-          || currentPuzzle.whiteCells.find(k => !locked.has(k));
-        if (!candidate) return;
-        const [r, c] = candidate.split("_").map(Number);
-        const ch = currentPuzzle.rows[r][c];
-        letters[candidate] = ch;
-        locked.add(candidate);
-        hintsUsed++;
-        selectedCell = candidate;
-        flipSet = new Set([candidate]);
-        const allSolved = currentPuzzle.whiteCells.every(k => locked.has(k));
-        if (allSolved) status = "WON";
-        lastSolvedCells = locked.size;
-        persistProgress(allSolved ? Date.now() : null);
-        render();
-        toast(`Revealed letter "${ch}"`);
-        setTimeout(() => flipSet.clear(), 420);
-        if (allSolved) setTimeout(() => openModal("result"), 650);
       }
 
       function confirmGiveUp() {
@@ -1167,9 +1214,153 @@
         status = "GAVE_UP";
         selectedCell = null;
         persistProgress(Date.now());
+        postResultOnline(lastSolvedCells, "GAVE_UP");
         closeModal();
         render();
         openModal("result");
+      }
+
+      // Firebase Cloud Helpers
+      function stopFeedListener() {
+        if (unsubFeed) { try { unsubFeed(); } catch {} unsubFeed = null; }
+        cloudFeed = [];
+        cloudFeedState = "IDLE";
+      }
+
+      function startFeedListener() {
+        if (!cloudUser || !window.GridleCloud) return;
+        stopFeedListener();
+        cloudFeedState = "LOADING";
+        unsubFeed = window.GridleCloud.observeFeed(
+          items => {
+            cloudFeed = items;
+            cloudFeedState = "READY";
+            if (activeModal === "leaderboard") openModal("leaderboard");
+          },
+          err => {
+            cloudFeedState = "ERROR";
+            cloudFeedError = err && err.message ? err.message : "Could not load leaderboard.";
+            if (activeModal === "leaderboard") openModal("leaderboard");
+          }
+        );
+      }
+
+      async function postResultOnline(solvedCellsCount, finalStatus) {
+        if (!cloudUser || !window.GridleCloud) {
+          onlinePostState = "SIGN_IN_REQUIRED";
+          if (activeModal === "result") openModal("result");
+          return;
+        }
+        onlinePostState = "POSTING";
+        if (activeModal === "result") openModal("result");
+        try {
+          await window.GridleCloud.postGameResult({
+            playerName: displayPlayerName(),
+            puzzleId: currentPuzzle.id,
+            puzzleTitle: currentPuzzle.title,
+            status: finalStatus,
+            checksUsed,
+            elapsedSeconds,
+            solvedCells: solvedCellsCount,
+            totalCells: currentPuzzle.whiteCells.length,
+            zenMode: isZenSession
+          });
+          onlinePostState = "POSTED";
+        } catch (err) {
+          onlinePostState = "FAILED";
+          console.error("Post failed:", err);
+        }
+        if (activeModal === "result") openModal("result");
+      }
+
+      async function triggerGoogleSignIn() {
+        if (!window.GridleCloud || !window.GridleCloud.ready) {
+          authError = "Firebase is still loading — please try again in a moment.";
+          if (activeModal === "welcome" || activeModal === "leaderboard" || activeModal === "settings") openModal(activeModal);
+          return;
+        }
+        authError = "";
+        authBusy = true;
+        if (activeModal === "welcome") openModal("welcome");
+        try {
+          await window.GridleCloud.signInWithGoogle();
+        } catch (err) {
+          const code = err && err.code ? err.code : "";
+          if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") {
+            authError = "";
+          } else if (code === "auth/unauthorized-domain") {
+            authError = `Add "${location.hostname}" under Firebase Console → Authentication → Settings → Authorized domains to enable Google Sign-In on this site.`;
+          } else if (code === "auth/popup-blocked") {
+            authError = "Popup blocked by your browser. Allow popups for this site and tap Sign in again.";
+          } else if (code === "auth/api-key-not-valid" || code === "auth/configuration-not-found") {
+            authError = "Google Sign-In needs a Web App config registered in Firebase Console for this project.";
+          } else {
+            authError = (err && err.message) ? err.message : "Google Sign-In failed.";
+          }
+          authBusy = false;
+          if (activeModal) openModal(activeModal);
+        }
+      }
+
+      async function triggerSignOut() {
+        if (!window.GridleCloud) return;
+        try { await window.GridleCloud.signOut(); } catch {}
+        store.playAsAnonymous = false;
+        saveStore();
+        stopFeedListener();
+        cloudUser = null;
+        cloudProfileExists = false;
+        onlinePostState = "SIGN_IN_REQUIRED";
+        render();
+        openModal("welcome");
+      }
+
+      function buildLeaderboardData(puzzleIdFilter) {
+        const map = new Map();
+        const source = puzzleIdFilter != null
+          ? cloudFeed.filter(x => Number(x.puzzleId) === Number(puzzleIdFilter))
+          : cloudFeed;
+        for (const r of source) {
+          if (!map.has(r.userId)) map.set(r.userId, []);
+          map.get(r.userId).push(r);
+        }
+        const rows = [];
+        for (const [uid, list] of map.entries()) {
+          const latest = [...list].sort((a, b) => (b.createdMs || 0) - (a.createdMs || 0))[0];
+          const playerName = (latest && latest.playerName) || "Player";
+          if (puzzleIdFilter != null) {
+            const best = [...list].sort((a, b) =>
+              ((a.status === "WON" ? 0 : 1) - (b.status === "WON" ? 0 : 1)) ||
+              (a.checksUsed - b.checksUsed) ||
+              (a.elapsedSeconds - b.elapsedSeconds) ||
+              (b.solvedCells - a.solvedCells)
+            )[0];
+            const won = best.status === "WON";
+            rows.push({
+              userId: uid, playerName, wins: won ? 1 : 0, played: list.length,
+              winPct: won ? 100 : 0, avgChecks: best.checksUsed, bestTime: best.elapsedSeconds,
+              avgTime: best.elapsedSeconds, bestSolved: best.solvedCells, totalCells: best.totalCells
+            });
+          } else {
+            const winsList = list.filter(x => x.status === "WON");
+            const wins = winsList.length;
+            const played = list.length;
+            rows.push({
+              userId: uid, playerName, wins, played,
+              winPct: played ? Math.round((wins / played) * 100) : 0,
+              avgChecks: wins ? winsList.reduce((s, x) => s + x.checksUsed, 0) / wins : null,
+              bestTime: wins ? Math.min(...winsList.map(x => x.elapsedSeconds)) : null,
+              avgTime: wins ? winsList.reduce((s, x) => s + x.elapsedSeconds, 0) / wins : null
+            });
+          }
+        }
+        return rows.sort((a, b) =>
+          (b.wins - a.wins) ||
+          (b.winPct - a.winPct) ||
+          ((a.avgChecks ?? 1e9) - (b.avgChecks ?? 1e9)) ||
+          ((a.avgTime ?? 1e9) - (b.avgTime ?? 1e9)) ||
+          ((b.bestSolved ?? 0) - (a.bestSolved ?? 0))
+        );
       }
 
       function resetPuzzle() {
@@ -1233,7 +1424,7 @@
         const metaTheme = document.querySelector('meta[name="theme-color"]');
         if (metaTheme) metaTheme.content = store.dark ? "#121314" : "#F7F6F2";
 
-        const pName = store.playerName || "anonymous";
+        const pName = displayPlayerName();
         document.getElementById("subbrand").textContent = `${pName} · ${currentPuzzle.tag} · ${TIER_DESC[currentPuzzle.lvl]}`;
         document.getElementById("timer-pill").textContent = formatTimer(elapsedSeconds);
 
@@ -1254,12 +1445,7 @@
           actions.innerHTML = `<button class="pill result-btn ${cls}" id="btn-view-result">${lbl}</button>`;
           document.getElementById("btn-view-result").onclick = () => openModal("result");
         } else {
-          const hintsLeft = Math.max(0, currentPuzzle.maxHints - hintsUsed);
-          actions.innerHTML = `
-            <button class="pill hint-btn" id="btn-hint" ${hintsLeft <= 0 ? "disabled" : ""}>💡 ${hintsLeft}</button>
-            <button class="pill giveup-btn" id="btn-giveup">⚑ Give Up</button>
-          `;
-          document.getElementById("btn-hint").onclick = handleHint;
+          actions.innerHTML = `<button class="pill giveup-btn" id="btn-giveup">⚑ Give Up</button>`;
           document.getElementById("btn-giveup").onclick = () => openModal("giveup");
         }
 
@@ -1390,23 +1576,51 @@
                   <span style="background:var(--outline);color:var(--ink)">I</span>
                   <span style="background:var(--green)">D</span>
                 </div>
-                <p>One new 5×5 puzzle every day — easiest on Monday (Level 1) and hardest on Sunday (Level 7). Correct checks are free; you get 3 wrong checks.</p>
-                <input class="input" id="welcome-name" maxlength="24" placeholder="Enter your player name (2–24 chars)" />
-                <button class="btn primary" id="welcome-start">Start Playing</button>
-                <button class="btn outline" id="welcome-anon">Play as anonymous</button>
-                <p style="font-size:11px">Anonymous players use the name "anonymous". Progress saves right in your browser.</p>
+                <p>Sign in with Google to claim your player name, climb the live leaderboard, and post scores automatically.</p>
+                ${authError ? `<div class="cloud-badge warn" style="width:100%;text-align:center;line-height:1.35">${escHtml(authError)}</div>` : ""}
+                <button class="btn primary" id="welcome-google" ${authBusy ? "disabled" : ""}>${authBusy ? "Signing in…" : "Sign in with Google"}</button>
+                <button class="btn outline" id="welcome-anon" ${authBusy ? "disabled" : ""}>Play as anonymous</button>
+                <p style="font-size:11px">Anonymous players share the name "anonymous" locally. Sign in with Google to join the leaderboard.</p>
               </div>
             </div>`;
-          const inp = document.getElementById("welcome-name");
-          document.getElementById("welcome-start").onclick = () => {
+          document.getElementById("welcome-google").onclick = triggerGoogleSignIn;
+          document.getElementById("welcome-anon").onclick = () => {
+            store.playAsAnonymous = true;
+            store.playerName = "anonymous";
+            saveStore();
+            closeModal();
+            render();
+          };
+        }
+
+        if (type === "pickname") {
+          const suggested = ((store.playerName && store.playerName !== "anonymous") ? store.playerName : (cloudUser && cloudUser.displayName) || "").slice(0, 24);
+          modalRoot.innerHTML = `
+            <div class="overlay full-canvas">
+              <div class="card" style="text-align:center">
+                <h2 style="font-size:28px">Pick Your Name</h2>
+                <p>This name appears next to your scores on the live leaderboard.</p>
+                <input class="input" id="pick-name-inp" maxlength="24" value="${escHtml(suggested)}" placeholder="Player name (2–24 chars)" />
+                <button class="btn primary" id="pick-name-save">Save &amp; Play</button>
+              </div>
+            </div>`;
+          const inp = document.getElementById("pick-name-inp");
+          document.getElementById("pick-name-save").onclick = async () => {
             const v = inp.value.trim();
             if (v.length < 2 || v.length > 24) { toast("Enter 2 to 24 characters", true); return; }
-            store.playerName = v; saveStore(); closeModal(); render();
+            try {
+              await window.GridleCloud.savePlayerName(v, cloudProfileExists);
+              cloudProfileExists = true;
+              store.playerName = v;
+              saveStore();
+              closeModal();
+              render();
+              toast(`Welcome, ${v}!`);
+            } catch (e) {
+              toast("Could not save name: " + (e.message || "error"), true);
+            }
           };
-          document.getElementById("welcome-anon").onclick = () => {
-            store.playerName = "anonymous"; saveStore(); closeModal(); render();
-          };
-          inp.onkeydown = e => { if (e.key === "Enter") document.getElementById("welcome-start").click(); };
+          inp.onkeydown = e => { if (e.key === "Enter") document.getElementById("pick-name-save").click(); };
         }
 
         if (type === "help") {
@@ -1454,22 +1668,28 @@
               sqHtml += `<div class="result-sq" style="background:${bg}"></div>`;
             }
           }
+          let postBadge = "";
+          if (onlinePostState === "POSTING") postBadge = `<div class="cloud-badge">Posting score to leaderboard…</div>`;
+          else if (onlinePostState === "POSTED") postBadge = `<div class="cloud-badge ok">✓ Posted to leaderboard!</div>`;
+          else if (onlinePostState === "FAILED") postBadge = `<div class="cloud-badge warn">Post failed · <button id="res-retry-post" style="text-decoration:underline;font-weight:800">Retry</button></div>`;
+          else if (!cloudUser) postBadge = `<div class="cloud-badge">Playing as "anonymous" · <button id="res-signin" style="color:var(--green);font-weight:800;text-decoration:underline">Sign in</button></div>`;
+
           modalRoot.innerHTML = `
             <div class="overlay" data-bg="1">
               <div class="card" style="text-align:center">
                 <h2 style="font-size:30px;color:${color}">${title}</h2>
-                <p>${store.playerName || "anonymous"} · ${currentPuzzle.day} (Lv ${currentPuzzle.lvl}) · ${currentPuzzle.title}</p>
+                <p>${escHtml(displayPlayerName())} · ${currentPuzzle.day} (Lv ${currentPuzzle.lvl}) · ${escHtml(currentPuzzle.title)}</p>
+                ${postBadge}
                 <div class="result-grid">${sqHtml}</div>
                 <div class="stats-grid">
                   <div><div class="stat-num">${formatTimer(elapsedSeconds)}</div><div class="stat-lbl">Time</div></div>
                   <div><div class="stat-num">${isZenSession ? checksUsed : `${checksUsed}/${currentPuzzle.maxChecks}`}</div><div class="stat-lbl">Wrong</div></div>
-                  <div><div class="stat-num">${hintsUsed}/${currentPuzzle.maxHints}</div><div class="stat-lbl">Hints</div></div>
                   <div><div class="stat-num">${lastSolvedCells}/${currentPuzzle.whiteCells.length}</div><div class="stat-lbl">Cells</div></div>
                   <div><div class="stat-num">${st.streak}</div><div class="stat-lbl">Streak</div></div>
                 </div>
                 <div class="btn-row">
-                  <button class="btn primary" id="res-share">Share Score</button>
-                  <button class="btn outline" id="res-archive">Archive</button>
+                  <button class="btn primary" id="res-lb">Leaderboard</button>
+                  <button class="btn outline" id="res-share">Share</button>
                 </div>
                 <div class="btn-row">
                   <button class="btn outline" id="res-sec">${status === "LOST" ? "Play Again" : "Review Board"}</button>
@@ -1477,12 +1697,16 @@
                 </div>
               </div>
             </div>`;
+          const retryBtn = document.getElementById("res-retry-post");
+          if (retryBtn) retryBtn.onclick = () => postResultOnline(lastSolvedCells, status);
+          const siBtn = document.getElementById("res-signin");
+          if (siBtn) siBtn.onclick = triggerGoogleSignIn;
+          document.getElementById("res-lb").onclick = () => openModal("leaderboard");
           document.getElementById("res-share").onclick = async () => {
             const txt = shareText();
             try { await navigator.clipboard.writeText(txt); toast("Copied share card!"); }
             catch { toast("Copy failed — select text manually", true); }
           };
-          document.getElementById("res-archive").onclick = () => openModal("archive");
           document.getElementById("res-sec").onclick = () => status === "LOST" ? resetPuzzle() : closeModal();
           document.getElementById("res-next").onclick = () => {
             const pub = publishedPuzzles();
@@ -1490,6 +1714,125 @@
             closeModal();
             loadPuzzle(pub[(idx + 1) % pub.length]);
           };
+        }
+
+        if (type === "leaderboard") {
+          let body = "";
+          if (!cloudUser) {
+            body = `
+              <div style="text-align:center;padding:18px 8px;display:flex;flex-direction:column;gap:12px;align-items:center">
+                <div style="font-size:38px">🏆</div>
+                <h2 style="font-size:22px">Join the Player Leaderboard</h2>
+                <p>You're playing as "anonymous". Sign in with Google to claim your display name, climb the rankings, and post your scores live.</p>
+                ${authError ? `<div class="cloud-badge warn" style="width:100%;line-height:1.35">${escHtml(authError)}</div>` : ""}
+                <button class="btn primary" id="lb-signin">Sign in with Google</button>
+              </div>`;
+          } else {
+            const tabs = `
+              <div class="tabs">
+                <button class="tab-btn ${lbTab === "board" ? "active" : ""}" id="tab-board">Leaderboard</button>
+                <button class="tab-btn ${lbTab === "feed" ? "active" : ""}" id="tab-feed">Recent Feed</button>
+              </div>
+              <div class="chip-row">
+                <button class="chip ${!lbFilterCurrent ? "active" : ""}" id="chip-all">All Puzzles</button>
+                <button class="chip ${lbFilterCurrent ? "active" : ""}" id="chip-cur">Puzzle #${currentPuzzle.id}</button>
+              </div>`;
+
+            let inner = "";
+            if (cloudFeedState === "LOADING") {
+              inner = `<p style="text-align:center;padding:24px">Loading leaderboard…</p>`;
+            } else if (cloudFeedState === "ERROR") {
+              inner = `<div class="cloud-badge warn" style="width:100%;padding:12px">${escHtml(cloudFeedError)}</div>`;
+            } else if (lbTab === "board") {
+              const rows = buildLeaderboardData(lbFilterCurrent ? currentPuzzle.id : null);
+              if (!rows.length) {
+                inner = `<p style="text-align:center;padding:22px">No games posted yet. Finish a puzzle or tap Give Up to claim #1!</p>`;
+              } else {
+                inner = rows.map((row, idx) => {
+                  const rank = idx + 1;
+                  const mine = row.userId === cloudUser.uid;
+                  const rCls = rank === 1 ? "r1" : rank === 2 ? "r2" : rank === 3 ? "r3" : "";
+                  const chips = lbFilterCurrent
+                    ? `<span class="mini-chip">${row.wins ? "Solved" : "Cells"} <b>${row.wins ? "✓" : `${row.bestSolved}/${row.totalCells}`}</b></span>
+                       <span class="mini-chip">Wrong <b>${row.avgChecks}</b></span>
+                       <span class="mini-chip">Time <b>${formatTimer(row.bestTime || 0)}</b></span>`
+                    : `<span class="mini-chip">Win <b>${row.winPct}%</b></span>
+                       <span class="mini-chip">Avg Wrong <b>${row.avgChecks != null ? row.avgChecks.toFixed(1) : "—"}</b></span>
+                       <span class="mini-chip">Best <b>${row.bestTime != null ? formatTimer(row.bestTime) : "—"}</b></span>`;
+                  return `<div class="lb-card ${mine ? "mine" : ""}">
+                    <div class="lb-rank ${rCls}">#${rank}</div>
+                    <div style="flex:1;min-width:0">
+                      <div style="display:flex;align-items:center;gap:6px">
+                        <span style="font-weight:800;font-size:15px">${escHtml(row.playerName)}</span>
+                        ${mine ? `<span class="tag" style="background:var(--green-soft);color:var(--green)">You</span>` : ""}
+                      </div>
+                      <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:4px">${chips}</div>
+                    </div>
+                    ${lbFilterCurrent ? "" : `<div style="text-align:right"><div style="font-family:'JetBrains Mono',monospace;font-size:20px;font-weight:800;color:var(--green)">${row.wins}</div><div style="font-size:10px;color:var(--muted);font-weight:700">${row.wins === 1 ? "win" : "wins"}</div></div>`}
+                  </div>`;
+                }).join("");
+              }
+            } else {
+              const items = lbFilterCurrent
+                ? cloudFeed.filter(x => Number(x.puzzleId) === Number(currentPuzzle.id))
+                : cloudFeed;
+              if (!items.length) {
+                inner = `<p style="text-align:center;padding:22px">No games posted yet.</p>`;
+              } else {
+                inner = items.map(r => {
+                  const mine = r.userId === cloudUser.uid;
+                  const sBg = r.status === "WON" ? "var(--green)" : r.status === "GAVE_UP" ? "var(--gold)" : "var(--absent)";
+                  const sLbl = r.status === "WON" ? "SOLVED" : r.status === "GAVE_UP" ? "GAVE UP" : "OUT";
+                  return `<div class="lb-card ${mine ? "mine" : ""}" style="flex-direction:column;align-items:stretch;gap:6px">
+                    <div style="display:flex;align-items:center;gap:6px">
+                      <span style="font-weight:800;font-size:14px">${escHtml(r.playerName)}</span>
+                      ${mine ? `<span class="tag" style="background:var(--green-soft);color:var(--green)">You</span>` : ""}
+                      <span style="flex:1"></span>
+                      <span class="tag" style="background:${sBg};color:#fff">${sLbl}</span>
+                      ${mine ? `<button class="icon-btn" data-del="${escHtml(r.id)}" title="Delete score" style="width:32px;height:32px;font-size:14px">🗑</button>` : ""}
+                    </div>
+                    <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted)">
+                      <span>#${r.puzzleId} · ${escHtml(r.puzzleTitle)}</span>
+                      <span>${formatRelTime(r.createdMs)}</span>
+                    </div>
+                    <div style="display:flex;gap:6px;flex-wrap:wrap">
+                      <span class="mini-chip">Time <b>${formatTimer(r.elapsedSeconds)}</b></span>
+                      <span class="mini-chip">Wrong <b>${r.checksUsed}</b></span>
+                      <span class="mini-chip">Cells <b>${r.solvedCells}/${r.totalCells}</b></span>
+                    </div>
+                  </div>`;
+                }).join("");
+              }
+            }
+            body = `${tabs}<div style="display:flex;flex-direction:column;gap:8px;max-height:56dvh;overflow-y:auto">${inner}</div>`;
+          }
+          modalRoot.innerHTML = `
+            <div class="overlay" data-bg="1">
+              <div class="card wide">
+                <div class="card-header"><h2>Leaderboard</h2><button class="icon-btn" data-close="1">✕</button></div>
+                ${body}
+              </div>
+            </div>`;
+          const lbSi = document.getElementById("lb-signin");
+          if (lbSi) lbSi.onclick = triggerGoogleSignIn;
+          const tb = document.getElementById("tab-board");
+          if (tb) tb.onclick = () => { lbTab = "board"; openModal("leaderboard"); };
+          const tf = document.getElementById("tab-feed");
+          if (tf) tf.onclick = () => { lbTab = "feed"; openModal("leaderboard"); };
+          const ca = document.getElementById("chip-all");
+          if (ca) ca.onclick = () => { lbFilterCurrent = false; openModal("leaderboard"); };
+          const cc = document.getElementById("chip-cur");
+          if (cc) cc.onclick = () => { lbFilterCurrent = true; openModal("leaderboard"); };
+          modalRoot.querySelectorAll("[data-del]").forEach(btn => {
+            btn.onclick = async () => {
+              try {
+                await window.GridleCloud.deleteResult(btn.dataset.del);
+                toast("Score removed");
+              } catch (e) {
+                toast("Could not delete: " + (e.message || "error"), true);
+              }
+            };
+          });
         }
 
         if (type === "stats") {
@@ -1595,19 +1938,26 @@
         }
 
         if (type === "settings") {
-          const isAnon = store.playerName === "anonymous";
+          const accountBlock = cloudUser
+            ? `<div style="background:var(--surface-elevated);padding:12px;border-radius:12px">
+                <div style="font-size:11px;color:var(--muted);font-weight:700">LEADERBOARD NAME</div>
+                <div style="display:flex;gap:8px;margin-top:6px">
+                  <input class="input" id="set-name" maxlength="24" value="${escHtml(displayPlayerName())}" />
+                  <button class="btn primary" id="set-name-save" style="width:auto;padding:0 16px">Save</button>
+                </div>
+                <div style="font-size:11px;color:var(--muted);margin-top:6px">Signed in as ${escHtml(cloudUser.email || cloudUser.displayName || "Google account")}</div>
+              </div>`
+            : `<div style="background:var(--surface-elevated);padding:12px;border-radius:12px;display:flex;flex-direction:column;gap:8px">
+                <div style="font-size:11px;color:var(--muted);font-weight:700">ACCOUNT</div>
+                <div style="font-size:13px">Playing as <strong>"anonymous"</strong> locally. Sign in with Google to claim a unique name and join the leaderboard.</div>
+                ${authError ? `<div class="cloud-badge warn" style="width:100%;line-height:1.35">${escHtml(authError)}</div>` : ""}
+                <button class="btn primary" id="set-signin">Sign in with Google</button>
+              </div>`;
           modalRoot.innerHTML = `
             <div class="overlay" data-bg="1">
               <div class="card">
                 <div class="card-header"><h2>Settings</h2><button class="icon-btn" data-close="1">✕</button></div>
-                <div style="background:var(--surface-elevated);padding:12px;border-radius:12px">
-                  <div style="font-size:11px;color:var(--muted);font-weight:700">PLAYER NAME</div>
-                  <div style="display:flex;gap:8px;margin-top:6px">
-                    <input class="input" id="set-name" maxlength="24" value="${(store.playerName || "anonymous").replace(/"/g, "&quot;")}" ${isAnon ? "" : ""} />
-                    <button class="btn primary" id="set-name-save" style="width:auto;padding:0 16px">Save</button>
-                  </div>
-                  ${isAnon ? `<div style="font-size:11px;color:var(--muted);margin-top:6px">Currently playing as "anonymous". Enter a name to personalize your stats!</div>` : ""}
-                </div>
+                ${accountBlock}
                 <div class="setting-row" id="tog-dark">
                   <div><div style="font-weight:700;font-size:14px">Dark Paper Theme</div><div style="font-size:12px;color:var(--muted)">Warm newsprint light or charcoal dark.</div></div>
                   <div class="switch ${store.dark ? "on" : ""}"></div>
@@ -1617,14 +1967,28 @@
                   <div class="switch ${store.zen ? "on" : ""}"></div>
                 </div>
                 <div class="divider"></div>
+                <button class="btn outline" id="set-help">How to Play</button>
                 <button class="btn outline" id="set-reset">Reset Current Puzzle</button>
+                ${cloudUser ? `<button class="btn outline" id="set-signout" style="color:var(--warning);border-color:rgba(193,73,73,0.45)">Sign Out</button>` : ""}
               </div>
             </div>`;
-          document.getElementById("set-name-save").onclick = () => {
+          const nameSave = document.getElementById("set-name-save");
+          if (nameSave) nameSave.onclick = async () => {
             const v = document.getElementById("set-name").value.trim();
             if (v.length < 2 || v.length > 24) { toast("Enter 2 to 24 characters", true); return; }
-            store.playerName = v; saveStore(); toast(`Playing as ${v}`); render(); closeModal();
+            try {
+              await window.GridleCloud.savePlayerName(v, cloudProfileExists);
+              cloudProfileExists = true;
+              store.playerName = v; saveStore(); toast(`Playing as ${v}`); render(); closeModal();
+            } catch (e) {
+              toast("Could not save name: " + (e.message || "error"), true);
+            }
           };
+          const setSi = document.getElementById("set-signin");
+          if (setSi) setSi.onclick = triggerGoogleSignIn;
+          const setSo = document.getElementById("set-signout");
+          if (setSo) setSo.onclick = triggerSignOut;
+          document.getElementById("set-help").onclick = () => openModal("help");
           document.getElementById("tog-dark").onclick = () => { store.dark = !store.dark; saveStore(); render(); openModal("settings"); };
           document.getElementById("tog-zen").onclick = () => {
             store.zen = !store.zen; saveStore();
@@ -1641,7 +2005,7 @@
 
       // Wire chrome buttons
       document.getElementById("btn-archive").onclick = () => openModal("archive");
-      document.getElementById("btn-help").onclick = () => openModal("help");
+      document.getElementById("btn-leaderboard").onclick = () => openModal("leaderboard");
       document.getElementById("btn-stats").onclick = () => openModal("stats");
       document.getElementById("btn-settings").onclick = () => openModal("settings");
       document.getElementById("masthead").onclick = () => openModal("settings");
@@ -1666,11 +2030,145 @@
         else if (e.key === "ArrowLeft") { e.preventDefault(); activeDir = "A"; moveClue(-1); }
       });
 
+      // Listen for Firebase Auth state updates from module bridge
+      window.addEventListener("gridle-auth-changed", async e => {
+        const user = e.detail && e.detail.user ? e.detail.user : null;
+        authBusy = false;
+        authError = "";
+        cloudUser = user;
+        if (user) {
+          store.playAsAnonymous = false;
+          saveStore();
+          try {
+            const prof = await window.GridleCloud.getMyProfile();
+            if (prof && prof.playerName) {
+              cloudProfileExists = true;
+              store.playerName = prof.playerName;
+              saveStore();
+              if (activeModal === "welcome" || activeModal === "settings") closeModal();
+            } else {
+              cloudProfileExists = false;
+              openModal("pickname");
+            }
+          } catch {
+            cloudProfileExists = false;
+          }
+          startFeedListener();
+          render();
+          if (activeModal === "leaderboard") openModal("leaderboard");
+        } else {
+          stopFeedListener();
+          render();
+        }
+      });
+
       // Boot
       loadPuzzle(getTodayPuzzle());
       startTimer();
-      if (!store.playerName) openModal("welcome");
+      if (!store.playAsAnonymous && !cloudUser) openModal("welcome");
     })();
+  </script>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, collection, doc, getDoc, setDoc, updateDoc, addDoc, deleteDoc, query, where, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const FIREBASE_CONFIG = {
+      apiKey: "AIzaSyDHn9sR-BYMxPBr-SpwzL9yxq0riu5VzlE",
+      authDomain: "gen-lang-client-0584361707.firebaseapp.com",
+      projectId: "gen-lang-client-0584361707",
+      storageBucket: "gen-lang-client-0584361707.firebasestorage.app",
+      messagingSenderId: "785213607199"
+    };
+    const FIRESTORE_DATABASE_ID = "ai-studio-android-gridle-8a4d3cce-cfc2-4fc3-9689-a53961dd30c4";
+
+    const app = initializeApp(FIREBASE_CONFIG);
+    const auth = getAuth(app);
+    const db = getFirestore(app, FIRESTORE_DATABASE_ID);
+    const provider = new GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: "select_account" });
+
+    window.GridleCloud = {
+      ready: true,
+      signInWithGoogle: () => signInWithPopup(auth, provider),
+      signOut: () => signOut(auth),
+      async getMyProfile() {
+        const uid = auth.currentUser && auth.currentUser.uid;
+        if (!uid) return null;
+        const snap = await getDoc(doc(db, "users", uid));
+        return snap.exists() ? snap.data() : null;
+      },
+      async savePlayerName(rawName, exists) {
+        const uid = auth.currentUser && auth.currentUser.uid;
+        if (!uid) throw new Error("Sign in required.");
+        const clean = rawName.trim().slice(0, 24);
+        if (clean.length < 2) throw new Error("Name must be 2–24 characters.");
+        const ref = doc(db, "users", uid);
+        if (exists) {
+          await updateDoc(ref, { playerName: clean, updatedAt: serverTimestamp() });
+        } else {
+          await setDoc(ref, { userId: uid, playerName: clean, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+        }
+        return clean;
+      },
+      async postGameResult(data) {
+        const uid = auth.currentUser && auth.currentUser.uid;
+        if (!uid) throw new Error("Sign in required.");
+        const cleanName = String(data.playerName || "Player").trim().slice(0, 24);
+        const totalCells = Math.max(1, Math.min(25, Math.trunc(data.totalCells)));
+        const payload = {
+          userId: uid,
+          playerName: cleanName.length >= 2 ? cleanName : "Player",
+          puzzleId: Math.max(1, Math.min(100, Math.trunc(data.puzzleId))),
+          puzzleTitle: String(data.puzzleTitle || "Gridle").slice(0, 40),
+          status: ["WON", "GAVE_UP", "LOST"].includes(data.status) ? data.status : "LOST",
+          checksUsed: Math.max(0, Math.min(500, Math.trunc(data.checksUsed))),
+          hintsUsed: 0,
+          elapsedSeconds: Math.max(0, Math.min(86400, Math.trunc(data.elapsedSeconds))),
+          solvedCells: Math.max(0, Math.min(totalCells, Math.trunc(data.solvedCells))),
+          totalCells,
+          zenMode: !!data.zenMode,
+          visibility: "public",
+          createdAt: serverTimestamp()
+        };
+        await addDoc(collection(db, "game_results"), payload);
+      },
+      observeFeed(onData, onError) {
+        const q = query(collection(db, "game_results"), where("visibility", "==", "public"));
+        return onSnapshot(q, snap => {
+          const items = snap.docs.map(d => {
+            const x = d.data({ serverTimestamps: "estimate" });
+            return {
+              id: d.id,
+              userId: x.userId || "",
+              playerName: x.playerName || "Player",
+              puzzleId: Number(x.puzzleId || 0),
+              puzzleTitle: x.puzzleTitle || "",
+              status: x.status || "LOST",
+              checksUsed: Number(x.checksUsed || 0),
+              elapsedSeconds: Number(x.elapsedSeconds || 0),
+              solvedCells: Number(x.solvedCells || 0),
+              totalCells: Number(x.totalCells || 0),
+              createdMs: x.createdAt && x.createdAt.toMillis ? x.createdAt.toMillis() : Date.now()
+            };
+          }).sort((a, b) => b.createdMs - a.createdMs).slice(0, 200);
+          onData(items);
+        }, onError);
+      },
+      async deleteResult(id) {
+        if (!auth.currentUser) throw new Error("Sign in required.");
+        await deleteDoc(doc(db, "game_results", id));
+      }
+    };
+
+    onAuthStateChanged(auth, user => {
+      window.dispatchEvent(new CustomEvent("gridle-auth-changed", {
+        detail: {
+          user: user ? { uid: user.uid, displayName: user.displayName || "", email: user.email || "" } : null
+        }
+      }));
+    });
   </script>
 </body>
 </html>

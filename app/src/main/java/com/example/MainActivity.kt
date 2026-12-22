@@ -219,7 +219,6 @@ private fun GridleSessionApp(
                                 onKeyTap = viewModel::onKeyTap,
                                 onBackspace = viewModel::onBackspace,
                                 onCheckWord = viewModel::onCheckWord,
-                                onHint = viewModel::onHint,
                                 onRequestGiveUp = { viewModel.setGiveUpDialogVisible(true) },
                                 onConfirmGiveUp = viewModel::confirmGiveUp,
                                 onCancelGiveUp = { viewModel.setGiveUpDialogVisible(false) },

@@ -604,68 +604,6 @@ class GameViewModel(
         return true
     }
 
-    fun onHint() {
-        val state = _uiState.value
-        if (state.status != PuzzleStatus.IN_PROGRESS) return
-        if (state.hintsRemaining <= 0) {
-            _uiState.update {
-                it.copy(
-                    toastEvent = ToastEvent(
-                        id = ++toastSeq,
-                        message = "No hints left for this puzzle",
-                        isWarning = true
-                    )
-                )
-            }
-            return
-        }
-
-        val clue = state.activeClue
-        val candidate = clue?.cells?.firstOrNull { it !in state.lockedCells }
-            ?: state.puzzle.whiteCells.firstOrNull { it !in state.lockedCells }
-            ?: return
-
-        val correctChar = state.puzzle.answerCharAt(candidate.row, candidate.col)
-        val updatedLetters = state.gridLetters.toMutableMap().apply { this[candidate] = correctChar }
-        val updatedLocked = state.lockedCells.toMutableSet().apply { add(candidate) }
-        val newHints = state.hintsUsed + 1
-
-        val allSolved = updatedLocked.containsAll(state.puzzle.whiteCells)
-        val newStatus = if (allSolved) PuzzleStatus.WON else PuzzleStatus.IN_PROGRESS
-
-        _uiState.update {
-            it.copy(
-                gridLetters = updatedLetters,
-                lockedCells = updatedLocked,
-                hintsUsed = newHints,
-                status = newStatus,
-                lastResultSolvedCells = updatedLocked.size,
-                selectedCell = candidate,
-                flipEvent = FlipAnimationEvent(
-                    id = ++flipSeq,
-                    cells = listOf(candidate),
-                    feedbacks = listOf(LetterFeedback.CORRECT)
-                ),
-                toastEvent = ToastEvent(
-                    id = ++toastSeq,
-                    message = "Revealed letter \"$correctChar\"",
-                    isWarning = false
-                )
-            )
-        }
-
-        persistCurrentState(
-            completedAtOverride = if (allSolved) System.currentTimeMillis() else null
-        )
-        if (allSolved) {
-            postCurrentResultOnline(solvedCellsCount = updatedLocked.size, status = PuzzleStatus.WON)
-            viewModelScope.launch {
-                delay(750L)
-                _uiState.update { it.copy(showResultDialog = true) }
-            }
-        }
-    }
-
     fun confirmGiveUp() {
         val state = _uiState.value
         if (state.status != PuzzleStatus.IN_PROGRESS) return
@@ -724,7 +662,7 @@ class GameViewModel(
                 puzzle = state.puzzle,
                 status = status,
                 checksUsed = state.checksUsed,
-                hintsUsed = state.hintsUsed,
+                hintsUsed = 0,
                 elapsedSeconds = state.elapsedSeconds,
                 solvedCells = solvedCellsCount,
                 zenMode = state.isZenSession
@@ -871,7 +809,7 @@ class GameViewModel(
             elapsedSeconds = state.elapsedSeconds,
             isZen = state.isZenSession,
             lockedCells = state.lockedCells,
-            hintsUsed = state.hintsUsed
+            hintsUsed = 0
         )
         val headerName = state.playerName.ifBlank { "Player" }
         val statusNote = if (state.status == PuzzleStatus.GAVE_UP) " (Gave Up)" else ""
@@ -908,7 +846,7 @@ class GameViewModel(
             lockedCells = state.lockedCells,
             wordHistories = state.wordHistories,
             checksUsed = state.checksUsed,
-            hintsUsed = state.hintsUsed,
+            hintsUsed = 0,
             elapsedSeconds = state.elapsedSeconds,
             status = state.status,
             completedAtEpochMs = completedAtOverride ?: if (state.status != PuzzleStatus.IN_PROGRESS) {
