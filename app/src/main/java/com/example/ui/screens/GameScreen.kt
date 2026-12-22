@@ -681,6 +681,7 @@ fun GameScreen(
             playerName = state.playerName,
             status = state.status,
             checksUsed = state.checksUsed,
+            hintsUsed = state.hintsUsed,
             elapsedSeconds = state.elapsedSeconds,
             solvedCells = state.lastResultSolvedCells,
             isZen = state.isZenSession,

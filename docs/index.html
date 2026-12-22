@@ -561,7 +561,7 @@
 
     /* Stats & Archive helpers */
     .stats-grid { display: flex; justify-content: space-around; gap: 6px; text-align: center; }
-    .stat-num { font-family: 'JetBrains Mono', monospace; font-size: 22px; font-weight: 700; }
+    .stat-num { font-family: 'JetBrains Mono', monospace; font-size: 19px; font-weight: 700; white-space: nowrap; }
     .stat-lbl { font-size: 11px; color: var(--muted); font-weight: 600; }
     .dist-row { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
     .dist-lbl { width: 28px; font-size: 12px; font-weight: 700; font-family: 'JetBrains Mono', monospace; }
@@ -1463,6 +1463,7 @@
                 <div class="stats-grid">
                   <div><div class="stat-num">${formatTimer(elapsedSeconds)}</div><div class="stat-lbl">Time</div></div>
                   <div><div class="stat-num">${isZenSession ? checksUsed : `${checksUsed}/${currentPuzzle.maxChecks}`}</div><div class="stat-lbl">Wrong</div></div>
+                  <div><div class="stat-num">${hintsUsed}/${currentPuzzle.maxHints}</div><div class="stat-lbl">Hints</div></div>
                   <div><div class="stat-num">${lastSolvedCells}/${currentPuzzle.whiteCells.length}</div><div class="stat-lbl">Cells</div></div>
                   <div><div class="stat-num">${st.streak}</div><div class="stat-lbl">Streak</div></div>
                 </div>

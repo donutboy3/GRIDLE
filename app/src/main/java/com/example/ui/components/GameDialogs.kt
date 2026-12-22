@@ -524,14 +524,16 @@ private fun StatBadge(value: String, label: String) {
             text = value,
             fontFamily = JetBrainsMonoFontFamily,
             fontWeight = FontWeight.Bold,
-            fontSize = 20.sp,
+            fontSize = 18.sp,
+            maxLines = 1,
             color = MaterialTheme.colorScheme.onSurface
         )
         Text(
             text = label,
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center
+            textAlign = TextAlign.Center,
+            maxLines = 1
         )
     }
 }
@@ -542,6 +544,7 @@ fun ResultDialog(
     playerName: String,
     status: PuzzleStatus,
     checksUsed: Int,
+    hintsUsed: Int,
     elapsedSeconds: Int,
     solvedCells: Int,
     isZen: Boolean,
@@ -726,6 +729,10 @@ fun ResultDialog(
                     StatBadge(
                         if (isZen) "$checksUsed" else "$checksUsed/${puzzle.maxChecks}",
                         "Checks"
+                    )
+                    StatBadge(
+                        "$hintsUsed/${puzzle.maxHints}",
+                        stringResource(R.string.label_hints)
                     )
                     StatBadge("$solvedCells/${puzzle.whiteCells.size}", "Cells")
                     StatBadge(streak.toString(), "Streak")
