@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Gridle</string>
+    <string name="app_name">CrossCheck</string>
     <string name="cd_archive">Open puzzle archive</string>
     <string name="cd_feed">Open player leaderboard and live feed</string>
     <string name="cd_stats">Open statistics</string>

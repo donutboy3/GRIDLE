@@ -601,7 +601,7 @@ class GameViewModel(
 
         val wordSolvedNow = clue.cells.all { it in updatedLocked }
         val toastMsg = when {
-            allSolved -> "Brilliant — Gridle solved!"
+            allSolved -> "Brilliant — CrossCheck solved!"
             outOfChecks -> if (isAnonymous) "Out of checks — sign in to post!" else "Out of checks — stats posted!"
             wordSolvedNow -> "${clue.wordKey} locked in!"
             else -> null

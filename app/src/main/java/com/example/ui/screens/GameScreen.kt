@@ -133,7 +133,7 @@ fun GameScreen(
             type = "text/plain"
             putExtra(Intent.EXTRA_TEXT, text)
         }
-        context.startActivity(Intent.createChooser(intent, "Share Gridle Result"))
+        context.startActivity(Intent.createChooser(intent, "Share CrossCheck Result"))
     }
 
     LaunchedEffect(state.toastEvent?.id) {

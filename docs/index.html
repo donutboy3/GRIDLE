@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#F7F6F2" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <meta name="apple-mobile-web-app-title" content="Gridle" />
-  <title>Gridle — Daily Wordle × Mini Crossword</title>
+  <meta name="apple-mobile-web-app-title" content="CrossCheck" />
+  <title>CrossCheck — Daily Wordle × Mini Crossword</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700&family=Playfair+Display:wght@700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
@@ -880,7 +880,7 @@
         <svg viewBox="0 0 24 24"><path d="M6 9H4a2 2 0 0 1-2-2V5h4M18 9h2a2 2 0 0 0 2-2V5h-4M6 5h12v5a6 6 0 0 1-12 0V5zM9 21h6M12 16v5"/></svg>
       </button>
       <div class="masthead" id="masthead" title="Account &amp; settings">
-        <div class="brand">Gridle</div>
+        <div class="brand">CrossCheck</div>
         <div class="subbrand" id="subbrand">anonymous · Loading…</div>
       </div>
       <button class="icon-btn" id="btn-stats" title="Statistics" aria-label="Open statistics">
@@ -968,11 +968,11 @@
       const TIER_COLOR = { 1: "#538D4E", 2: "#4F9A6E", 3: "#7FA35C", 4: "#D18A27", 5: "#D17D38", 6: "#C85B40", 7: "#C14949" };
 
       const RAW_PUZZLES = [
-        { id:16, title:"Beta Test #16", tag:"Beta #16", lvl:4, day:"Wednesday", off:0, maxChecks:3, maxHints:2,
-          rows:["##POT","FLAME","LINEN","EVENT","EEL##"],
-          a:{1:"Deep pan used to boil _____",4:"Glowing part of a lit _____",6:"Freshly washed _____ for the bed",7:"Planned gathering, like a _____",8:"Slippery fish shaped like a _____"},
-          d:{1:"Flat _____ section catching sunlight",2:"Early sign of a coming _____",3:"Fabric shelter pitched in the _____",4:"Run away fast from _____",5:"Broadcast shown with zero _____"},
-          cw:{"1A":"PASTA","4A":"MATCH","6A":"SHEET","7A":"PARTY","8A":"SNAKE","1D":"SOLAR","2D":"STORM","3D":"WOODS","4D":"PERIL","5D":"DELAY"} }
+        { id:17, title:"Beta Test #17", tag:"Beta #17", lvl:4, day:"Wednesday", off:0, maxChecks:3, maxHints:2,
+          rows:["##SPA","#CHAT","ALONE","CARE#","EYE##"],
+          a:{1:"Resort known for warm _____ baths",4:"Quick _____ with a neighbor",5:"Completely _____ from others",6:"What a _____ gives a patient",7:"Organ with an iris and _____"},
+          d:{1:"Where ocean _____ meet the sand",2:"Single flat sheet of _____",3:"Swallowed down a whole _____",4:"Moldable dirt baked into a _____",5:"Unbeatable serve on the _____"},
+          cw:{"1A":"STEAM","4A":"WORDS","5A":"APART","6A":"NURSE","7A":"PUPIL","1D":"WAVES","2D":"GLASS","3D":"PIZZA","4D":"BRICK","5D":"COURT"} }
       ];
 
       function buildPuzzle(raw) {
@@ -1565,7 +1565,7 @@
 
         if (allSolved) {
           postResultOnline(lastSolvedCells, "WON");
-          toast("Brilliant — Gridle solved!");
+          toast("Brilliant — CrossCheck solved!");
           setTimeout(() => openModal("result"), 650);
         } else if (outOfChecks) {
           postResultOnline(lastSolvedCells, "LOST");
@@ -1859,7 +1859,7 @@
         const wordleNote = uw > 0
           ? `Wordles ${uw}/${currentPuzzle.clues.length} · `
           : "";
-        return `${name}${suffix} — ${wordleNote}Gridle #${currentPuzzle.id} (${currentPuzzle.day} Lv ${currentPuzzle.lvl})\n${score} · ${formatTimer(elapsedSeconds)}\n\n${rows.join("\n")}`;
+        return `${name}${suffix} — ${wordleNote}CrossCheck #${currentPuzzle.id} (${currentPuzzle.day} Lv ${currentPuzzle.lvl})\n${score} · ${formatTimer(elapsedSeconds)}\n\n${rows.join("\n")}`;
       }
 
       // Rendering
@@ -2136,12 +2136,13 @@
           modalRoot.innerHTML = `
             <div class="overlay full-canvas">
               <div class="card" style="text-align:center">
-                <h2 style="font-size:34px">Gridle</h2>
+                <h2 style="font-size:34px">CrossCheck</h2>
                 <div class="tile-logo">
-                  <span style="background:var(--green)">G</span>
-                  <span style="background:var(--yellow)">R</span>
-                  <span style="background:var(--outline);color:var(--ink)">I</span>
-                  <span style="background:var(--green)">D</span>
+                  <span style="background:var(--green)">C</span>
+                  <span style="background:var(--yellow)">H</span>
+                  <span style="background:var(--outline);color:var(--ink)">E</span>
+                  <span style="background:var(--green)">C</span>
+                  <span style="background:var(--yellow)">K</span>
                 </div>
                 <p>Sign in with Google to claim your player name, climb the live leaderboard, and post scores automatically.</p>
                 ${authError ? `<div class="cloud-badge warn" style="width:100%;text-align:center;line-height:1.35">${escHtml(authError)}</div>` : ""}
@@ -2251,7 +2252,7 @@
             <div class="score-box ${sc.isPartial ? "partial" : ""}">
               <div class="score-head">
                 <div>
-                  <div style="font-size:10px;font-weight:800;color:var(--muted)">${sc.isPartial ? "PROGRESS POINTS" : "GRIDLE SCORE"}</div>
+                  <div style="font-size:10px;font-weight:800;color:var(--muted)">${sc.isPartial ? "PROGRESS POINTS" : "CROSSCHECK SCORE"}</div>
                   <div class="score-val">${sc.total} pts</div>
                 </div>
               </div>
@@ -2778,7 +2779,7 @@
           userId: uid,
           playerName: cleanName.length >= 2 ? cleanName : "Player",
           puzzleId: Math.max(1, Math.min(100, Math.trunc(data.puzzleId))),
-          puzzleTitle: String(data.puzzleTitle || "Gridle").slice(0, 40),
+          puzzleTitle: String(data.puzzleTitle || "CrossCheck").slice(0, 40),
           status: ["WON", "GAVE_UP", "LOST"].includes(data.status) ? data.status : "LOST",
           checksUsed: Math.max(0, Math.min(500, Math.trunc(data.checksUsed))),
           hintsUsed: Math.max(0, Math.min(50, Math.trunc(data.hintsUsed || 0))),

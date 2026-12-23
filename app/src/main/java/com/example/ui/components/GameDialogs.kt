@@ -793,7 +793,7 @@ fun ResultDialog(
                     ) {
                         Column {
                             Text(
-                                text = if (score.isPartial) "PROGRESS POINTS" else "GRIDLE SCORE",
+                                text = if (score.isPartial) "PROGRESS POINTS" else "CROSSCHECK SCORE",
                                 style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                                 color = gridleColors.mutedInk
                             )

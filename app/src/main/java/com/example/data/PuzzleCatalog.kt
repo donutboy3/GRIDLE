@@ -22,51 +22,51 @@ object PuzzleCatalog {
     private const val LAUNCH_DAY = 14 // Monday
 
     val puzzles: List<PuzzleDefinition> = listOf(
-        // Beta #16 — Single regenerated test puzzle with essential Wordle clues
-        // A={1:POT, 4:FLAME, 6:LINEN, 7:EVENT, 8:EEL} | D={1:PANEL, 2:OMEN, 3:TENT, 4:FLEE, 5:LIVE}
+        // Beta #17 — Single regenerated test puzzle with essential Wordle clues
+        // A={1:SPA, 4:CHAT, 5:ALONE, 6:CARE, 7:EYE} | D={1:SHORE, 2:PANE, 3:ATE, 4:CLAY, 5:ACE}
         PuzzleDefinition(
-            id = 16,
-            title = "Beta Test #16",
-            editionTag = "Beta #16",
+            id = 17,
+            title = "Beta Test #17",
+            editionTag = "Beta #17",
             difficulty = "Beta Test",
             difficultyLevel = 4,
             dayOfWeekName = "Wednesday",
             dayOffsetFromLaunch = 0,
             gridRows = listOf(
-                "##POT",
-                "FLAME",
-                "LINEN",
-                "EVENT",
-                "EEL##"
+                "##SPA",
+                "#CHAT",
+                "ALONE",
+                "CARE#",
+                "EYE##"
             ),
             maxChecks = 3,
             maxHints = 2,
-            wordleClueWord = "MATCH",
+            wordleClueWord = "STEAM",
             acrossClues = mapOf(
-                1 to "Deep pan used to boil _____",
-                4 to "Glowing part of a lit _____",
-                6 to "Freshly washed _____ for the bed",
-                7 to "Planned gathering, like a _____",
-                8 to "Slippery fish shaped like a _____"
+                1 to "Resort known for warm _____ baths",
+                4 to "Quick _____ with a neighbor",
+                5 to "Completely _____ from others",
+                6 to "What a _____ gives a patient",
+                7 to "Organ with an iris and _____"
             ),
             downClues = mapOf(
-                1 to "Flat _____ section catching sunlight",
-                2 to "Early sign of a coming _____",
-                3 to "Fabric shelter pitched in the _____",
-                4 to "Run away fast from _____",
-                5 to "Broadcast shown with zero _____"
+                1 to "Where ocean _____ meet the sand",
+                2 to "Single flat sheet of _____",
+                3 to "Swallowed down a whole _____",
+                4 to "Moldable dirt baked into a _____",
+                5 to "Unbeatable serve on the _____"
             ),
             clueWordleWords = mapOf(
-                "1A" to "PASTA",
-                "4A" to "MATCH",
-                "6A" to "SHEET",
-                "7A" to "PARTY",
-                "8A" to "SNAKE",
-                "1D" to "SOLAR",
-                "2D" to "STORM",
-                "3D" to "WOODS",
-                "4D" to "PERIL",
-                "5D" to "DELAY"
+                "1A" to "STEAM",
+                "4A" to "WORDS",
+                "5A" to "APART",
+                "6A" to "NURSE",
+                "7A" to "PUPIL",
+                "1D" to "WAVES",
+                "2D" to "GLASS",
+                "3D" to "PIZZA",
+                "4D" to "BRICK",
+                "5D" to "COURT"
             )
         )
     )

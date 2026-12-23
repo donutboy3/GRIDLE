@@ -1,5 +1,5 @@
 {
-  "name": "Gridle",
+  "name": "CrossCheck",
   "description": "A daily word puzzle fusing Wordle's color clues with The Mini Crossword.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
