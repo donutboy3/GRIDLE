@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -62,6 +63,7 @@ import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialCancellationException
 import com.example.R
 import com.example.ui.theme.LocalGridleColors
+import com.example.ui.theme.NewsprintCanvas
 import com.example.ui.theme.PlayfairDisplayFontFamily
 import com.example.ui.theme.PlusJakartaSansFontFamily
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
@@ -246,19 +248,41 @@ fun AuthScreen(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Image(
-                    painter = painterResource(id = R.drawable.img_archive_banner_1797771123850),
-                    contentDescription = stringResource(R.string.cd_archive_banner),
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(168.dp)
-                )
+                Box(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentAlignment = Alignment.BottomCenter
+                ) {
+                    Image(
+                        painter = painterResource(id = R.drawable.img_archive_banner_1797771123850),
+                        contentDescription = stringResource(R.string.cd_archive_banner),
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(132.dp)
+                            .padding(bottom = 36.dp)
+                    )
+                    Surface(
+                        shape = CircleShape,
+                        color = NewsprintCanvas,
+                        border = BorderStroke(3.dp, MaterialTheme.colorScheme.surface),
+                        shadowElevation = 4.dp,
+                        modifier = Modifier.size(96.dp)
+                    ) {
+                        Image(
+                            painter = painterResource(id = R.drawable.crosscheck_hockey_mascot_1798055179773),
+                            contentDescription = "CrossCheck hockey beaver mascot",
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(4.dp)
+                        )
+                    }
+                }
 
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 24.dp, vertical = 22.dp),
+                        .padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 22.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
@@ -273,10 +297,11 @@ fun AuthScreen(
                     // Mini preview tiles accent
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         listOf(
-                            'G' to gridleColors.wordleGreen,
-                            'R' to gridleColors.wordleYellow,
-                            'I' to gridleColors.tileBorder,
-                            'D' to gridleColors.wordleGreen
+                            'C' to gridleColors.wordleGreen,
+                            'H' to gridleColors.wordleYellow,
+                            'E' to gridleColors.tileBorder,
+                            'C' to gridleColors.wordleGreen,
+                            'K' to gridleColors.wordleYellow
                         ).forEach { (ch, bg) ->
                             Box(
                                 modifier = Modifier
@@ -431,20 +456,19 @@ fun PlayerNameScreen(
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = gridleColors.wordleGreenSoft
+                    shape = CircleShape,
+                    color = NewsprintCanvas,
+                    border = BorderStroke(2.dp, gridleColors.wordleGreen.copy(alpha = 0.35f)),
+                    modifier = Modifier.size(76.dp)
                 ) {
-                    Box(
-                        modifier = Modifier.size(54.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Person,
-                            contentDescription = null,
-                            tint = gridleColors.wordleGreen,
-                            modifier = Modifier.size(30.dp)
-                        )
-                    }
+                    Image(
+                        painter = painterResource(id = R.drawable.crosscheck_hockey_mascot_1798055179773),
+                        contentDescription = "CrossCheck hockey beaver mascot",
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(3.dp)
+                    )
                 }
 
                 Text(

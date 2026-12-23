@@ -22,51 +22,51 @@ object PuzzleCatalog {
     private const val LAUNCH_DAY = 14 // Monday
 
     val puzzles: List<PuzzleDefinition> = listOf(
-        // Beta #17 — Single regenerated test puzzle with essential Wordle clues
-        // A={1:SPA, 4:CHAT, 5:ALONE, 6:CARE, 7:EYE} | D={1:SHORE, 2:PANE, 3:ATE, 4:CLAY, 5:ACE}
+        // Beta #19 — Single regenerated test puzzle featuring the CrossCheck hockey beaver
+        // A={1:FRY, 4:TREE, 5:CROSS, 6:AUNT, 7:NET} | D={1:FRONT, 2:REST, 3:YES, 4:TRUE, 5:CAN}
         PuzzleDefinition(
-            id = 17,
-            title = "Beta Test #17",
-            editionTag = "Beta #17",
+            id = 19,
+            title = "Beta Test #19",
+            editionTag = "Beta #19",
             difficulty = "Beta Test",
             difficultyLevel = 4,
             dayOfWeekName = "Wednesday",
             dayOffsetFromLaunch = 0,
             gridRows = listOf(
-                "##SPA",
-                "#CHAT",
-                "ALONE",
-                "CARE#",
-                "EYE##"
+                "##FRY",
+                "#TREE",
+                "CROSS",
+                "AUNT#",
+                "NET##"
             ),
             maxChecks = 3,
             maxHints = 2,
-            wordleClueWord = "STEAM",
+            wordleClueWord = "STICK",
             acrossClues = mapOf(
-                1 to "Resort known for warm _____ baths",
-                4 to "Quick _____ with a neighbor",
-                5 to "Completely _____ from others",
-                6 to "What a _____ gives a patient",
-                7 to "Organ with an iris and _____"
+                1 to "Cook in hot oil, like _____",
+                4 to "Tall plant with a wooden _____",
+                5 to "Hockey move using a raised _____",
+                6 to "Wife of your favorite _____",
+                7 to "Mesh stretched on a tennis _____"
             ),
             downClues = mapOf(
-                1 to "Where ocean _____ meet the sand",
-                2 to "Single flat sheet of _____",
-                3 to "Swallowed down a whole _____",
-                4 to "Moldable dirt baked into a _____",
-                5 to "Unbeatable serve on the _____"
+                1 to "Leading edge facing the _____",
+                2 to "Peaceful _____ after a long day",
+                3 to "Simple word meaning I _____",
+                4 to "Opposite of being _____",
+                5 to "Tin container holding _____"
             ),
             clueWordleWords = mapOf(
-                "1A" to "STEAM",
-                "4A" to "WORDS",
-                "5A" to "APART",
-                "6A" to "NURSE",
-                "7A" to "PUPIL",
-                "1D" to "WAVES",
-                "2D" to "GLASS",
-                "3D" to "PIZZA",
-                "4D" to "BRICK",
-                "5D" to "COURT"
+                "1A" to "CHIPS",
+                "4A" to "TRUNK",
+                "5A" to "STICK",
+                "6A" to "UNCLE",
+                "7A" to "COURT",
+                "1D" to "CROWD",
+                "2D" to "SLEEP",
+                "3D" to "AGREE",
+                "4D" to "FALSE",
+                "5D" to "BEANS"
             )
         )
     )

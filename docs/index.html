@@ -867,6 +867,15 @@
     .score-box.partial .score-val { color: var(--ink); }
     .score-line { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
     .score-line b { font-family: 'JetBrains Mono', monospace; color: var(--ink); }
+    .mascot-avatar {
+      width: 96px; height: 96px; border-radius: 50%; object-fit: contain;
+      padding: 4px; box-sizing: border-box;
+      display: block; margin: 0 auto;
+      background: #F7F6F2; border: 3px solid var(--surface);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+    }
+    .mascot-avatar.sm { width: 76px; height: 76px; padding: 3px; border-width: 2px; border-color: rgba(83, 141, 78, 0.4); }
+    .mascot-avatar.md { width: 92px; height: 92px; padding: 4px; border-width: 2px; border-color: rgba(83, 141, 78, 0.35); margin-bottom: 10px; }
     .hidden { display: none !important; }
   </style>
 </head>
@@ -968,11 +977,11 @@
       const TIER_COLOR = { 1: "#538D4E", 2: "#4F9A6E", 3: "#7FA35C", 4: "#D18A27", 5: "#D17D38", 6: "#C85B40", 7: "#C14949" };
 
       const RAW_PUZZLES = [
-        { id:17, title:"Beta Test #17", tag:"Beta #17", lvl:4, day:"Wednesday", off:0, maxChecks:3, maxHints:2,
-          rows:["##SPA","#CHAT","ALONE","CARE#","EYE##"],
-          a:{1:"Resort known for warm _____ baths",4:"Quick _____ with a neighbor",5:"Completely _____ from others",6:"What a _____ gives a patient",7:"Organ with an iris and _____"},
-          d:{1:"Where ocean _____ meet the sand",2:"Single flat sheet of _____",3:"Swallowed down a whole _____",4:"Moldable dirt baked into a _____",5:"Unbeatable serve on the _____"},
-          cw:{"1A":"STEAM","4A":"WORDS","5A":"APART","6A":"NURSE","7A":"PUPIL","1D":"WAVES","2D":"GLASS","3D":"PIZZA","4D":"BRICK","5D":"COURT"} }
+        { id:19, title:"Beta Test #19", tag:"Beta #19", lvl:4, day:"Wednesday", off:0, maxChecks:3, maxHints:2,
+          rows:["##FRY","#TREE","CROSS","AUNT#","NET##"],
+          a:{1:"Cook in hot oil, like _____",4:"Tall plant with a wooden _____",5:"Hockey move using a raised _____",6:"Wife of your favorite _____",7:"Mesh stretched on a tennis _____"},
+          d:{1:"Leading edge facing the _____",2:"Peaceful _____ after a long day",3:"Simple word meaning I _____",4:"Opposite of being _____",5:"Tin container holding _____"},
+          cw:{"1A":"CHIPS","4A":"TRUNK","5A":"STICK","6A":"UNCLE","7A":"COURT","1D":"CROWD","2D":"SLEEP","3D":"AGREE","4D":"FALSE","5D":"BEANS"} }
       ];
 
       function buildPuzzle(raw) {
@@ -2136,6 +2145,7 @@
           modalRoot.innerHTML = `
             <div class="overlay full-canvas">
               <div class="card" style="text-align:center">
+                <img class="mascot-avatar" src="./mascot.jpg" alt="CrossCheck hockey beaver mascot" />
                 <h2 style="font-size:34px">CrossCheck</h2>
                 <div class="tile-logo">
                   <span style="background:var(--green)">C</span>
@@ -2276,6 +2286,7 @@
           modalRoot.innerHTML = `
             <div class="overlay" data-bg="1">
               <div class="card" style="text-align:center">
+                <img class="mascot-avatar sm" src="./mascot.jpg" alt="CrossCheck hockey beaver mascot" />
                 <h2 style="font-size:30px;color:${color}">${title}</h2>
                 <p>${escHtml(displayPlayerName())} · ${currentPuzzle.day} (Lv ${currentPuzzle.lvl}) · ${escHtml(currentPuzzle.title)}</p>
                 ${postBadge}
@@ -2363,7 +2374,7 @@
               const pFilter = (lbFilterCurrent && curPuzzleInWeek) ? currentPuzzle.id : null;
               const rows = buildLeaderboardData(weekSource, pFilter);
               if (!rows.length) {
-                inner = `<p style="text-align:center;padding:22px">No games for ${escHtml(activeTab.label)} yet. Finish a puzzle or tap Give Up to claim #1!</p>`;
+                inner = `<div style="text-align:center;padding:18px 12px"><img class="mascot-avatar md" src="./mascot.jpg" alt="CrossCheck hockey beaver mascot" /><p>No games for ${escHtml(activeTab.label)} yet. Finish a puzzle or tap Give Up to claim #1!</p></div>`;
               } else {
                 inner = rows.map((row, idx) => {
                   const rank = idx + 1;
