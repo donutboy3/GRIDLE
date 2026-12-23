@@ -255,7 +255,9 @@ private fun GridleSessionApp(
                                 onProceedToCrossword = viewModel::proceedToCrossword,
                                 onRetryWordle = viewModel::retryWordle,
                                 onOpenWordleRecap = { viewModel.setWordleRecapVisible(true) },
-                                onCloseWordleRecap = { viewModel.setWordleRecapVisible(false) }
+                                onCloseWordleRecap = { viewModel.setWordleRecapVisible(false) },
+                                onOpenClueWordle = viewModel::openClueWordle,
+                                onCloseClueWordle = viewModel::closeClueWordle
                             )
 
                             ActiveScreen.ARCHIVE -> ArchiveScreen(

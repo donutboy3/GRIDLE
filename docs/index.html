@@ -176,6 +176,53 @@
       min-height: 36px;
       cursor: pointer;
     }
+    .clue-blank {
+      color: var(--gold);
+      font-weight: 800;
+      letter-spacing: 0.08em;
+    }
+    .clue-unlocked-word {
+      color: var(--green);
+      font-weight: 800;
+    }
+    .clue-w-btn {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 10px;
+      font-weight: 800;
+      border: 1px solid rgba(201, 180, 88, 0.75);
+      background: var(--yellow-soft);
+      color: var(--ink);
+      cursor: pointer;
+      white-space: nowrap;
+      font-family: inherit;
+    }
+    .clue-w-btn.done {
+      background: var(--green-soft);
+      border-color: rgba(83, 141, 78, 0.45);
+      color: var(--green);
+    }
+    .wordle-top-row {
+      width: 100%;
+      max-width: 440px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: relative;
+      min-height: 36px;
+    }
+    .wordle-clue-preview {
+      width: min(100%, 420px);
+      padding: 8px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--outline);
+      background: var(--surface);
+      font-size: 13px;
+      font-weight: 700;
+      text-align: center;
+    }
 
     /* Phase 1: Standard Wordle gate */
     .wordle-stage {
@@ -848,11 +895,15 @@
       </button>
     </header>
 
-    <section class="wordle-stage" id="wordle-stage" aria-label="Daily Wordle stage">
-      <div style="text-align:center;display:flex;flex-direction:column;align-items:center;gap:4px">
-        <span class="wordle-step-badge">STEP 1 OF 2 · STANDARD WORDLE</span>
-        <div id="wordle-meta" style="font-size:14px;font-weight:800"></div>
-        <div id="wordle-sub" style="font-size:12px;color:var(--muted)">Solve the 5-letter Wordle — its answer is your clue for the Mini Crossword.</div>
+    <section class="wordle-stage" id="wordle-stage" aria-label="Clue Wordle stage">
+      <div style="text-align:center;display:flex;flex-direction:column;align-items:center;gap:6px;width:100%">
+        <div class="wordle-top-row">
+          <button class="pill" id="btn-wordle-back" style="cursor:pointer;min-height:36px">← Back to Mini</button>
+          <span class="wordle-step-badge" id="wordle-step-badge">CLUE WORDLE</span>
+          <span style="width:72px"></span>
+        </div>
+        <div class="wordle-clue-preview" id="wordle-sub"></div>
+        <div id="wordle-meta" style="font-size:11px;font-weight:700;color:var(--muted)"></div>
       </div>
       <div class="wordle-board" id="wordle-board" role="grid" aria-label="Wordle board"></div>
       <div id="wordle-footer" style="width:100%;display:flex;justify-content:center"></div>
@@ -922,60 +973,60 @@
       const RAW_PUZZLES = [
         { id:1, title:"Quiet Hours", tag:"Mon · Lv 1", lvl:1, day:"Monday", off:0, maxChecks:3, maxHints:2,
           rows:["##SET","GRAVE","RULER","ALARM","BED##"],
-          a:{1:"Part of a tennis match",4:"Very serious expression",6:"Tool for drawing straight lines",7:"Clock sound that wakes you up",8:"Furniture you sleep on"},
-          d:{1:"Bowl of fresh lettuce and veggies",2:"At any time at all",3:"School semester",4:"Take quickly with your hand",5:"A guideline to follow"} },
+          a:{1:"Part of a tennis _____",4:"Very _____ expression",6:"Tool for drawing straight _____",7:"_____ sound that wakes you up",8:"Furniture you _____ on"},
+          d:{1:"Bowl of _____ lettuce and veggies",2:"At any _____ at all",3:"A college _____ or semester",4:"Take _____ with your hand",5:"A _____ to follow"}, cw:{"1A":"MATCH","4A":"STERN","6A":"LINES","7A":"CLOCK","8A":"SLEEP","1D":"FRESH","2D":"POINT","3D":"CLASS","4D":"QUICK","5D":"GUIDE"} },
         { id:2, title:"Robin Hood", tag:"Tue · Lv 2", lvl:2, day:"Tuesday", off:1, maxChecks:3, maxHints:2,
           rows:["#PAR#","ARROW","ROGUE","MOUNT","#FED#"],
-          a:{1:"Standard score on a golf hole",4:"Projectile shot from a bow",6:"Mischievous rule-breaker",7:"Climb onto a horse",8:"Gave dinner to"},
-          d:{1:"Evidence that settles a case",2:"Debate a disagreement",3:"Shaped like a ring or coin",4:"Where a shirt sleeve goes",5:"Soaked from the rain"} },
+          a:{1:"Standard _____ on a golf hole",4:"Projectile _____ from a bow",6:"Mischievous _____",7:"_____ onto a horse",8:"Gave _____ to"},
+          d:{1:"_____ that settles a case",2:"_____ over a disagreement",3:"_____ like a ring or coin",4:"Where a _____ sleeve goes",5:"Soaked from the _____"}, cw:{"1A":"SCORE","4A":"FIRED","6A":"THIEF","7A":"CLIMB","8A":"LUNCH","1D":"FACTS","2D":"FIGHT","3D":"SHAPE","4D":"SHIRT","5D":"STORM"} },
         { id:3, title:"Safari Dusk", tag:"Wed · Lv 3", lvl:3, day:"Wednesday", off:2, maxChecks:3, maxHints:2,
           rows:["SAW##","LIONS","ADMIT","PEACE","##NEW"],
-          a:{1:"Toothed shop blade, or caught sight of",4:"Prideful savanna cats",7:"Confess to a slip-up",8:"Quiet after a truce",9:"Straight out of the box"},
-          d:{1:"High-five sound",2:"Right-hand helper",3:"Adult heroine",5:"Warm and courteous",6:"Slow-simmered comfort bowl"} },
+          a:{1:"Toothed shop _____, or caught sight of",4:"Prideful savanna _____",7:"Confess the _____",8:"_____ after a truce",9:"_____ out of the box"},
+          d:{1:"High-five _____",2:"Trusted right-hand _____",3:"_____ heroine",5:"Warm and _____",6:"Slow-simmered comfort _____"}, cw:{"1A":"BLADE","4A":"BEAST","7A":"TRUTH","8A":"QUIET","9A":"FRESH","1D":"SOUND","2D":"AGENT","3D":"ADULT","5D":"SWEET","6D":"BROTH"} },
         { id:4, title:"Ski Lodge", tag:"Thu · Lv 4", lvl:4, day:"Thursday", off:3, maxChecks:3, maxHints:2,
           rows:["##POP","SLOPE","TOWEL","EVENT","PER##"],
-          a:{1:"Balloon burst or fizzy drink",4:"Run for skiers or line's tilt",6:"What throws in when conceding",7:"Highlighted date on a calendar",8:"Rate connector, as in miles ___ hour"},
-          d:{1:"Grid energy or exponent",2:"Ready for business",3:"Bombard with snowballs",4:"One flight unit",5:"Zero, on a tennis court"} },
+          a:{1:"Balloon burst or _____ drink",4:"Run for skiers, or a line's _____",6:"Bath _____ thrown in when conceding",7:"Highlighted date on a _____",8:"Rate connector, as in _____ hour"},
+          d:{1:"Grid _____ or math exponent",2:"_____ for business",3:"Bombard with _____ balls",4:"One _____ unit on a staircase",5:"Zero, on a tennis _____"}, cw:{"1A":"FIZZY","4A":"ANGLE","6A":"CLOTH","7A":"CHART","8A":"MILES","1D":"FORCE","2D":"READY","3D":"SNOWY","4D":"STAIR","5D":"COURT"} },
         { id:5, title:"Encore!", tag:"Fri · Lv 5", lvl:5, day:"Friday", off:4, maxChecks:3, maxHints:2,
           rows:["ELDER","REEL#","AGAIN","#ALTO","ALTER"],
-          a:{1:"Council senior — or berry bush",5:"Angler's drum, or lively jig",6:"Curtain-call demand",8:"Harmony line below soprano",9:"Hem, as a cuff"},
-          d:{1:"Pitcher's key stat, or epoch",2:"Clear of any statute",3:"Distributed a fresh hand",4:"Inner-circle best",7:"Negative pair-up"} },
+          a:{1:"Council senior, or _____ bush",5:"Angler's spool, or lively _____",6:"Curtain-call plea to perform _____",8:"Harmony _____ below soprano",9:"Hem, as a pair of _____"},
+          d:{1:"Pitcher's key stat, or an _____",2:"_____ of any statute",3:"Handed out a _____ hand",4:"Inner-circle _____ group",7:"Paired negative _____"}, cw:{"1A":"BERRY","5A":"DANCE","6A":"TWICE","8A":"VOICE","9A":"PANTS","1D":"EPOCH","2D":"CLEAR","3D":"FRESH","4D":"UPPER","7D":"TERMS"} },
         { id:6, title:"Gallery Walk", tag:"Sat · Lv 6", lvl:6, day:"Saturday", off:5, maxChecks:3, maxHints:2,
           rows:["##ELF","#TRIO","FRAME","EASE#","EYE##"],
-          a:{1:"Mischievous folklore sprite",4:"Power chord lineup, maybe",5:"Curator's edge, or setup job",6:"Unfussed poise",7:"Still center of the gale"},
-          d:{1:"Strike from the record",2:"Key note in a gimlet",3:"Storybook nemesis",4:"Bistro carrier",5:"Flat charge"} },
+          a:{1:"Mischievous folklore _____",4:"_____ chord lineup, maybe",5:"Curator's edge around a _____",6:"Calm, unfussed _____",7:"_____ center of a hurricane"},
+          d:{1:"_____ from the record",2:"_____ note in a gimlet",3:"Storybook _____",4:"Waiter's flat _____",5:"Flat service _____"}, cw:{"1A":"FAIRY","4A":"THREE","5A":"PHOTO","6A":"GRACE","7A":"STILL","1D":"CLEAR","2D":"ZESTY","3D":"RIVAL","4D":"PLATE","5D":"PRICE"} },
         { id:7, title:"Matinee", tag:"Sun · Lv 7", lvl:7, day:"Sunday", off:6, maxChecks:3, maxHints:2,
           rows:["BUD##","OPERA","SOLAR","SNAKE","##YEA"],
-          a:{1:"Dormant promise on a bough",4:"Aria venue — or a web browser",7:"Driven by fusion miles away",8:"Winding thread, or plumber's tool",9:"Roll-call nod in marble halls"},
-          d:{1:"Final stage hurdle, to gamers",2:"Preposition in many a fable's opener",3:"Concourse board dread",5:"Pitch angle — or autumn sweep",6:"Length times breadth"} },
+          a:{1:"Dormant flower on a _____",4:"Aria _____, or a web browser",7:"Driven by _____ fusion",8:"Winding _____, or plumber's tool",9:"Roll-call nod in _____ halls"},
+          d:{1:"_____ stage hurdle, to gamers",2:"Preposition opening a _____",3:"Airport _____ board dread",5:"Pitch angle, or _____ sweep",6:"Length times _____"}, cw:{"1A":"PLANT","4A":"HOUSE","7A":"SUNNY","8A":"COILS","9A":"STONE","1D":"FINAL","2D":"FABLE","3D":"PLANE","5D":"LEAFY","6D":"WIDTH"} },
         { id:8, title:"First Flight", tag:"Mon · Lv 1", lvl:1, day:"Monday", off:7, maxChecks:3, maxHints:2,
           rows:["#FAN#","PILOT","UNITE","TAKEN","#LED#"],
-          a:{1:"Cooling desk gadget",4:"Person who flies an airplane",6:"Join together as one team",7:"Already occupied, like a chair",8:"Showed the way forward"},
-          d:{1:"Last game of a championship",2:"Very much the same",3:"Wrote down as a reminder",4:"Place something gently down",5:"Number of fingers on two hands"} },
+          a:{1:"Cooling office _____",4:"Person who flies a _____",6:"_____ together as one team",7:"Already occupied, like a _____",8:"Showed the _____ forward"},
+          d:{1:"Last _____ of a championship",2:"Sharing the same _____",3:"_____ down as a reminder",4:"_____ something gently down",5:"Number of fingers on two _____"}, cw:{"1A":"BLADE","4A":"PLANE","6A":"MERGE","7A":"CHAIR","8A":"TRAIL","1D":"ROUND","2D":"TRAIT","3D":"WROTE","4D":"PLACE","5D":"HANDS"} },
         { id:9, title:"Harbor Table", tag:"Tue · Lv 2", lvl:2, day:"Tuesday", off:8, maxChecks:3, maxHints:2,
           rows:["#COD#","TOWER","OUNCE","PLEAD","#DRY#"],
-          a:{1:"Classic fish-and-chips catch",4:"Tall landmark like Big Ben",6:"Small unit of weight (1/16 pound)",7:"Ask earnestly in court",8:"No longer damp"},
-          d:{1:"Was able to",2:"Person holding the deed or key",3:"Slow breakdown over time",4:"Highest point or spinning toy",5:"Color of a ripe strawberry"} },
+          a:{1:"Classic _____ and chips catch",4:"Tall landmark like Big Ben's _____",6:"Small unit of weight (1/16 _____)",7:"Ask earnestly in _____",8:"No longer _____ or damp"},
+          d:{1:"_____ have been able to",2:"Person holding the deed or _____",3:"Slow _____ over time",4:"Highest _____ or spinning toy",5:"_____ of a ripe strawberry"}, cw:{"1A":"FRIED","4A":"CLOCK","6A":"POUND","7A":"COURT","8A":"MOIST","1D":"MIGHT","2D":"TITLE","3D":"WASTE","4D":"POINT","5D":"COLOR"} },
         { id:10, title:"Low Tide", tag:"Wed · Lv 3", lvl:3, day:"Wednesday", off:9, maxChecks:3, maxHints:2,
           rows:["ARC##","GIRL#","OCEAN","#HATE","##MET"],
-          a:{1:"Rainbow's gentle curve",4:"Young heroine of a tale",6:"Tide-maker on the coast",8:"Strong opposite of adore",9:"Shook hands for the first time"},
-          d:{1:"Back in the past",2:"Decadent, like dark fudge",3:"Best layer at the top",5:"Missing the early bus",7:"What remains after taxes"} },
+          a:{1:"Bridge or rainbow _____",4:"_____ heroine of a tale",6:"Deep salty _____ on the coast",8:"Strong opposite of _____",9:"Shook _____ for the first time"},
+          d:{1:"Many _____ in the past",2:"Decadent, like dark _____",3:"_____ layer at the top of milk",5:"Missing the _____ bus",7:"What remains after _____"}, cw:{"1A":"SWEEP","4A":"YOUNG","6A":"WATER","8A":"ADORE","9A":"HANDS","1D":"YEARS","2D":"FUDGE","3D":"SWEET","5D":"EARLY","7D":"TAXES"} },
         { id:11, title:"Rainy Mood", tag:"Thu · Lv 4", lvl:4, day:"Thursday", off:10, maxChecks:3, maxHints:2,
           rows:["ANGRY","CURE#","TRAIT","#SIGH","PENNY"],
-          a:{1:"Flushed with storm clouds, mood-wise",5:"Fix for a complaint, or preserve meat",6:"Inherited quirk",8:"Audible exhale of relief",9:"Wishing-well toss"},
-          d:{1:"Part of a stage bill",2:"Ward mainstay",3:"Streak in cut oak",4:"Stretch on the throne",7:"Bard's possessive"} },
+          a:{1:"Flushed with _____ clouds, mood-wise",5:"Fix for a complaint, or preserve _____",6:"Inherited from your _____",8:"Audible _____ of relief",9:"Wishing-well _____ toss"},
+          d:{1:"Part of a _____ bill",2:"Hospital _____ mainstay",3:"Streak in cut _____",4:"Stretch on the _____",7:"_____ possessive, to Shakespeare"}, cw:{"1A":"STORM","5A":"MEATS","6A":"GENES","8A":"SOUND","9A":"COINS","1D":"STAGE","2D":"WARDS","3D":"WOODS","4D":"CROWN","7D":"OLDEN"} },
         { id:12, title:"Studio Desk", tag:"Fri · Lv 5", lvl:5, day:"Friday", off:11, maxChecks:3, maxHints:2,
           rows:["##TAB","#FACE","PASTE","ARTS#","WEE##"],
-          a:{1:"Keep it open, at the bar or browser",4:"Meet head-on, or clock's front",5:"Drop from the clipboard",6:"Liberal ___ major",7:"Pint-sized, in Perthshire"},
-          d:{1:"Knack for picking good design",2:"Statute entries, or curtain spans",3:"Hive architect",4:"Rider's toll",5:"Velvet glove's rival on a cat"} },
+          a:{1:"Keep it open for the _____",4:"Meet head-on, or _____ front",5:"_____ from the clipboard",6:"Liberal _____ major",7:"_____-sized, in Scotland"},
+          d:{1:"Knack for picking good _____",2:"Statute entries, or curtain _____",3:"_____ architect",4:"Rider's _____",5:"Velvet _____ rival on a cat"}, cw:{"1A":"DRINK","4A":"CLOCK","5A":"STICK","6A":"STUDY","7A":"SMALL","1D":"STYLE","2D":"PLAYS","3D":"HONEY","4D":"TRAIN","5D":"GLOVE"} },
         { id:13, title:"Daily Note", tag:"Sat · Lv 6", lvl:6, day:"Saturday", off:12, maxChecks:3, maxHints:2,
           rows:["TIP##","ORES#","TODAY","#NAME","##LET"],
-          a:{1:"Slight tilt, or extra on the check",4:"Raw seams beneath the hill",6:"Issue stamped on the masthead",8:"Credit line",9:"Do-over serve in tennis"},
-          d:{1:"Wee one, or quick tally",2:"Press flat — or pump at the gym",3:"Bicycle crank driver, or sustain bar",5:"Dead ringer",7:"Even so"} },
+          a:{1:"Slight tilt, or _____ on the check",4:"Raw seams beneath the _____",6:"_____ issue stamped on the masthead",8:"_____ line at the end of a piece",9:"Do-over _____ in tennis"},
+          d:{1:"Wee one, or _____ tally",2:"_____ flat, or pump at the gym",3:"_____ crank driver, or sustain bar",5:"Dead ringer, totally _____",7:"_____ so"}, cw:{"1A":"EXTRA","4A":"MINES","6A":"DAILY","8A":"TITLE","9A":"SERVE","1D":"QUICK","2D":"PRESS","3D":"BIKES","5D":"MATCH","7D":"STILL"} },
         { id:14, title:"Stagecraft", tag:"Sun · Lv 7", lvl:7, day:"Sunday", off:13, maxChecks:3, maxHints:2,
           rows:["#FUR#","MONEY","ALIVE","PIOUS","#ONE#"],
-          a:{1:"Fine coat that needs no loom",4:"Backbone of a bid, or idiomatically talks",6:"Still humming, as a wire",7:"Given to solemn observance",8:"Lonely prime? No — unit before them"},
-          d:{1:"Tall bound volume of loose leaves",2:"Joint pact — or set combine",3:"Skits, songs, and spotlight satire",4:"Projection on flat paper",5:"Motion carried"} }
+          a:{1:"Fine _____ that needs no loom",4:"Backbone of a bid; idiomatically _____",6:"Still showing a steady _____",7:"Given to _____ observance",8:"_____ digit before two"},
+          d:{1:"Tall _____ volume of loose leaves",2:"_____ pact, or set combine",3:"Skits, songs, and spotlight _____",4:"Projection on flat _____",5:"_____ carried"}, cw:{"1A":"COATS","4A":"TALKS","6A":"PULSE","7A":"FAITH","8A":"FIRST","1D":"BOUND","2D":"JOINT","3D":"STAGE","4D":"PAPER","5D":"VOTES"} }
       ];
 
       function buildPuzzle(raw) {
@@ -1113,6 +1164,8 @@
       let status = "IN_PROGRESS";
       let isZenSession = !!store.zen;
       let wordle = { guesses: [], current: "", status: "PLAYING", unlocked: false };
+      let clueWordles = {};
+      let activeWordleClueKey = null;
       let wordleFlipRow = -1;
       let wordleShake = false;
       let lastSolvedCells = 0;
@@ -1174,17 +1227,16 @@
             status: wordle.status,
             unlocked: !!wordle.unlocked
           },
+          clueWordles: JSON.parse(JSON.stringify(clueWordles)),
           completedAt: completedAt ?? (status !== "IN_PROGRESS" ? (prev.completedAt || Date.now()) : 0),
           lastSolvedCells
         };
         saveStore();
       }
 
-      const WORDLE_CLUE_WORDS = {
-        1: "SCALE", 2: "THIEF", 3: "ALLOW", 4: "CLOTH", 5: "TWICE",
-        6: "PHOTO", 7: "SUNNY", 8: "MERGE", 9: "POUND", 10: "WATER",
-        11: "GENES", 12: "STICK", 13: "DAILY", 14: "PULSE"
-      };
+      function getClueWordleWord(wordKey, puzzle = currentPuzzle) {
+        return (puzzle.cw && puzzle.cw[wordKey] ? puzzle.cw[wordKey] : "").toUpperCase();
+      }
 
       function getWordleAnchorClue(puzzle = currentPuzzle) {
         return puzzle.clues.find(c => c.dir === "A" && c.cells.length === 5 && c.cells[0].startsWith("2_"))
@@ -1192,11 +1244,48 @@
       }
 
       function getWordleTargetWord(puzzle = currentPuzzle) {
-        return (WORDLE_CLUE_WORDS[puzzle.id] || getWordleAnchorClue(puzzle).ans).toUpperCase();
+        if (activeWordleClueKey) {
+          const w = getClueWordleWord(activeWordleClueKey, puzzle);
+          if (w) return w;
+        }
+        return getClueWordleWord(getWordleAnchorClue(puzzle).wordKey, puzzle) || getWordleAnchorClue(puzzle).ans;
+      }
+
+      function getUnlockedWordleCount() {
+        return currentPuzzle.clues.filter(c => clueWordles[c.wordKey]?.unlocked).length;
+      }
+
+      function formatClueHtml(clue, isUnlocked) {
+        const w = getClueWordleWord(clue.wordKey);
+        const safe = escHtml(clue.text);
+        if (!w || !safe.includes("_____")) return safe;
+        return isUnlocked
+          ? safe.replace("_____", `<span class="clue-unlocked-word">${escHtml(w)}</span>`)
+          : safe.replace("_____", `<span class="clue-blank">_____</span>`);
       }
 
       function isWordlePhase() {
-        return !wordle.unlocked && status === "IN_PROGRESS";
+        return !!activeWordleClueKey;
+      }
+
+      function openClueWordle(wordKey) {
+        const clue = currentPuzzle.clues.find(c => c.wordKey === wordKey);
+        if (!clue || !getClueWordleWord(wordKey)) return;
+        const target = getClueWordleWord(wordKey);
+        if (!clueWordles[wordKey]) {
+          clueWordles[wordKey] = { guesses: [], current: "", status: "PLAYING", unlocked: false, target };
+        }
+        activeWordleClueKey = wordKey;
+        wordle = clueWordles[wordKey];
+        wordleFlipRow = -1;
+        closeModal();
+        render();
+      }
+
+      function closeClueWordle() {
+        activeWordleClueKey = null;
+        wordleFlipRow = -1;
+        render();
       }
 
       function computeWordleKbStates() {
@@ -1212,19 +1301,19 @@
       }
 
       function handleWordleKey(letter) {
-        if (wordle.status !== "PLAYING" || wordle.current.length >= 5) return;
+        if (!activeWordleClueKey || wordle.status !== "PLAYING" || wordle.current.length >= 5) return;
         wordle.current += letter.toUpperCase();
         render();
       }
 
       function handleWordleBackspace() {
-        if (wordle.status !== "PLAYING" || !wordle.current.length) return;
+        if (!activeWordleClueKey || wordle.status !== "PLAYING" || !wordle.current.length) return;
         wordle.current = wordle.current.slice(0, -1);
         render();
       }
 
       function handleWordleSubmit() {
-        if (wordle.status !== "PLAYING") return;
+        if (!activeWordleClueKey || wordle.status !== "PLAYING") return;
         if (wordle.current.length < 5) {
           wordleShake = true;
           toast("Enter 5 letters", true);
@@ -1232,8 +1321,7 @@
           setTimeout(() => { wordleShake = false; }, 380);
           return;
         }
-        const anchor = getWordleAnchorClue();
-        const targetWord = getWordleTargetWord();
+        const targetWord = getClueWordleWord(activeWordleClueKey);
         const guess = wordle.current.toUpperCase();
         const fb = evaluateGuess(guess, targetWord);
         wordle.target = targetWord;
@@ -1243,33 +1331,41 @@
         const solved = fb.every(x => x === "CORRECT");
         if (solved) {
           wordle.status = "WON";
-          toast(`Solved in ${wordle.guesses.length}/6! Clue for ${anchor.wordKey}: ${targetWord}`);
+          wordle.unlocked = true;
+          toast(`Clue ${activeWordleClueKey} unlocked: "${targetWord}" (${wordle.guesses.length}/6)!`);
         } else if (wordle.guesses.length >= 6) {
           wordle.status = "LOST";
-          toast(`Wordle clue for ${anchor.wordKey} was ${targetWord}`, true);
+          wordle.unlocked = true;
+          toast(`Clue ${activeWordleClueKey} word was "${targetWord}"`, true);
         }
+        clueWordles[activeWordleClueKey] = wordle;
         persistProgress();
         render();
         setTimeout(() => { wordleFlipRow = -1; }, 520);
       }
 
       function retryWordle() {
-        wordle = { guesses: [], current: "", status: "PLAYING", unlocked: false, target: getWordleTargetWord() };
+        if (!activeWordleClueKey) return;
+        const target = getClueWordleWord(activeWordleClueKey);
+        wordle = { guesses: [], current: "", status: "PLAYING", unlocked: false, target };
+        clueWordles[activeWordleClueKey] = wordle;
         wordleFlipRow = -1;
         persistProgress();
         render();
       }
 
       function proceedToCrossword() {
-        const anchor = getWordleAnchorClue();
-        const targetWord = getWordleTargetWord();
-        wordle.target = targetWord;
+        if (!activeWordleClueKey) return;
+        const clue = currentPuzzle.clues.find(c => c.wordKey === activeWordleClueKey);
         wordle.unlocked = true;
+        clueWordles[activeWordleClueKey] = wordle;
+        activeWordleClueKey = null;
         wordleFlipRow = -1;
-        activeDir = anchor.dir;
-        selectedCell = anchor.cells.find(k => !locked.has(k)) || anchor.cells[0];
+        if (clue) {
+          activeDir = clue.dir;
+          selectedCell = clue.cells.find(k => !locked.has(k)) || clue.cells[0];
+        }
         persistProgress();
-        toast(`Use "${targetWord}" as your clue for ${anchor.wordKey}!`);
         render();
       }
 
@@ -1277,8 +1373,8 @@
         currentPuzzle = puzzle;
         const saved = store.progress[puzzle.id];
         const firstClue = puzzle.clues[0];
-        const targetWord = getWordleTargetWord(puzzle);
         onlinePostState = "IDLE";
+        activeWordleClueKey = null;
         wordleFlipRow = -1;
         if (saved) {
           letters = { ...(saved.letters || {}) };
@@ -1290,16 +1386,23 @@
           lastClueSolvedAt = saved.lastClueSolvedAt ?? saved.elapsedSeconds ?? 0;
           status = saved.status || "IN_PROGRESS";
           isZenSession = !!saved.isZenSession;
-          const hadWork = status !== "IN_PROGRESS" || locked.size > 0 || Object.keys(histories).length > 0;
-          if (saved.wordle) {
-            const wSaved = saved.wordle;
-            const stale = !wSaved.unlocked && (wSaved.target || "").toUpperCase() !== targetWord;
-            wordle = stale
-              ? { guesses: [], current: "", status: "PLAYING", unlocked: false, target: targetWord }
-              : { guesses: JSON.parse(JSON.stringify(wSaved.guesses || [])), current: "", status: wSaved.status || "PLAYING", unlocked: !!wSaved.unlocked, target: wSaved.target || targetWord };
-          } else {
-            wordle = { guesses: [], current: "", status: "PLAYING", unlocked: hadWork, target: targetWord };
+          clueWordles = {};
+          if (saved.clueWordles) {
+            for (const c of puzzle.clues) {
+              const sw = saved.clueWordles[c.wordKey];
+              const expected = getClueWordleWord(c.wordKey, puzzle);
+              if (sw && (sw.target || "").toUpperCase() === expected) {
+                clueWordles[c.wordKey] = {
+                  guesses: JSON.parse(JSON.stringify(sw.guesses || [])),
+                  current: "",
+                  status: sw.status || "PLAYING",
+                  unlocked: !!sw.unlocked,
+                  target: expected
+                };
+              }
+            }
           }
+          wordle = { guesses: [], current: "", status: "PLAYING", unlocked: true };
           lastSolvedCells = saved.lastSolvedCells ?? locked.size;
           selectedCell = firstClue.cells.find(k => !locked.has(k)) || firstClue.cells[0];
           activeDir = firstClue.dir;
@@ -1313,7 +1416,8 @@
           lastClueSolvedAt = 0;
           status = "IN_PROGRESS";
           isZenSession = !!store.zen;
-          wordle = { guesses: [], current: "", status: "PLAYING", unlocked: false, target: targetWord };
+          clueWordles = {};
+          wordle = { guesses: [], current: "", status: "PLAYING", unlocked: true };
           lastSolvedCells = 0;
           selectedCell = firstClue.cells[0];
           activeDir = firstClue.dir;
@@ -1800,8 +1904,9 @@
           }
           rows.push(line);
         }
-        const wordleNote = wordle.guesses.length
-          ? `Wordle ${wordle.status === "WON" ? `${wordle.guesses.length}/6` : "X/6"} · `
+        const uw = getUnlockedWordleCount();
+        const wordleNote = uw > 0
+          ? `Wordles ${uw}/${currentPuzzle.clues.length} · `
           : "";
         return `${name}${suffix} — ${wordleNote}Gridle #${currentPuzzle.id} (${currentPuzzle.day} Lv ${currentPuzzle.lvl})\n${score} · ${formatTimer(elapsedSeconds)}\n\n${rows.join("\n")}`;
       }
@@ -1815,9 +1920,17 @@
         barEl.classList.toggle("solved", isSolved);
 
         if (clue) {
-          const isAnchor = clue.wordKey === getWordleAnchorClue().wordKey;
-          badgeRow.innerHTML = `<span class="clue-badge ${isSolved ? "solved" : ""}">${clue.num} ${clue.dir === "A" ? "ACROSS" : "DOWN"} · ${clue.cells.length}</span>${isAnchor ? `<span class="clue-wordle-tag">WORDLE</span>` : ""}${isSolved ? `<span style="color:var(--green);font-size:13px;font-weight:800">✓ Locked</span>` : ""}`;
-          textEl.textContent = isAnchor ? `Wordle clue: ${getWordleTargetWord()}` : clue.text;
+          const cw = clueWordles[clue.wordKey];
+          const unlocked = status !== "IN_PROGRESS" || !!cw?.unlocked;
+          const wLbl = unlocked
+            ? (cw?.status === "WON" ? `✓ ${cw.guesses.length}/6` : "✓ Wordle")
+            : "Wordle";
+          badgeRow.innerHTML = `<span class="clue-badge ${isSolved ? "solved" : ""}">${clue.num} ${clue.dir === "A" ? "ACROSS" : "DOWN"} · ${clue.cells.length}</span><button class="clue-w-btn ${unlocked ? "done" : ""}" data-solve-w="${clue.wordKey}">${wLbl}</button>${isSolved ? `<span style="color:var(--green);font-size:13px;font-weight:800">✓ Locked</span>` : ""}`;
+          badgeRow.querySelector("[data-solve-w]").onclick = (e) => {
+            e.stopPropagation();
+            openClueWordle(clue.wordKey);
+          };
+          textEl.innerHTML = formatClueHtml(clue, unlocked);
           textEl.classList.remove("empty");
           if (hist.length) {
             histEl.innerHTML = `<div class="history-strip">${[...hist].reverse().map(att =>
@@ -1870,22 +1983,24 @@
           wStage.classList.add("active");
           statusStrip.style.display = "none";
           cwLayout.style.display = "none";
+          const clue = currentPuzzle.clues.find(c => c.wordKey === activeWordleClueKey);
+          const targetWord = getClueWordleWord(activeWordleClueKey);
+          document.getElementById("btn-wordle-back").onclick = closeClueWordle;
+          document.getElementById("wordle-step-badge").textContent = `CLUE ${activeWordleClueKey} · WORDLE`;
           document.getElementById("wordle-meta").textContent = `Puzzle #${currentPuzzle.id} · ${currentPuzzle.title} · ${wordle.guesses.length}/6`;
+          const subEl = document.getElementById("wordle-sub");
+          if (subEl && clue) subEl.innerHTML = formatClueHtml(clue, wordle.status !== "PLAYING");
           document.getElementById("wordle-board").innerHTML = buildWordleBoardHtml(false);
           const footer = document.getElementById("wordle-footer");
-          const anchor = getWordleAnchorClue();
-          const targetWord = getWordleTargetWord();
-          const subEl = document.getElementById("wordle-sub");
-          if (subEl) subEl.textContent = `Solve the 5-letter Wordle — its answer is your clue for ${anchor.wordKey} in the Mini Crossword.`;
           if (wordle.status !== "PLAYING") {
             const won = wordle.status === "WON";
             footer.innerHTML = `<div class="wordle-done-card ${won ? "won" : "lost"}">
               <div style="font-size:20px;font-weight:800;color:${won ? "var(--green)" : "var(--warning)"}">${won ? `Solved in ${wordle.guesses.length}/6!` : "Wordle Complete"}</div>
-              <div style="font-size:12px;color:var(--muted)">${won ? `Your clue for crossword ${anchor.wordKey} is:` : `The Wordle clue for ${anchor.wordKey} was:`}</div>
+              <div style="font-size:12px;color:var(--muted)">${won ? `Missing word for clue ${activeWordleClueKey} unlocked:` : `The missing word for clue ${activeWordleClueKey} was:`}</div>
               <div class="w-ans-row">${targetWord.split("").map(ch => `<div class="w-ans-tile${won ? "" : " lost"}">${ch}</div>`).join("")}</div>
               <div class="btn-row" style="width:100%">
                 ${!won ? `<button class="btn outline" id="btn-retry-wordle">Retry Wordle</button>` : ""}
-                <button class="btn primary" id="btn-start-cw">${won ? "Play Mini Crossword →" : "Continue to Crossword →"}</button>
+                <button class="btn primary" id="btn-start-cw">Use in Clue →</button>
               </div>
             </div>`;
             const rb = document.getElementById("btn-retry-wordle");
@@ -1933,13 +2048,9 @@
         }
         const recapPill = document.getElementById("wordle-recap-pill");
         if (recapPill) {
-          if (wordle.guesses.length > 0) {
-            recapPill.style.display = "";
-            recapPill.textContent = wordle.status === "WON" ? `Wordle ${wordle.guesses.length}/6` : "Wordle";
-            recapPill.onclick = () => openModal("wordleRecap");
-          } else {
-            recapPill.style.display = "none";
-          }
+          recapPill.style.display = "";
+          recapPill.textContent = `Wordles ${getUnlockedWordleCount()}/${currentPuzzle.clues.length}`;
+          recapPill.onclick = () => openModal("clues");
         }
 
         const actions = document.getElementById("action-pills");
@@ -2011,20 +2122,25 @@
         // Desktop clue list
         const listEl = document.getElementById("desktop-clue-list");
         const renderGroup = (dir, title) => {
-          const anchorKey = getWordleAnchorClue().wordKey;
           const items = currentPuzzle.clues.filter(c => c.dir === dir).map(cl => {
             const solved = cl.cells.every(k => locked.has(k));
             const sel = activeClue && activeClue.wordKey === cl.wordKey;
-            const isAnchor = cl.wordKey === anchorKey;
-            return `<button class="clue-item ${sel ? "selected" : solved ? "solved" : ""}" data-wk="${cl.wordKey}">
+            const cw = clueWordles[cl.wordKey];
+            const unlocked = status !== "IN_PROGRESS" || !!cw?.unlocked;
+            const wLbl = unlocked ? (cw?.status === "WON" ? `✓ ${cw.guesses.length}/6` : "✓") : "Wordle";
+            return `<div class="clue-item ${sel ? "selected" : solved ? "solved" : ""}" data-wk="${cl.wordKey}" role="button" tabindex="0">
               <span class="clue-item-key">${cl.wordKey}</span>
-              <span style="flex:1">${isAnchor ? `<span class="clue-wordle-tag" style="margin-right:5px">WORDLE</span>Wordle clue: ${getWordleTargetWord()}` : cl.text}</span>
+              <span style="flex:1">${formatClueHtml(cl, unlocked)}</span>
+              <button class="clue-w-btn ${unlocked ? "done" : ""}" data-list-w="${cl.wordKey}">${wLbl}</button>
               ${solved ? `<span style="color:var(--green);font-weight:800">✓</span>` : ""}
-            </button>`;
+            </div>`;
           }).join("");
           return `<div class="clue-list-section-title">${title}</div>${items}`;
         };
         listEl.innerHTML = renderGroup("A", "ACROSS") + renderGroup("D", "DOWN");
+        listEl.querySelectorAll("[data-list-w]").forEach(b => {
+          b.onclick = (e) => { e.stopPropagation(); openClueWordle(b.dataset.listW); };
+        });
         listEl.querySelectorAll(".clue-item").forEach(btn => {
           btn.onclick = () => {
             const cl = currentPuzzle.clues.find(x => x.wordKey === btn.dataset.wk);
@@ -2134,7 +2250,7 @@
             <div class="overlay" data-bg="1">
               <div class="card">
                 <div class="card-header"><h2>How to Play</h2><button class="icon-btn" data-close="1">✕</button></div>
-                <p>Every daily puzzle has two stages: first solve a <strong>standard 5-letter Wordle</strong> in 6 tries. Its answer becomes your clue for one key word in the <strong>5×5 Mini Crossword</strong>! Correct checks are free; only wrong checks count (3 per crossword).</p>
+                <p>Every clue in the <strong>5×5 Mini Crossword</strong> is missing a key 5-letter word (<strong>_____</strong>). Tap <strong>Wordle</strong> on any clue to solve a standard 6-try Wordle and reveal that missing word right inside the clue! You can also solve crossing letters directly. Correct checks are free; only wrong checks count (3 per crossword).</p>
                 <div class="divider"></div>
                 <p><strong style="color:var(--green)">Green:</strong> Locked right into the grid — solves crossing clues too!</p>
                 <p><strong style="color:var(--yellow)">Yellow:</strong> Letter belongs somewhere else in that word.</p>
@@ -2486,15 +2602,18 @@
         }
 
         if (type === "clues") {
-          const anchorKey = getWordleAnchorClue().wordKey;
           const grp = (dir, title) => `<div class="clue-list-section-title">${title}</div>` +
             currentPuzzle.clues.filter(c => c.dir === dir).map(cl => {
               const solved = cl.cells.every(k => locked.has(k));
-              const isAnchor = cl.wordKey === anchorKey;
-              return `<button class="clue-item ${solved ? "solved" : ""}" data-wk="${cl.wordKey}">
+              const cw = clueWordles[cl.wordKey];
+              const unlocked = status !== "IN_PROGRESS" || !!cw?.unlocked;
+              const wLbl = unlocked ? (cw?.status === "WON" ? `✓ ${cw.guesses.length}/6` : "✓") : "Wordle";
+              return `<div class="clue-item ${solved ? "solved" : ""}" data-wk="${cl.wordKey}" role="button" tabindex="0">
                 <span class="clue-item-key">${cl.wordKey}</span>
-                <span style="flex:1">${isAnchor ? `<span class="clue-wordle-tag" style="margin-right:5px">WORDLE</span>Wordle clue: ${getWordleTargetWord()}` : cl.text}</span>${solved ? "✓" : ""}
-              </button>`;
+                <span style="flex:1">${formatClueHtml(cl, unlocked)}</span>
+                <button class="clue-w-btn ${unlocked ? "done" : ""}" data-modal-w="${cl.wordKey}">${wLbl}</button>
+                ${solved ? "✓" : ""}
+              </div>`;
             }).join("");
           modalRoot.innerHTML = `
             <div class="overlay" data-bg="1">
@@ -2503,6 +2622,9 @@
                 <div>${grp("A", "ACROSS")}${grp("D", "DOWN")}</div>
               </div>
             </div>`;
+          modalRoot.querySelectorAll("[data-modal-w]").forEach(b => {
+            b.onclick = (e) => { e.stopPropagation(); openClueWordle(b.dataset.modalW); };
+          });
           modalRoot.querySelectorAll(".clue-item").forEach(b => {
             b.onclick = () => selectClue(currentPuzzle.clues.find(x => x.wordKey === b.dataset.wk));
           });

@@ -103,6 +103,8 @@ data class GameUiState(
     val showResultDialog: Boolean = false,
     val showAllCluesSheet: Boolean = false,
     val wordleState: WordleState = WordleState(),
+    val clueWordles: Map<String, WordleState> = emptyMap(),
+    val activeWordleClueKey: String? = null,
     val showWordleRecapDialog: Boolean = false
 ) {
     val activeClue: PuzzleClue?
@@ -132,7 +134,10 @@ data class GameUiState(
         get() = status == PuzzleStatus.IN_PROGRESS
 
     val isWordlePhase: Boolean
-        get() = !wordleState.unlockedCrossword && status == PuzzleStatus.IN_PROGRESS
+        get() = activeWordleClueKey != null
+
+    val unlockedWordleCount: Int
+        get() = puzzle.clues.count { clueWordles[it.wordKey]?.unlockedCrossword == true }
 }
 
 class GameViewModel(
@@ -248,6 +253,8 @@ class GameViewModel(
             unlockedCrossword = hasExistingCrosswordWork
         )
 
+        val loadedClueWordles = loadAllClueWordles(puzzle)
+
         if (saved != null) {
             val initialCell = firstClue.cells.firstOrNull { it !in saved.lockedCells }
                 ?: firstClue.cells.first()
@@ -264,7 +271,8 @@ class GameViewModel(
                     lastClueSolvedAtSeconds = saved.elapsedSeconds,
                     status = saved.status,
                     isZenSession = saved.isZenSession,
-                    wordleState = resolvedWordle,
+                    clueWordles = loadedClueWordles,
+                    activeWordleClueKey = null,
                     selectedCell = initialCell,
                     activeDirection = firstClue.direction,
                     onlinePostState = OnlinePostState.Idle,
@@ -290,7 +298,8 @@ class GameViewModel(
                     lastClueSolvedAtSeconds = 0,
                     status = PuzzleStatus.IN_PROGRESS,
                     isZenSession = prefs.zenMode,
-                    wordleState = resolvedWordle,
+                    clueWordles = loadedClueWordles,
+                    activeWordleClueKey = null,
                     selectedCell = firstClue.cells.first(),
                     activeDirection = firstClue.direction,
                     onlinePostState = OnlinePostState.Idle,
@@ -780,6 +789,8 @@ class GameViewModel(
                     status = PuzzleStatus.IN_PROGRESS,
                     isZenSession = it.prefs.zenMode,
                     wordleState = WordleState(),
+                    clueWordles = emptyMap(),
+                    activeWordleClueKey = null,
                     onlinePostState = OnlinePostState.Idle,
                     lastResultSolvedCells = 0,
                     selectedCell = firstClue.cells.first(),
@@ -795,31 +806,63 @@ class GameViewModel(
         }
     }
 
+    fun openClueWordle(wordKey: String) {
+        val state = _uiState.value
+        val clue = state.puzzle.getClue(wordKey) ?: return
+        if (state.puzzle.wordleWordForClue(wordKey).isNullOrBlank()) return
+        val existing = state.clueWordles[wordKey] ?: WordleState()
+        _uiState.update {
+            it.copy(
+                activeWordleClueKey = clue.wordKey,
+                wordleState = existing,
+                showAllCluesSheet = false
+            )
+        }
+    }
+
+    fun closeClueWordle() {
+        _uiState.update { it.copy(activeWordleClueKey = null) }
+    }
+
     fun onWordleKeyTap(letter: Char) {
         val state = _uiState.value
-        val w = state.wordleState
+        val clueKey = state.activeWordleClueKey ?: return
+        val w = state.clueWordles[clueKey] ?: WordleState()
         if (w.status != WordleStatus.PLAYING || w.currentGuess.length >= w.wordLength) return
+        val updated = w.copy(currentGuess = w.currentGuess + letter.uppercaseChar())
         _uiState.update {
-            it.copy(wordleState = w.copy(currentGuess = w.currentGuess + letter.uppercaseChar()))
+            it.copy(
+                wordleState = updated,
+                clueWordles = it.clueWordles + (clueKey to updated)
+            )
         }
     }
 
     fun onWordleBackspace() {
-        val w = _uiState.value.wordleState
+        val state = _uiState.value
+        val clueKey = state.activeWordleClueKey ?: return
+        val w = state.clueWordles[clueKey] ?: return
         if (w.status != WordleStatus.PLAYING || w.currentGuess.isEmpty()) return
+        val updated = w.copy(currentGuess = w.currentGuess.dropLast(1))
         _uiState.update {
-            it.copy(wordleState = w.copy(currentGuess = w.currentGuess.dropLast(1)))
+            it.copy(
+                wordleState = updated,
+                clueWordles = it.clueWordles + (clueKey to updated)
+            )
         }
     }
 
     fun onWordleSubmit(): Boolean {
         val state = _uiState.value
-        val w = state.wordleState
+        val clueKey = state.activeWordleClueKey ?: return false
+        val w = state.clueWordles[clueKey] ?: WordleState()
         if (w.status != WordleStatus.PLAYING) return false
         if (w.currentGuess.length < w.wordLength) {
+            val shaken = w.copy(shakeCounter = w.shakeCounter + 1)
             _uiState.update {
                 it.copy(
-                    wordleState = w.copy(shakeCounter = w.shakeCounter + 1),
+                    wordleState = shaken,
+                    clueWordles = it.clueWordles + (clueKey to shaken),
                     toastEvent = ToastEvent(
                         id = ++toastSeq,
                         message = "Enter ${w.wordLength} letters",
@@ -829,8 +872,7 @@ class GameViewModel(
             }
             return false
         }
-        val anchor = state.puzzle.wordleAnchorClue
-        val targetWord = state.puzzle.wordleTargetWord
+        val targetWord = state.puzzle.wordleWordForClue(clueKey) ?: return false
         val guessStr = w.currentGuess.uppercase()
         val feedback = WordleEvaluator.evaluateGuess(guessStr, targetWord)
         val newGuesses = w.guesses + WordGuess(guessStr, feedback)
@@ -844,18 +886,20 @@ class GameViewModel(
             guesses = newGuesses,
             currentGuess = "",
             status = newStatus,
+            unlockedCrossword = newStatus != WordleStatus.PLAYING,
             flipRowIndex = newGuesses.lastIndex,
             flipTriggerId = ++wordleFlipSeq
         )
-        saveWordleState(state.puzzle.id, updatedWordle, targetWord)
+        saveClueWordleState(state.puzzle.id, clueKey, updatedWordle, targetWord)
         val toastMsg = when (newStatus) {
-            WordleStatus.WON -> "Solved in ${newGuesses.size}/6! Clue for ${anchor.wordKey}: $targetWord"
-            WordleStatus.LOST -> "Wordle clue for ${anchor.wordKey} was $targetWord"
+            WordleStatus.WON -> "Clue $clueKey unlocked: \"$targetWord\" (${newGuesses.size}/6)!"
+            WordleStatus.LOST -> "Clue $clueKey word was \"$targetWord\""
             WordleStatus.PLAYING -> null
         }
         _uiState.update {
             it.copy(
                 wordleState = updatedWordle,
+                clueWordles = it.clueWordles + (clueKey to updatedWordle),
                 toastEvent = toastMsg?.let { m ->
                     ToastEvent(id = ++toastSeq, message = m, isWarning = newStatus == WordleStatus.LOST)
                 }
@@ -865,42 +909,49 @@ class GameViewModel(
     }
 
     fun retryWordle() {
-        val puzzle = _uiState.value.puzzle
+        val state = _uiState.value
+        val clueKey = state.activeWordleClueKey ?: return
+        val targetWord = state.puzzle.wordleWordForClue(clueKey) ?: return
         val fresh = WordleState()
-        saveWordleState(puzzle.id, fresh, puzzle.wordleTargetWord)
-        _uiState.update { it.copy(wordleState = fresh) }
+        saveClueWordleState(state.puzzle.id, clueKey, fresh, targetWord)
+        _uiState.update {
+            it.copy(
+                wordleState = fresh,
+                clueWordles = it.clueWordles + (clueKey to fresh)
+            )
+        }
     }
 
     fun proceedToCrossword() {
         val state = _uiState.value
-        val anchor = state.puzzle.wordleAnchorClue
-        val targetWord = state.puzzle.wordleTargetWord
-        val unlockedWordle = state.wordleState.copy(unlockedCrossword = true, flipTriggerId = 0)
-        saveWordleState(state.puzzle.id, unlockedWordle, targetWord)
-
-        // Focus the anchor clue (kept blank so the player solves it using the Wordle answer as its clue)
-        val focusCell = anchor.cells.firstOrNull { it !in state.lockedCells }
-            ?: anchor.cells.first()
-
+        val clueKey = state.activeWordleClueKey ?: return
+        val clue = state.puzzle.getClue(clueKey) ?: run {
+            _uiState.update { it.copy(activeWordleClueKey = null) }
+            return
+        }
+        val targetWord = state.puzzle.wordleWordForClue(clueKey) ?: ""
+        val current = state.clueWordles[clueKey] ?: state.wordleState
+        val unlockedWordle = current.copy(unlockedCrossword = true, flipTriggerId = 0)
+        if (targetWord.isNotBlank()) {
+            saveClueWordleState(state.puzzle.id, clueKey, unlockedWordle, targetWord)
+        }
+        val focusCell = clue.cells.firstOrNull { it !in state.lockedCells } ?: clue.cells.first()
         _uiState.update {
             it.copy(
                 wordleState = unlockedWordle,
+                clueWordles = it.clueWordles + (clueKey to unlockedWordle),
+                activeWordleClueKey = null,
                 selectedCell = focusCell,
-                activeDirection = anchor.direction,
-                toastEvent = ToastEvent(
-                    id = ++toastSeq,
-                    message = "Use \"$targetWord\" as your clue for ${anchor.wordKey}!"
-                )
+                activeDirection = clue.direction
             )
         }
-        persistCurrentState()
     }
 
     fun setWordleRecapVisible(visible: Boolean) {
         _uiState.update { it.copy(showWordleRecapDialog = visible) }
     }
 
-    private fun saveWordleState(puzzleId: Int, state: WordleState, targetWord: String) {
+    private fun saveClueWordleState(puzzleId: Int, wordKey: String, state: WordleState, targetWord: String) {
         val prefs = wordlePrefs ?: return
         val arr = JSONArray()
         for (g in state.guesses) {
@@ -913,45 +964,54 @@ class GameViewModel(
             .put("guesses", arr)
             .put("status", state.status.name)
             .put("unlocked", state.unlockedCrossword)
-        prefs.edit().putString("wordle_puzzle_$puzzleId", obj.toString()).apply()
+        prefs.edit().putString("clue_w_${puzzleId}_$wordKey", obj.toString()).apply()
     }
 
-    private fun loadWordleState(puzzleId: Int, expectedTargetWord: String): WordleState? {
-        val raw = wordlePrefs?.getString("wordle_puzzle_$puzzleId", null) ?: return null
-        return try {
-            val obj = JSONObject(raw)
-            val savedTarget = obj.optString("target", "").uppercase()
-            val unlocked = obj.optBoolean("unlocked", false)
-            // Discard stale Phase 1 guesses if the Wordle target word changed
-            if (!unlocked && savedTarget != expectedTargetWord.uppercase()) {
-                return null
-            }
-            val arr = obj.optJSONArray("guesses") ?: JSONArray()
-            val guesses = mutableListOf<WordGuess>()
-            for (i in 0 until arr.length()) {
-                val gObj = arr.getJSONObject(i)
-                val fbArr = gObj.optJSONArray("f") ?: JSONArray()
-                val fb = List(fbArr.length()) { idx ->
-                    runCatching { LetterFeedback.valueOf(fbArr.getString(idx)) }
-                        .getOrDefault(LetterFeedback.ABSENT)
+    private fun loadAllClueWordles(puzzle: PuzzleDefinition): Map<String, WordleState> {
+        val prefs = wordlePrefs ?: return emptyMap()
+        val result = mutableMapOf<String, WordleState>()
+        for (clue in puzzle.clues) {
+            val expected = puzzle.wordleWordForClue(clue.wordKey) ?: continue
+            val raw = prefs.getString("clue_w_${puzzle.id}_${clue.wordKey}", null) ?: continue
+            try {
+                val obj = JSONObject(raw)
+                val savedTarget = obj.optString("target", "").uppercase()
+                if (savedTarget != expected) continue
+                val arr = obj.optJSONArray("guesses") ?: JSONArray()
+                val guesses = mutableListOf<WordGuess>()
+                for (i in 0 until arr.length()) {
+                    val gObj = arr.getJSONObject(i)
+                    val fbArr = gObj.optJSONArray("f") ?: JSONArray()
+                    val fb = List(fbArr.length()) { idx ->
+                        runCatching { LetterFeedback.valueOf(fbArr.getString(idx)) }
+                            .getOrDefault(LetterFeedback.ABSENT)
+                    }
+                    guesses.add(WordGuess(gObj.getString("g"), fb))
                 }
-                guesses.add(WordGuess(gObj.getString("g"), fb))
+                val st = runCatching { WordleStatus.valueOf(obj.optString("status", "PLAYING")) }
+                    .getOrDefault(WordleStatus.PLAYING)
+                result[clue.wordKey] = WordleState(
+                    guesses = guesses,
+                    status = st,
+                    unlockedCrossword = obj.optBoolean("unlocked", false)
+                )
+            } catch (e: Exception) {
+                Log.w(TAG, "Failed to parse clue wordle for ${puzzle.id}/${clue.wordKey}", e)
             }
-            val st = runCatching { WordleStatus.valueOf(obj.optString("status", "PLAYING")) }
-                .getOrDefault(WordleStatus.PLAYING)
-            WordleState(
-                guesses = guesses,
-                status = st,
-                unlockedCrossword = unlocked
-            )
-        } catch (e: Exception) {
-            Log.w(TAG, "Failed to parse saved wordle state for puzzle $puzzleId", e)
-            null
         }
+        return result
     }
+
+    private fun loadWordleState(puzzleId: Int, expectedTargetWord: String): WordleState? = null
 
     private fun clearWordleState(puzzleId: Int) {
-        wordlePrefs?.edit()?.remove("wordle_puzzle_$puzzleId")?.apply()
+        val prefs = wordlePrefs ?: return
+        val editor = prefs.edit().remove("wordle_puzzle_$puzzleId")
+        val prefix = "clue_w_${puzzleId}_"
+        for (key in prefs.all.keys) {
+            if (key.startsWith(prefix)) editor.remove(key)
+        }
+        editor.apply()
     }
 
     fun toggleDarkTheme() {
@@ -1035,9 +1095,8 @@ class GameViewModel(
         )
         val headerName = state.playerName.ifBlank { "Player" }
         val statusNote = if (state.status == PuzzleStatus.GAVE_UP) " (Gave Up)" else ""
-        val wordleNote = if (state.wordleState.guesses.isNotEmpty()) {
-            val wScore = if (state.wordleState.status == WordleStatus.WON) "${state.wordleState.guesses.size}/6" else "X/6"
-            "Wordle $wScore · "
+        val wordleNote = if (state.unlockedWordleCount > 0) {
+            "Wordles ${state.unlockedWordleCount}/${state.puzzle.clues.size} · "
         } else ""
         return "$headerName$statusNote — ${wordleNote}$base"
     }

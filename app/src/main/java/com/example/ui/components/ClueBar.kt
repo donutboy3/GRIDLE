@@ -26,14 +26,18 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
@@ -43,6 +47,32 @@ import com.example.data.model.PuzzleClue
 import com.example.data.model.WordGuess
 import com.example.ui.theme.LocalGridleColors
 import com.example.ui.theme.PlusJakartaSansFontFamily
+
+@Composable
+fun buildClueAnnotatedText(
+    template: String,
+    unlockedWord: String?,
+    isUnlocked: Boolean
+) = buildAnnotatedString {
+    val gridleColors = LocalGridleColors.current
+    val marker = "_____"
+    val idx = template.indexOf(marker)
+    if (idx < 0) {
+        append(template)
+        return@buildAnnotatedString
+    }
+    append(template.substring(0, idx))
+    if (isUnlocked && !unlockedWord.isNullOrBlank()) {
+        withStyle(SpanStyle(color = gridleColors.wordleGreen, fontWeight = FontWeight.ExtraBold)) {
+            append(unlockedWord.uppercase())
+        }
+    } else {
+        withStyle(SpanStyle(color = gridleColors.wordleYellow, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp)) {
+            append("_____")
+        }
+    }
+    append(template.substring(idx + marker.length))
+}
 
 @Composable
 fun ClueBar(
@@ -55,7 +85,10 @@ fun ClueBar(
     onOpenAllClues: () -> Unit,
     modifier: Modifier = Modifier,
     isWordleAnchor: Boolean = false,
-    wordleClueWord: String? = null
+    wordleClueWord: String? = null,
+    isWordleUnlocked: Boolean = false,
+    wordleAttemptsLabel: String? = null,
+    onOpenWordle: (() -> Unit)? = null
 ) {
     val gridleColors = LocalGridleColors.current
 
@@ -124,19 +157,33 @@ fun ClueBar(
                                     modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                                 )
                             }
-                            if (isWordleAnchor) {
+                            if (!wordleClueWord.isNullOrBlank() && onOpenWordle != null) {
+                                val chipLabel = when {
+                                    isWordleUnlocked && !wordleAttemptsLabel.isNullOrBlank() -> "✓ $wordleAttemptsLabel"
+                                    isWordleUnlocked -> "✓ Wordle"
+                                    else -> stringResource(R.string.label_wordle_solve_btn)
+                                }
                                 Surface(
-                                    shape = RoundedCornerShape(5.dp),
-                                    color = gridleColors.wordleGreenSoft
+                                    shape = RoundedCornerShape(6.dp),
+                                    color = if (isWordleUnlocked) gridleColors.wordleGreenSoft else gridleColors.wordleYellowSoft,
+                                    border = BorderStroke(
+                                        1.dp,
+                                        if (isWordleUnlocked) gridleColors.wordleGreen.copy(alpha = 0.45f)
+                                        else gridleColors.wordleYellow.copy(alpha = 0.65f)
+                                    ),
+                                    modifier = Modifier
+                                        .minimumInteractiveComponentSize()
+                                        .clickable(onClick = onOpenWordle)
+                                        .testTag("clue_bar_wordle_button")
                                 ) {
                                     Text(
-                                        text = stringResource(R.string.label_wordle_badge),
+                                        text = chipLabel,
                                         style = MaterialTheme.typography.labelSmall.copy(
                                             fontWeight = FontWeight.ExtraBold,
-                                            letterSpacing = 0.4.sp
+                                            letterSpacing = 0.3.sp
                                         ),
-                                        color = gridleColors.wordleGreen,
-                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                        color = if (isWordleUnlocked) gridleColors.wordleGreen else MaterialTheme.colorScheme.onSurface,
+                                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
                                     )
                                 }
                             }
@@ -153,13 +200,17 @@ fun ClueBar(
 
                     Spacer(modifier = Modifier.height(3.dp))
 
+                    val renderedClue = if (clue == null) {
+                        buildAnnotatedString { append("Tap any box to select a clue") }
+                    } else {
+                        buildClueAnnotatedText(
+                            template = clue.clueText,
+                            unlockedWord = wordleClueWord,
+                            isUnlocked = isWordleUnlocked
+                        )
+                    }
                     Text(
-                        text = when {
-                            clue == null -> "Tap any box to select a clue"
-                            isWordleAnchor && !wordleClueWord.isNullOrBlank() ->
-                                stringResource(R.string.label_wordle_clue_text, wordleClueWord)
-                            else -> clue.clueText
-                        },
+                        text = renderedClue,
                         style = MaterialTheme.typography.bodyLarge.copy(
                             fontSize = 15.sp,
                             fontWeight = FontWeight.SemiBold,

@@ -85,7 +85,8 @@ data class PuzzleDefinition(
     val maxHints: Int,
     val acrossClues: Map<Int, String>,
     val downClues: Map<Int, String>,
-    val wordleClueWord: String = ""
+    val wordleClueWord: String = "",
+    val clueWordleWords: Map<String, String> = emptyMap()
 ) {
     val size: Int = 5
 
@@ -190,11 +191,26 @@ data class PuzzleDefinition(
             ?: clues.first { it.length == 5 }
 
     /**
-     * The 5-letter secret word for Stage 1 (Standard Wordle). Solving it reveals this word as the
-     * clue for [wordleAnchorClue] in the Mini Crossword (without pre-filling the crossword answer).
+     * The 5-letter secret Wordle word that unlocks the missing keyword (`_____`) inside [wordKey]'s clue.
+     */
+    fun wordleWordForClue(wordKey: String): String? =
+        clueWordleWords[wordKey]?.uppercase()
+
+    /**
+     * Renders [clue]'s text with its missing keyword filled in when [unlocked] is true,
+     * or left as `_____` while its Wordle is still unsolved.
+     */
+    fun displayClueText(clue: PuzzleClue, unlocked: Boolean): String {
+        val w = wordleWordForClue(clue.wordKey) ?: return clue.clueText
+        return if (unlocked) clue.clueText.replace("_____", w) else clue.clueText
+    }
+
+    /**
+     * Legacy helper retained for compatibility.
      */
     val wordleTargetWord: String
-        get() = wordleClueWord.ifBlank { wordleAnchorClue.answer }.uppercase()
+        get() = wordleWordForClue(wordleAnchorClue.wordKey)
+            ?: wordleClueWord.ifBlank { wordleAnchorClue.answer }.uppercase()
 }
 
 @Immutable

@@ -65,13 +65,16 @@
     <string name="label_word_solved">Locked in!</string>
     <string name="label_puzzle_progress">%1$d / %2$d solved</string>
     <string name="label_enter">ENTER</string>
-    <string name="label_wordle_step">STEP 1 OF 2 · STANDARD WORDLE</string>
-    <string name="label_wordle_subtitle">Solve the 5-letter Wordle — its answer is your clue for %1$s in the Mini Crossword.</string>
-    <string name="label_start_crossword">Play Mini Crossword</string>
-    <string name="label_continue_crossword">Continue to Crossword</string>
+    <string name="label_wordle_step">CLUE %1$s · WORDLE</string>
+    <string name="label_wordle_subtitle">Solve the 5-letter Wordle to fill the missing word in this clue.</string>
+    <string name="label_start_crossword">Use in Clue</string>
+    <string name="label_continue_crossword">Use in Clue</string>
     <string name="label_retry_wordle">Retry Wordle</string>
     <string name="label_wordle_badge">WORDLE</string>
-    <string name="label_wordle_clue_text">Wordle clue: %1$s</string>
+    <string name="label_wordle_solve_btn">Wordle</string>
+    <string name="label_wordle_back">Back to Mini</string>
+    <string name="label_wordle_clue_text">%1$s</string>
     <string name="label_wordle_recap">Wordle Result</string>
     <string name="cd_wordle_recap">View Wordle guesses</string>
+    <string name="cd_solve_clue_wordle">Solve Wordle to reveal missing word in clue</string>
 </resources>

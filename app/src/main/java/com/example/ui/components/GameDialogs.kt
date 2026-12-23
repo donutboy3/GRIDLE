@@ -45,6 +45,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -124,7 +125,7 @@ fun HowToPlayDialog(onDismiss: () -> Unit) {
                 }
 
                 Text(
-                    text = "Every daily puzzle has two stages: first solve a standard 5-letter Wordle in 6 tries. Its answer becomes your clue for one key word in the 5×5 Mini Crossword! Correct checks are free; only wrong checks count, with 3 per crossword.",
+                    text = "Every clue in the 5×5 Mini Crossword is missing a key 5-letter word (_____). Tap Wordle on any clue to solve a standard 6-try Wordle and reveal that missing word right inside the clue! You can also solve crossing letters directly. Correct checks are free; only wrong checks count, with 3 per crossword.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -1153,6 +1154,9 @@ fun AllCluesBottomSheet(
     activeClue: PuzzleClue?,
     lockedCells: Set<CellKey>,
     wordHistories: Map<String, List<WordGuess>>,
+    clueWordles: Map<String, WordleState> = emptyMap(),
+    revealAllWordles: Boolean = false,
+    onOpenClueWordle: ((String) -> Unit)? = null,
     onSelectClue: (PuzzleClue) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -1186,13 +1190,18 @@ fun AllCluesBottomSheet(
                     )
                 }
                 items(puzzle.acrossClueList(), key = { it.wordKey }) { clue ->
+                    val cw = clueWordles[clue.wordKey]
+                    val unlocked = revealAllWordles || (cw?.unlockedCrossword == true)
+                    val attLabel = if (cw?.status == WordleStatus.WON) "${cw.guesses.size}/6" else null
                     ClueListItemRow(
                         clue = clue,
                         isSelected = clue.wordKey == activeClue?.wordKey,
                         isSolved = clue.cells.all { it in lockedCells },
                         attemptsCount = wordHistories[clue.wordKey]?.size ?: 0,
-                        isWordleAnchor = clue.wordKey == puzzle.wordleAnchorClue.wordKey,
-                        wordleClueWord = puzzle.wordleTargetWord,
+                        wordleClueWord = puzzle.wordleWordForClue(clue.wordKey),
+                        isWordleUnlocked = unlocked,
+                        wordleAttemptsLabel = attLabel,
+                        onOpenWordle = onOpenClueWordle?.let { fn -> { onDismiss(); fn(clue.wordKey) } },
                         onClick = { onSelectClue(clue) }
                     )
                 }
@@ -1205,13 +1214,18 @@ fun AllCluesBottomSheet(
                     )
                 }
                 items(puzzle.downClueList(), key = { it.wordKey }) { clue ->
+                    val cw = clueWordles[clue.wordKey]
+                    val unlocked = revealAllWordles || (cw?.unlockedCrossword == true)
+                    val attLabel = if (cw?.status == WordleStatus.WON) "${cw.guesses.size}/6" else null
                     ClueListItemRow(
                         clue = clue,
                         isSelected = clue.wordKey == activeClue?.wordKey,
                         isSolved = clue.cells.all { it in lockedCells },
                         attemptsCount = wordHistories[clue.wordKey]?.size ?: 0,
-                        isWordleAnchor = clue.wordKey == puzzle.wordleAnchorClue.wordKey,
-                        wordleClueWord = puzzle.wordleTargetWord,
+                        wordleClueWord = puzzle.wordleWordForClue(clue.wordKey),
+                        isWordleUnlocked = unlocked,
+                        wordleAttemptsLabel = attLabel,
+                        onOpenWordle = onOpenClueWordle?.let { fn -> { onDismiss(); fn(clue.wordKey) } },
                         onClick = { onSelectClue(clue) }
                     )
                 }
@@ -1229,7 +1243,10 @@ fun ClueListItemRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     isWordleAnchor: Boolean = false,
-    wordleClueWord: String? = null
+    wordleClueWord: String? = null,
+    isWordleUnlocked: Boolean = false,
+    wordleAttemptsLabel: String? = null,
+    onOpenWordle: (() -> Unit)? = null
 ) {
     val gridleColors = LocalGridleColors.current
     val bg = when {
@@ -1262,29 +1279,42 @@ fun ClueListItemRow(
                 modifier = Modifier.width(30.dp)
             )
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                if (isWordleAnchor) {
-                    Surface(
-                        shape = RoundedCornerShape(4.dp),
-                        color = gridleColors.wordleGreen.copy(alpha = 0.16f)
-                    ) {
-                        Text(
-                            text = stringResource(R.string.label_wordle_badge),
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontSize = 9.sp,
-                                fontWeight = FontWeight.ExtraBold
-                            ),
-                            color = gridleColors.wordleGreen,
-                            modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
-                        )
-                    }
-                }
                 Text(
-                    text = if (isWordleAnchor && !wordleClueWord.isNullOrBlank()) {
-                        stringResource(R.string.label_wordle_clue_text, wordleClueWord)
-                    } else clue.clueText,
+                    text = buildClueAnnotatedText(
+                        template = clue.clueText,
+                        unlockedWord = wordleClueWord,
+                        isUnlocked = isWordleUnlocked
+                    ),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurface
                 )
+            }
+            if (!wordleClueWord.isNullOrBlank() && onOpenWordle != null) {
+                val badgeText = when {
+                    isWordleUnlocked && !wordleAttemptsLabel.isNullOrBlank() -> "✓ $wordleAttemptsLabel"
+                    isWordleUnlocked -> "✓"
+                    else -> stringResource(R.string.label_wordle_solve_btn)
+                }
+                Surface(
+                    shape = RoundedCornerShape(7.dp),
+                    color = if (isWordleUnlocked) gridleColors.wordleGreenSoft else gridleColors.wordleYellowSoft,
+                    border = BorderStroke(
+                        1.dp,
+                        if (isWordleUnlocked) gridleColors.wordleGreen.copy(alpha = 0.45f)
+                        else gridleColors.wordleYellow.copy(alpha = 0.65f)
+                    ),
+                    modifier = Modifier
+                        .minimumInteractiveComponentSize()
+                        .clickable(onClick = onOpenWordle)
+                        .testTag("clue_row_wordle_${clue.wordKey}")
+                ) {
+                    Text(
+                        text = badgeText,
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.ExtraBold),
+                        color = if (isWordleUnlocked) gridleColors.wordleGreen else MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                    )
+                }
             }
             if (isSolved) {
                 Icon(

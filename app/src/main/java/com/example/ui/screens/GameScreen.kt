@@ -119,7 +119,9 @@ fun GameScreen(
     onProceedToCrossword: () -> Unit = {},
     onRetryWordle: () -> Unit = {},
     onOpenWordleRecap: () -> Unit = {},
-    onCloseWordleRecap: () -> Unit = {}
+    onCloseWordleRecap: () -> Unit = {},
+    onOpenClueWordle: (String) -> Unit = {},
+    onCloseClueWordle: () -> Unit = {}
 ) {
     val gridleColors = LocalGridleColors.current
     val haptics = LocalHapticFeedback.current
@@ -233,14 +235,20 @@ fun GameScreen(
 
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
-                if (state.isWordlePhase) {
-                    val anchor = state.puzzle.wordleAnchorClue
+                val activeWKey = state.activeWordleClueKey
+                val activeWClue = activeWKey?.let { state.puzzle.getClue(it) }
+                val activeWWord = activeWKey?.let { state.puzzle.wordleWordForClue(it) }
+
+                if (activeWClue != null && activeWWord != null) {
+                    androidx.activity.compose.BackHandler(onBack = onCloseClueWordle)
                     WordleGateView(
                         puzzleId = state.puzzle.id,
                         puzzleTitle = state.puzzle.title,
-                        anchorWord = state.puzzle.wordleTargetWord,
-                        anchorClueKey = anchor.wordKey,
-                        wordleState = state.wordleState,
+                        anchorWord = activeWWord,
+                        anchorClueKey = activeWClue.wordKey,
+                        clueTemplate = activeWClue.clueText,
+                        wordleState = state.clueWordles[activeWClue.wordKey] ?: com.example.data.model.WordleState(),
+                        onBack = onCloseClueWordle,
                         onKeyTap = { ch ->
                             if (state.prefs.hapticsEnabled) {
                                 haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -333,26 +341,21 @@ fun GameScreen(
                             )
                         }
 
-                        if (state.wordleState.guesses.isNotEmpty()) {
-                            val wLabel = if (state.wordleState.status == com.example.data.model.WordleStatus.WON) {
-                                "Wordle ${state.wordleState.guesses.size}/6"
-                            } else "Wordle"
-                            Surface(
-                                shape = RoundedCornerShape(8.dp),
-                                color = gridleColors.wordleGreenSoft,
-                                border = BorderStroke(1.dp, gridleColors.wordleGreen.copy(alpha = 0.4f)),
-                                modifier = Modifier
-                                    .minimumInteractiveComponentSize()
-                                    .clickable(onClick = onOpenWordleRecap)
-                                    .testTag("wordle_recap_chip")
-                            ) {
-                                Text(
-                                    text = wLabel,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = gridleColors.wordleGreen,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)
-                                )
-                            }
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            color = gridleColors.wordleGreenSoft,
+                            border = BorderStroke(1.dp, gridleColors.wordleGreen.copy(alpha = 0.4f)),
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .clickable(onClick = onOpenAllClues)
+                                .testTag("wordle_progress_chip")
+                        ) {
+                            Text(
+                                text = "Wordles ${state.unlockedWordleCount}/${state.puzzle.clues.size}",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = gridleColors.wordleGreen,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)
+                            )
                         }
                     }
 
@@ -493,6 +496,9 @@ fun GameScreen(
                                     .fillMaxHeight(),
                                 verticalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
+                                val actCW = activeClue?.let { state.clueWordles[it.wordKey] }
+                                val actUnlocked = state.status != PuzzleStatus.IN_PROGRESS || actCW?.unlockedCrossword == true
+                                val actLabel = if (actCW?.status == com.example.data.model.WordleStatus.WON) "${actCW.guesses.size}/6" else null
                                 ClueBar(
                                     clue = activeClue,
                                     isSolved = activeWordSolved,
@@ -501,8 +507,10 @@ fun GameScreen(
                                     onNextClue = onNextClue,
                                     onToggleDirection = onToggleDirection,
                                     onOpenAllClues = onOpenAllClues,
-                                    isWordleAnchor = activeClue?.wordKey == state.puzzle.wordleAnchorClue.wordKey,
-                                    wordleClueWord = state.puzzle.wordleTargetWord
+                                    wordleClueWord = activeClue?.let { state.puzzle.wordleWordForClue(it.wordKey) },
+                                    isWordleUnlocked = actUnlocked,
+                                    wordleAttemptsLabel = actLabel,
+                                    onOpenWordle = activeClue?.let { c -> { onOpenClueWordle(c.wordKey) } }
                                 )
 
                                 LazyColumn(
@@ -519,13 +527,18 @@ fun GameScreen(
                                         )
                                     }
                                     items(state.puzzle.acrossClueList(), key = { it.wordKey }) { clue ->
+                                        val cw = state.clueWordles[clue.wordKey]
+                                        val unlocked = state.status != PuzzleStatus.IN_PROGRESS || cw?.unlockedCrossword == true
+                                        val attLabel = if (cw?.status == com.example.data.model.WordleStatus.WON) "${cw.guesses.size}/6" else null
                                         ClueListItemRow(
                                             clue = clue,
                                             isSelected = clue.wordKey == activeClue?.wordKey,
                                             isSolved = clue.cells.all { it in state.lockedCells },
                                             attemptsCount = state.wordHistories[clue.wordKey]?.size ?: 0,
-                                            isWordleAnchor = clue.wordKey == state.puzzle.wordleAnchorClue.wordKey,
-                                            wordleClueWord = state.puzzle.wordleTargetWord,
+                                            wordleClueWord = state.puzzle.wordleWordForClue(clue.wordKey),
+                                            isWordleUnlocked = unlocked,
+                                            wordleAttemptsLabel = attLabel,
+                                            onOpenWordle = { onOpenClueWordle(clue.wordKey) },
                                             onClick = { onSelectClue(clue) }
                                         )
                                     }
@@ -538,13 +551,18 @@ fun GameScreen(
                                         )
                                     }
                                     items(state.puzzle.downClueList(), key = { it.wordKey }) { clue ->
+                                        val cw = state.clueWordles[clue.wordKey]
+                                        val unlocked = state.status != PuzzleStatus.IN_PROGRESS || cw?.unlockedCrossword == true
+                                        val attLabel = if (cw?.status == com.example.data.model.WordleStatus.WON) "${cw.guesses.size}/6" else null
                                         ClueListItemRow(
                                             clue = clue,
                                             isSelected = clue.wordKey == activeClue?.wordKey,
                                             isSolved = clue.cells.all { it in state.lockedCells },
                                             attemptsCount = state.wordHistories[clue.wordKey]?.size ?: 0,
-                                            isWordleAnchor = clue.wordKey == state.puzzle.wordleAnchorClue.wordKey,
-                                            wordleClueWord = state.puzzle.wordleTargetWord,
+                                            wordleClueWord = state.puzzle.wordleWordForClue(clue.wordKey),
+                                            isWordleUnlocked = unlocked,
+                                            wordleAttemptsLabel = attLabel,
+                                            onOpenWordle = { onOpenClueWordle(clue.wordKey) },
                                             onClick = { onSelectClue(clue) }
                                         )
                                     }
@@ -579,6 +597,9 @@ fun GameScreen(
                                     .padding(vertical = 6.dp)
                             )
 
+                            val actCW = activeClue?.let { state.clueWordles[it.wordKey] }
+                            val actUnlocked = state.status != PuzzleStatus.IN_PROGRESS || actCW?.unlockedCrossword == true
+                            val actLabel = if (actCW?.status == com.example.data.model.WordleStatus.WON) "${actCW.guesses.size}/6" else null
                             ClueBar(
                                 clue = activeClue,
                                 isSolved = activeWordSolved,
@@ -588,8 +609,10 @@ fun GameScreen(
                                 onToggleDirection = onToggleDirection,
                                 onOpenAllClues = onOpenAllClues,
                                 modifier = Modifier.padding(bottom = 10.dp),
-                                isWordleAnchor = activeClue?.wordKey == state.puzzle.wordleAnchorClue.wordKey,
-                                wordleClueWord = state.puzzle.wordleTargetWord
+                                wordleClueWord = activeClue?.let { state.puzzle.wordleWordForClue(it.wordKey) },
+                                isWordleUnlocked = actUnlocked,
+                                wordleAttemptsLabel = actLabel,
+                                onOpenWordle = activeClue?.let { c -> { onOpenClueWordle(c.wordKey) } }
                             )
 
                             GameKeyboard(
@@ -738,6 +761,9 @@ fun GameScreen(
             activeClue = activeClue,
             lockedCells = state.lockedCells,
             wordHistories = state.wordHistories,
+            clueWordles = state.clueWordles,
+            revealAllWordles = state.status != PuzzleStatus.IN_PROGRESS,
+            onOpenClueWordle = onOpenClueWordle,
             onSelectClue = onSelectClue,
             onDismiss = onCloseAllClues
         )

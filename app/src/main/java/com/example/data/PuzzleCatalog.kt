@@ -46,19 +46,20 @@ object PuzzleCatalog {
             maxHints = 2,
             wordleClueWord = "SCALE",
             acrossClues = mapOf(
-                1 to "Part of a tennis match",
-                4 to "Very serious expression",
-                6 to "Tool for drawing straight lines",
-                7 to "Clock sound that wakes you up",
-                8 to "Furniture you sleep on"
+                1 to "Part of a tennis _____",
+                4 to "Very _____ expression",
+                6 to "Tool for drawing straight _____",
+                7 to "_____ sound that wakes you up",
+                8 to "Furniture you _____ on"
             ),
             downClues = mapOf(
-                1 to "Bowl of fresh lettuce and veggies",
-                2 to "At any time at all",
-                3 to "School semester",
-                4 to "Take quickly with your hand",
-                5 to "A guideline to follow"
-            )
+                1 to "Bowl of _____ lettuce and veggies",
+                2 to "At any _____ at all",
+                3 to "A college _____ or semester",
+                4 to "Take _____ with your hand",
+                5 to "A _____ to follow"
+            ),
+            clueWordleWords = mapOf("1A" to "MATCH", "4A" to "STERN", "6A" to "LINES", "7A" to "CLOCK", "8A" to "SLEEP", "1D" to "FRESH", "2D" to "POINT", "3D" to "CLASS", "4D" to "QUICK", "5D" to "GUIDE")
         ),
 
         // #2 — Tuesday (Level 2)
@@ -82,19 +83,20 @@ object PuzzleCatalog {
             maxHints = 2,
             wordleClueWord = "THIEF",
             acrossClues = mapOf(
-                1 to "Standard score on a golf hole",
-                4 to "Projectile shot from a bow",
-                6 to "Mischievous rule-breaker",
-                7 to "Climb onto a horse",
-                8 to "Gave dinner to"
+                1 to "Standard _____ on a golf hole",
+                4 to "Projectile _____ from a bow",
+                6 to "Mischievous _____",
+                7 to "_____ onto a horse",
+                8 to "Gave _____ to"
             ),
             downClues = mapOf(
-                1 to "Evidence that settles a case",
-                2 to "Debate a disagreement",
-                3 to "Shaped like a ring or coin",
-                4 to "Where a shirt sleeve goes",
-                5 to "Soaked from the rain"
-            )
+                1 to "_____ that settles a case",
+                2 to "_____ over a disagreement",
+                3 to "_____ like a ring or coin",
+                4 to "Where a _____ sleeve goes",
+                5 to "Soaked from the _____"
+            ),
+            clueWordleWords = mapOf("1A" to "SCORE", "4A" to "FIRED", "6A" to "THIEF", "7A" to "CLIMB", "8A" to "LUNCH", "1D" to "FACTS", "2D" to "FIGHT", "3D" to "SHAPE", "4D" to "SHIRT", "5D" to "STORM")
         ),
 
         // #3 — Wednesday (Level 3)
@@ -118,19 +120,20 @@ object PuzzleCatalog {
             maxHints = 2,
             wordleClueWord = "ALLOW",
             acrossClues = mapOf(
-                1 to "Toothed shop blade, or caught sight of",
-                4 to "Prideful savanna cats",
-                7 to "Confess to a slip-up",
-                8 to "Quiet after a truce",
-                9 to "Straight out of the box"
+                1 to "Toothed shop _____, or caught sight of",
+                4 to "Prideful savanna _____",
+                7 to "Confess the _____",
+                8 to "_____ after a truce",
+                9 to "_____ out of the box"
             ),
             downClues = mapOf(
-                1 to "High-five sound",
-                2 to "Right-hand helper",
-                3 to "Adult heroine",
-                5 to "Warm and courteous",
-                6 to "Slow-simmered comfort bowl"
-            )
+                1 to "High-five _____",
+                2 to "Trusted right-hand _____",
+                3 to "_____ heroine",
+                5 to "Warm and _____",
+                6 to "Slow-simmered comfort _____"
+            ),
+            clueWordleWords = mapOf("1A" to "BLADE", "4A" to "BEAST", "7A" to "TRUTH", "8A" to "QUIET", "9A" to "FRESH", "1D" to "SOUND", "2D" to "AGENT", "3D" to "ADULT", "5D" to "SWEET", "6D" to "BROTH")
         ),
 
         // #4 — Thursday (Level 4)
@@ -154,19 +157,20 @@ object PuzzleCatalog {
             maxHints = 2,
             wordleClueWord = "CLOTH",
             acrossClues = mapOf(
-                1 to "Balloon burst or fizzy drink",
-                4 to "Run for skiers or line's tilt",
-                6 to "What throws in when conceding",
-                7 to "Highlighted date on a calendar",
-                8 to "Rate connector, as in miles ___ hour"
+                1 to "Balloon burst or _____ drink",
+                4 to "Run for skiers, or a line's _____",
+                6 to "Bath _____ thrown in when conceding",
+                7 to "Highlighted date on a _____",
+                8 to "Rate connector, as in _____ hour"
             ),
             downClues = mapOf(
-                1 to "Grid energy or exponent",
-                2 to "Ready for business",
-                3 to "Bombard with snowballs",
-                4 to "One flight unit",
-                5 to "Zero, on a tennis court"
-            )
+                1 to "Grid _____ or math exponent",
+                2 to "_____ for business",
+                3 to "Bombard with _____ balls",
+                4 to "One _____ unit on a staircase",
+                5 to "Zero, on a tennis _____"
+            ),
+            clueWordleWords = mapOf("1A" to "FIZZY", "4A" to "ANGLE", "6A" to "CLOTH", "7A" to "CHART", "8A" to "MILES", "1D" to "FORCE", "2D" to "READY", "3D" to "SNOWY", "4D" to "STAIR", "5D" to "COURT")
         ),
 
         // #5 — Friday (Level 5)
@@ -190,19 +194,20 @@ object PuzzleCatalog {
             maxHints = 2,
             wordleClueWord = "TWICE",
             acrossClues = mapOf(
-                1 to "Council senior — or berry bush",
-                5 to "Angler's drum, or lively jig",
-                6 to "Curtain-call demand",
-                8 to "Harmony line below soprano",
-                9 to "Hem, as a cuff"
+                1 to "Council senior, or _____ bush",
+                5 to "Angler's spool, or lively _____",
+                6 to "Curtain-call plea to perform _____",
+                8 to "Harmony _____ below soprano",
+                9 to "Hem, as a pair of _____"
             ),
             downClues = mapOf(
-                1 to "Pitcher's key stat, or epoch",
-                2 to "Clear of any statute",
-                3 to "Distributed a fresh hand",
-                4 to "Inner-circle best",
-                7 to "Negative pair-up"
-            )
+                1 to "Pitcher's key stat, or an _____",
+                2 to "_____ of any statute",
+                3 to "Handed out a _____ hand",
+                4 to "Inner-circle _____ group",
+                7 to "Paired negative _____"
+            ),
+            clueWordleWords = mapOf("1A" to "BERRY", "5A" to "DANCE", "6A" to "TWICE", "8A" to "VOICE", "9A" to "PANTS", "1D" to "EPOCH", "2D" to "CLEAR", "3D" to "FRESH", "4D" to "UPPER", "7D" to "TERMS")
         ),
 
         // #6 — Saturday (Level 6)
@@ -226,19 +231,20 @@ object PuzzleCatalog {
             maxHints = 2,
             wordleClueWord = "PHOTO",
             acrossClues = mapOf(
-                1 to "Mischievous folklore sprite",
-                4 to "Power chord lineup, maybe",
-                5 to "Curator's edge, or setup job",
-                6 to "Unfussed poise",
-                7 to "Still center of the gale"
+                1 to "Mischievous folklore _____",
+                4 to "_____ chord lineup, maybe",
+                5 to "Curator's edge around a _____",
+                6 to "Calm, unfussed _____",
+                7 to "_____ center of a hurricane"
             ),
             downClues = mapOf(
-                1 to "Strike from the record",
-                2 to "Key note in a gimlet",
-                3 to "Storybook nemesis",
-                4 to "Bistro carrier",
-                5 to "Flat charge"
-            )
+                1 to "_____ from the record",
+                2 to "_____ note in a gimlet",
+                3 to "Storybook _____",
+                4 to "Waiter's flat _____",
+                5 to "Flat service _____"
+            ),
+            clueWordleWords = mapOf("1A" to "FAIRY", "4A" to "THREE", "5A" to "PHOTO", "6A" to "GRACE", "7A" to "STILL", "1D" to "CLEAR", "2D" to "ZESTY", "3D" to "RIVAL", "4D" to "PLATE", "5D" to "PRICE")
         ),
 
         // #7 — Sunday (Level 7: Hardest) — TODAY (Dec 20, 2026)
@@ -262,19 +268,20 @@ object PuzzleCatalog {
             maxHints = 2,
             wordleClueWord = "SUNNY",
             acrossClues = mapOf(
-                1 to "Dormant promise on a bough",
-                4 to "Aria venue — or a web browser",
-                7 to "Driven by fusion miles away",
-                8 to "Winding thread, or plumber's tool",
-                9 to "Roll-call nod in marble halls"
+                1 to "Dormant flower on a _____",
+                4 to "Aria _____, or a web browser",
+                7 to "Driven by _____ fusion",
+                8 to "Winding _____, or plumber's tool",
+                9 to "Roll-call nod in _____ halls"
             ),
             downClues = mapOf(
-                1 to "Final stage hurdle, to gamers",
-                2 to "Preposition in many a fable's opener",
-                3 to "Concourse board dread",
-                5 to "Pitch angle — or autumn sweep",
-                6 to "Length times breadth"
-            )
+                1 to "_____ stage hurdle, to gamers",
+                2 to "Preposition opening a _____",
+                3 to "Airport _____ board dread",
+                5 to "Pitch angle, or _____ sweep",
+                6 to "Length times _____"
+            ),
+            clueWordleWords = mapOf("1A" to "PLANT", "4A" to "HOUSE", "7A" to "SUNNY", "8A" to "COILS", "9A" to "STONE", "1D" to "FINAL", "2D" to "FABLE", "3D" to "PLANE", "5D" to "LEAFY", "6D" to "WIDTH")
         ),
 
         // ============================================================
@@ -302,19 +309,20 @@ object PuzzleCatalog {
             maxHints = 2,
             wordleClueWord = "MERGE",
             acrossClues = mapOf(
-                1 to "Cooling desk gadget",
-                4 to "Person who flies an airplane",
-                6 to "Join together as one team",
-                7 to "Already occupied, like a chair",
-                8 to "Showed the way forward"
+                1 to "Cooling office _____",
+                4 to "Person who flies a _____",
+                6 to "_____ together as one team",
+                7 to "Already occupied, like a _____",
+                8 to "Showed the _____ forward"
             ),
             downClues = mapOf(
-                1 to "Last game of a championship",
-                2 to "Very much the same",
-                3 to "Wrote down as a reminder",
-                4 to "Place something gently down",
-                5 to "Number of fingers on two hands"
-            )
+                1 to "Last _____ of a championship",
+                2 to "Sharing the same _____",
+                3 to "_____ down as a reminder",
+                4 to "_____ something gently down",
+                5 to "Number of fingers on two _____"
+            ),
+            clueWordleWords = mapOf("1A" to "BLADE", "4A" to "PLANE", "6A" to "MERGE", "7A" to "CHAIR", "8A" to "TRAIL", "1D" to "ROUND", "2D" to "TRAIT", "3D" to "WROTE", "4D" to "PLACE", "5D" to "HANDS")
         ),
 
         // #9 — Tuesday (Level 2) — NEW verified grid!
@@ -338,19 +346,20 @@ object PuzzleCatalog {
             maxHints = 2,
             wordleClueWord = "POUND",
             acrossClues = mapOf(
-                1 to "Classic fish-and-chips catch",
-                4 to "Tall landmark like Big Ben",
-                6 to "Small unit of weight (1/16 pound)",
-                7 to "Ask earnestly in court",
-                8 to "No longer damp"
+                1 to "Classic _____ and chips catch",
+                4 to "Tall landmark like Big Ben's _____",
+                6 to "Small unit of weight (1/16 _____)",
+                7 to "Ask earnestly in _____",
+                8 to "No longer _____ or damp"
             ),
             downClues = mapOf(
-                1 to "Was able to",
-                2 to "Person holding the deed or key",
-                3 to "Slow breakdown over time",
-                4 to "Highest point or spinning toy",
-                5 to "Color of a ripe strawberry"
-            )
+                1 to "_____ have been able to",
+                2 to "Person holding the deed or _____",
+                3 to "Slow _____ over time",
+                4 to "Highest _____ or spinning toy",
+                5 to "_____ of a ripe strawberry"
+            ),
+            clueWordleWords = mapOf("1A" to "FRIED", "4A" to "CLOCK", "6A" to "POUND", "7A" to "COURT", "8A" to "MOIST", "1D" to "MIGHT", "2D" to "TITLE", "3D" to "WASTE", "4D" to "POINT", "5D" to "COLOR")
         ),
 
         // #10 — Wednesday (Level 3)
@@ -374,19 +383,20 @@ object PuzzleCatalog {
             maxHints = 2,
             wordleClueWord = "WATER",
             acrossClues = mapOf(
-                1 to "Rainbow's gentle curve",
-                4 to "Young heroine of a tale",
-                6 to "Tide-maker on the coast",
-                8 to "Strong opposite of adore",
-                9 to "Shook hands for the first time"
+                1 to "Bridge or rainbow _____",
+                4 to "_____ heroine of a tale",
+                6 to "Deep salty _____ on the coast",
+                8 to "Strong opposite of _____",
+                9 to "Shook _____ for the first time"
             ),
             downClues = mapOf(
-                1 to "Back in the past",
-                2 to "Decadent, like dark fudge",
-                3 to "Best layer at the top",
-                5 to "Missing the early bus",
-                7 to "What remains after taxes"
-            )
+                1 to "Many _____ in the past",
+                2 to "Decadent, like dark _____",
+                3 to "_____ layer at the top of milk",
+                5 to "Missing the _____ bus",
+                7 to "What remains after _____"
+            ),
+            clueWordleWords = mapOf("1A" to "SWEEP", "4A" to "YOUNG", "6A" to "WATER", "8A" to "ADORE", "9A" to "HANDS", "1D" to "YEARS", "2D" to "FUDGE", "3D" to "SWEET", "5D" to "EARLY", "7D" to "TAXES")
         ),
 
         // #11 — Thursday (Level 4)
@@ -410,19 +420,20 @@ object PuzzleCatalog {
             maxHints = 2,
             wordleClueWord = "GENES",
             acrossClues = mapOf(
-                1 to "Flushed with storm clouds, mood-wise",
-                5 to "Fix for a complaint, or preserve meat",
-                6 to "Inherited quirk",
-                8 to "Audible exhale of relief",
-                9 to "Wishing-well toss"
+                1 to "Flushed with _____ clouds, mood-wise",
+                5 to "Fix for a complaint, or preserve _____",
+                6 to "Inherited from your _____",
+                8 to "Audible _____ of relief",
+                9 to "Wishing-well _____ toss"
             ),
             downClues = mapOf(
-                1 to "Part of a stage bill",
-                2 to "Ward mainstay",
-                3 to "Streak in cut oak",
-                4 to "Stretch on the throne",
-                7 to "Bard's possessive"
-            )
+                1 to "Part of a _____ bill",
+                2 to "Hospital _____ mainstay",
+                3 to "Streak in cut _____",
+                4 to "Stretch on the _____",
+                7 to "_____ possessive, to Shakespeare"
+            ),
+            clueWordleWords = mapOf("1A" to "STORM", "5A" to "MEATS", "6A" to "GENES", "8A" to "SOUND", "9A" to "COINS", "1D" to "STAGE", "2D" to "WARDS", "3D" to "WOODS", "4D" to "CROWN", "7D" to "OLDEN")
         ),
 
         // #12 — Friday (Level 5)
@@ -446,19 +457,20 @@ object PuzzleCatalog {
             maxHints = 2,
             wordleClueWord = "STICK",
             acrossClues = mapOf(
-                1 to "Keep it open, at the bar or browser",
-                4 to "Meet head-on, or clock's front",
-                5 to "Drop from the clipboard",
-                6 to "Liberal ___ major",
-                7 to "Pint-sized, in Perthshire"
+                1 to "Keep it open for the _____",
+                4 to "Meet head-on, or _____ front",
+                5 to "_____ from the clipboard",
+                6 to "Liberal _____ major",
+                7 to "_____-sized, in Scotland"
             ),
             downClues = mapOf(
-                1 to "Knack for picking good design",
-                2 to "Statute entries, or curtain spans",
-                3 to "Hive architect",
-                4 to "Rider's toll",
-                5 to "Velvet glove's rival on a cat"
-            )
+                1 to "Knack for picking good _____",
+                2 to "Statute entries, or curtain _____",
+                3 to "_____ architect",
+                4 to "Rider's _____",
+                5 to "Velvet _____ rival on a cat"
+            ),
+            clueWordleWords = mapOf("1A" to "DRINK", "4A" to "CLOCK", "5A" to "STICK", "6A" to "STUDY", "7A" to "SMALL", "1D" to "STYLE", "2D" to "PLAYS", "3D" to "HONEY", "4D" to "TRAIN", "5D" to "GLOVE")
         ),
 
         // #13 — Saturday (Level 6)
@@ -482,19 +494,20 @@ object PuzzleCatalog {
             maxHints = 2,
             wordleClueWord = "DAILY",
             acrossClues = mapOf(
-                1 to "Slight tilt, or extra on the check",
-                4 to "Raw seams beneath the hill",
-                6 to "Issue stamped on the masthead",
-                8 to "Credit line",
-                9 to "Do-over serve in tennis"
+                1 to "Slight tilt, or _____ on the check",
+                4 to "Raw seams beneath the _____",
+                6 to "_____ issue stamped on the masthead",
+                8 to "_____ line at the end of a piece",
+                9 to "Do-over _____ in tennis"
             ),
             downClues = mapOf(
-                1 to "Wee one, or quick tally",
-                2 to "Press flat — or pump at the gym",
-                3 to "Bicycle crank driver, or sustain bar",
-                5 to "Dead ringer",
-                7 to "Even so"
-            )
+                1 to "Wee one, or _____ tally",
+                2 to "_____ flat, or pump at the gym",
+                3 to "_____ crank driver, or sustain bar",
+                5 to "Dead ringer, totally _____",
+                7 to "_____ so"
+            ),
+            clueWordleWords = mapOf("1A" to "EXTRA", "4A" to "MINES", "6A" to "DAILY", "8A" to "TITLE", "9A" to "SERVE", "1D" to "QUICK", "2D" to "PRESS", "3D" to "BIKES", "5D" to "MATCH", "7D" to "STILL")
         ),
 
         // #14 — Sunday (Level 7: Hardest) — NEW verified grid!
@@ -518,19 +531,20 @@ object PuzzleCatalog {
             maxHints = 2,
             wordleClueWord = "PULSE",
             acrossClues = mapOf(
-                1 to "Fine coat that needs no loom",
-                4 to "Backbone of a bid, or idiomatically talks",
-                6 to "Still humming, as a wire",
-                7 to "Given to solemn observance",
-                8 to "Lonely prime? No — unit before them"
+                1 to "Fine _____ that needs no loom",
+                4 to "Backbone of a bid; idiomatically _____",
+                6 to "Still showing a steady _____",
+                7 to "Given to _____ observance",
+                8 to "_____ digit before two"
             ),
             downClues = mapOf(
-                1 to "Tall bound volume of loose leaves",
-                2 to "Joint pact — or set combine",
-                3 to "Skits, songs, and spotlight satire",
-                4 to "Projection on flat paper",
-                5 to "Motion carried"
-            )
+                1 to "Tall _____ volume of loose leaves",
+                2 to "_____ pact, or set combine",
+                3 to "Skits, songs, and spotlight _____",
+                4 to "Projection on flat _____",
+                5 to "_____ carried"
+            ),
+            clueWordleWords = mapOf("1A" to "COATS", "4A" to "TALKS", "6A" to "PULSE", "7A" to "FAITH", "8A" to "FIRST", "1D" to "BOUND", "2D" to "JOINT", "3D" to "STAGE", "4D" to "PAPER", "5D" to "VOTES")
         )
     )
 

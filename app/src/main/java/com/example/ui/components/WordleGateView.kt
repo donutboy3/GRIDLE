@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.Button
@@ -33,6 +34,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -95,7 +97,9 @@ fun WordleGateView(
     puzzleTitle: String,
     anchorWord: String,
     anchorClueKey: String,
+    clueTemplate: String,
     wordleState: WordleState,
+    onBack: () -> Unit,
     onKeyTap: (Char) -> Unit,
     onBackspace: () -> Unit,
     onSubmit: () -> Unit,
@@ -125,39 +129,77 @@ fun WordleGateView(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.SpaceBetween
     ) {
-        // Header badge & prompt
+        // Header row with Back button, badge, and clue preview
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = 10.dp, bottom = 4.dp),
+                .padding(top = 6.dp, bottom = 4.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
+            Box(modifier = Modifier.fillMaxWidth()) {
+                TextButton(
+                    onClick = onBack,
+                    modifier = Modifier
+                        .align(Alignment.CenterStart)
+                        .testTag("wordle_back_button")
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                        contentDescription = stringResource(R.string.cd_back),
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(
+                        text = stringResource(R.string.label_wordle_back),
+                        style = MaterialTheme.typography.labelLarge
+                    )
+                }
+
+                Surface(
+                    shape = RoundedCornerShape(999.dp),
+                    color = gridleColors.wordleGreenSoft,
+                    border = BorderStroke(1.dp, gridleColors.wordleGreen.copy(alpha = 0.4f)),
+                    modifier = Modifier.align(Alignment.Center)
+                ) {
+                    Text(
+                        text = stringResource(R.string.label_wordle_step, anchorClueKey),
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontWeight = FontWeight.ExtraBold,
+                            letterSpacing = 0.7.sp
+                        ),
+                        color = gridleColors.wordleGreen,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
+                    )
+                }
+            }
+
             Surface(
-                shape = RoundedCornerShape(999.dp),
-                color = gridleColors.wordleGreenSoft,
-                border = BorderStroke(1.dp, gridleColors.wordleGreen.copy(alpha = 0.4f))
+                shape = RoundedCornerShape(10.dp),
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .widthIn(max = 420.dp)
             ) {
                 Text(
-                    text = stringResource(R.string.label_wordle_step),
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontWeight = FontWeight.ExtraBold,
-                        letterSpacing = 0.7.sp
+                    text = buildClueAnnotatedText(
+                        template = clueTemplate,
+                        unlockedWord = anchorWord,
+                        isUnlocked = wordleState.status != WordleStatus.PLAYING
                     ),
-                    color = gridleColors.wordleGreen,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
+                    style = MaterialTheme.typography.bodyMedium.copy(
+                        fontWeight = FontWeight.SemiBold
+                    ),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
                 )
             }
             Text(
                 text = "Puzzle #$puzzleId · $puzzleTitle · ${wordleState.guesses.size}/${wordleState.maxAttempts}",
-                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Text(
-                text = stringResource(R.string.label_wordle_subtitle, anchorClueKey),
-                style = MaterialTheme.typography.bodySmall,
-                color = gridleColors.mutedInk,
-                textAlign = TextAlign.Center
+                style = MaterialTheme.typography.labelSmall,
+                color = gridleColors.mutedInk
             )
         }
 
@@ -211,9 +253,9 @@ fun WordleGateView(
                     )
                     Text(
                         text = if (won) {
-                            "Your clue for crossword $anchorClueKey is:"
+                            "Missing word for clue $anchorClueKey unlocked:"
                         } else {
-                            "The Wordle clue for $anchorClueKey was:"
+                            "The missing word for clue $anchorClueKey was:"
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = gridleColors.mutedInk
