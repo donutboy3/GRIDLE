@@ -47,6 +47,13 @@
     <string name="label_anonymous_name">anonymous</string>
     <string name="label_zen_mode">Zen Mode (Unlimited Checks)</string>
     <string name="label_zen_mode_desc">Relax and solve without a check limit. Streaks only count in Standard mode.</string>
+    <string name="label_blind_mode">Blind Mode (+25% Score)</string>
+    <string name="label_blind_mode_desc">Hide each crossword clue until you check that word once for a Wordle-first challenge.</string>
+    <string name="label_blind_chip">Blind</string>
+    <string name="label_blind_clue_hidden">Blind clue — check once to reveal</string>
+    <string name="label_blind_clue_short">Check once to reveal</string>
+    <string name="label_blind_history_empty">Guess from crossing letters and tap CHECK to reveal this clue.</string>
+    <string name="cd_blind_toggle">Toggle Blind Mode</string>
     <string name="label_dark_mode">Dark Paper Theme</string>
     <string name="label_dark_mode_desc">Switch between warm broadsheet light and charcoal slate dark mode.</string>
     <string name="label_haptics">Haptic Feedback</string>

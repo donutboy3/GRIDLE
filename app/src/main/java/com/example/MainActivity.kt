@@ -1,5 +1,6 @@
 package com.example
 
+import android.content.Context
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -141,12 +142,14 @@ private fun GridleSessionApp(
                     val databaseId = app.getString(R.string.firestore_database_id)
                     OnlineRepository(FirebaseFirestore.getInstance(databaseId))
                 }
+                val modePrefs = app.getSharedPreferences("gridle_mode_prefs", Context.MODE_PRIVATE)
                 GameViewModel(
                     repository = localRepo,
                     onlineRepository = onlineRepo,
                     currentUserId = currentUserId,
                     googleDisplayName = googleDisplayName,
-                    isAnonymous = isAnonymous
+                    isAnonymous = isAnonymous,
+                    modePrefs = modePrefs
                 )
             }
         }
@@ -236,6 +239,7 @@ private fun GridleSessionApp(
                                 onCloseAllClues = { viewModel.setAllCluesSheetVisible(false) },
                                 onToggleDarkTheme = viewModel::toggleDarkTheme,
                                 onToggleZenMode = viewModel::toggleZenMode,
+                                onToggleBlindMode = viewModel::toggleBlindMode,
                                 onToggleHaptics = viewModel::toggleHaptics,
                                 onResetPuzzle = viewModel::resetCurrentPuzzle,
                                 onNextPuzzle = viewModel::openNextPuzzle,

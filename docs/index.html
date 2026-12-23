@@ -163,6 +163,8 @@
     .pill.green { background: var(--green-soft); color: var(--green); border-color: transparent; font-family: inherit; }
     .pill.warn { background: rgba(193, 73, 73, 0.14); color: var(--warning); border-color: rgba(193, 73, 73, 0.4); font-family: inherit; }
     .pill.zen { background: var(--active-word); color: var(--ink); border-color: transparent; font-family: inherit; }
+    .pill.blind { background: var(--surface-elevated); color: var(--muted); border-color: var(--outline); font-family: inherit; cursor: pointer; }
+    .pill.blind.on { background: var(--yellow-soft); color: var(--gold); border-color: rgba(209, 138, 39, 0.55); }
     .pill.hint-btn { background: var(--yellow-soft); color: var(--ink); border-color: rgba(209, 138, 39, 0.45); font-family: inherit; min-height: 36px; }
     .pill.giveup-btn { background: rgba(193, 73, 73, 0.12); color: var(--warning); border-color: rgba(193, 73, 73, 0.45); font-family: inherit; min-height: 36px; }
     .pill.result-btn { background: var(--green); color: #fff; border-color: transparent; font-family: inherit; min-height: 36px; }
@@ -350,6 +352,7 @@
       line-height: 1.3;
     }
     .clue-text.empty { color: var(--muted); }
+    .clue-text.blind { color: var(--muted); font-style: italic; font-weight: 600; }
     .clue-hint {
       font-size: 12px;
       color: var(--muted);
@@ -701,6 +704,7 @@
       <div class="pill-group">
         <span class="pill" id="timer-pill">00:00</span>
         <span class="pill green" id="checks-pill">3 left</span>
+        <button class="pill blind" id="blind-pill" aria-label="Toggle Blind Mode">Blind</button>
       </div>
       <div class="pill-group" id="action-pills">
         <button class="pill giveup-btn" id="btn-giveup" aria-label="Give up and reveal solution">⚑ Give Up</button>
@@ -950,6 +954,7 @@
       let lastClueSolvedAt = 0;
       let status = "IN_PROGRESS";
       let isZenSession = !!store.zen;
+      let isBlindSession = !!store.blind;
       let lastSolvedCells = 0;
       let selectedCell = null;
       let activeDir = "A";
@@ -1004,10 +1009,38 @@
           lastClueSolvedAt,
           status,
           isZenSession,
+          isBlindSession,
           completedAt: completedAt ?? (status !== "IN_PROGRESS" ? (prev.completedAt || Date.now()) : 0),
           lastSolvedCells
         };
         saveStore();
+      }
+
+      function isClueHidden(clue) {
+        if (!clue || !isBlindSession || status !== "IN_PROGRESS") return false;
+        if (clue.cells.every(k => locked.has(k))) return false;
+        return !(histories[clue.wordKey] && histories[clue.wordKey].length > 0);
+      }
+
+      function toggleBlindMode() {
+        const next = !store.blind;
+        store.blind = next;
+        saveStore();
+        const canStartNow = status === "IN_PROGRESS" && checksUsed === 0 && Object.keys(histories).length === 0;
+        if (!next) {
+          isBlindSession = false;
+          if (status === "IN_PROGRESS") persistProgress();
+          toast("Blind Mode off — all clues visible");
+        } else if (canStartNow) {
+          isBlindSession = true;
+          persistProgress();
+          toast("Blind Mode on — clues reveal after 1 check (+25%)");
+        } else if (status === "IN_PROGRESS") {
+          toast("Reset puzzle to start this one in Blind Mode");
+        } else {
+          toast("Blind Mode on for your next puzzle (+25%)");
+        }
+        render();
       }
 
       function loadPuzzle(puzzle) {
@@ -1025,6 +1058,7 @@
           lastClueSolvedAt = saved.lastClueSolvedAt ?? saved.elapsedSeconds ?? 0;
           status = saved.status || "IN_PROGRESS";
           isZenSession = !!saved.isZenSession;
+          isBlindSession = !!saved.isBlindSession;
           lastSolvedCells = saved.lastSolvedCells ?? locked.size;
           selectedCell = firstClue.cells.find(k => !locked.has(k)) || firstClue.cells[0];
           activeDir = firstClue.dir;
@@ -1038,6 +1072,7 @@
           lastClueSolvedAt = 0;
           status = "IN_PROGRESS";
           isZenSession = !!store.zen;
+          isBlindSession = !!store.blind;
           lastSolvedCells = 0;
           selectedCell = firstClue.cells[0];
           activeDir = firstClue.dir;
@@ -1237,16 +1272,19 @@
         render();
         setTimeout(() => flipSet.clear(), 420);
 
+        const wasFirstCheckOnClue = (histories[clue.wordKey] || []).length === 1;
         if (allSolved) {
           postResultOnline(lastSolvedCells, "WON");
-          toast("Brilliant — Gridle solved!");
+          toast(isBlindSession ? "Blind Gridle solved! +25% bonus" : "Brilliant — Gridle solved!");
           setTimeout(() => openModal("result"), 650);
         } else if (outOfChecks) {
           postResultOnline(lastSolvedCells, "LOST");
           toast("Out of checks!", true);
           setTimeout(() => openModal("result"), 650);
         } else if (!isWrong) {
-          toast(`${clue.wordKey} locked in!`);
+          toast(isBlindSession && wasFirstCheckOnClue ? `${clue.wordKey} solved blind!` : `${clue.wordKey} locked in!`);
+        } else if (isBlindSession && wasFirstCheckOnClue) {
+          toast(`${clue.wordKey} clue revealed!`);
         }
       }
 
@@ -1367,14 +1405,15 @@
       function totalParSeconds(lvl) { return 90 + (Math.max(1, Math.min(7, lvl)) - 1) * 30; }
       function clueParSeconds(len, lvl) { return len * (6 + Math.max(1, Math.min(7, lvl))); }
 
-      function calculateScore({ lvl, status: st, elapsed, checks, solvedCells, isZen, streak = 0, timings = null }) {
+      function calculateScore({ lvl, status: st, elapsed, checks, solvedCells, isZen, isBlind = false, streak = 0, timings = null }) {
         const dm = diffMultiplier(lvl);
         const zm = isZen ? 0.75 : 1.0;
+        const bm = isBlind ? 1.25 : 1.0;
         const safeE = Math.max(0, elapsed || 0);
         const safeC = Math.max(0, checks || 0);
         if (st !== "WON") {
-          const partial = Math.round(Math.max(0, solvedCells || 0) * 15 * dm * zm);
-          return { total: partial, grade: "—", diffMult: dm, base: partial, speed: 0, accuracy: 0, clueBonus: 0, clueClean: 0, streakBonus: 0, zenMult: zm, isPartial: true, hasClues: false };
+          const partial = Math.round(Math.max(0, solvedCells || 0) * 15 * dm * zm * bm);
+          return { total: partial, grade: "—", diffMult: dm, base: partial, speed: 0, accuracy: 0, clueBonus: 0, clueClean: 0, streakBonus: 0, zenMult: zm, blindMult: bm, isPartial: true, hasClues: false };
         }
         const base = Math.round(1000 * dm);
         const par = totalParSeconds(lvl);
@@ -1399,10 +1438,10 @@
         }
         const clueBonus = clueAcc + clueSpd;
         const streakBonus = Math.min(10, Math.max(0, streak)) * 25;
-        const total = Math.max(100, Math.round((base + speed + accuracy + clueBonus + streakBonus) * zm));
+        const total = Math.max(100, Math.round((base + speed + accuracy + clueBonus + streakBonus) * zm * bm));
         const r = total / Math.max(1, base);
         const grade = r >= 1.65 ? "S+" : r >= 1.40 ? "S" : r >= 1.15 ? "A" : r >= 0.90 ? "B" : "C";
-        return { total, grade, diffMult: dm, base, speed, accuracy, clueBonus, clueClean, streakBonus, zenMult: zm, isPartial: false, hasClues: entries.length > 0 };
+        return { total, grade, diffMult: dm, base, speed, accuracy, clueBonus, clueClean, streakBonus, zenMult: zm, blindMult: bm, isPartial: false, hasClues: entries.length > 0 };
       }
 
       function scoreForFeedResult(r) {
@@ -1509,9 +1548,10 @@
       function shareText() {
         const name = store.playerName || "anonymous";
         const suffix = status === "GAVE_UP" ? " (Gave Up)" : "";
+        const blindNote = isBlindSession ? " · Blind" : "";
         const score = isZenSession && status === "WON"
-          ? `${checksUsed} wrong (Zen)`
-          : status === "WON" ? `${checksUsed}/${currentPuzzle.maxChecks} wrong` : `X/${currentPuzzle.maxChecks} wrong`;
+          ? `${checksUsed} wrong (Zen)${blindNote}`
+          : status === "WON" ? `${checksUsed}/${currentPuzzle.maxChecks} wrong${blindNote}` : `X/${currentPuzzle.maxChecks} wrong${blindNote}`;
         const rows = [];
         for (let r = 0; r < 5; r++) {
           let line = "";
@@ -1536,20 +1576,28 @@
         barEl.classList.toggle("solved", isSolved);
 
         if (clue) {
+          const hidden = isClueHidden(clue);
           badgeRow.innerHTML = `<span class="clue-badge ${isSolved ? "solved" : ""}">${clue.num} ${clue.dir === "A" ? "ACROSS" : "DOWN"} · ${clue.cells.length}</span>${isSolved ? `<span style="color:var(--green);font-size:13px;font-weight:800">✓ Locked</span>` : ""}`;
-          textEl.textContent = clue.text;
-          textEl.classList.remove("empty");
+          if (hidden) {
+            textEl.textContent = "Blind clue — check once to reveal";
+            textEl.classList.remove("empty");
+            textEl.classList.add("blind");
+          } else {
+            textEl.textContent = clue.text;
+            textEl.classList.remove("empty", "blind");
+          }
           if (hist.length) {
             histEl.innerHTML = `<div class="history-strip">${[...hist].reverse().map(att =>
               `<div class="history-pill">${att.guess.split("").map((ch, i) => `<span class="history-tile ${att.fb[i]}">${ch}</span>`).join("")}</div>`
             ).join("")}</div>`;
           } else {
-            histEl.innerHTML = `<div class="clue-hint">Fill this word and tap CHECK for Wordle color feedback.</div>`;
+            histEl.innerHTML = `<div class="clue-hint">${hidden ? "Guess from crossing letters and tap CHECK to reveal this clue." : "Fill this word and tap CHECK for Wordle color feedback."}</div>`;
           }
         } else {
           badgeRow.innerHTML = "";
           textEl.textContent = "Tap any box to select a clue";
           textEl.classList.add("empty");
+          textEl.classList.remove("blind");
           histEl.innerHTML = "";
         }
       }
@@ -1571,6 +1619,12 @@
         } else {
           checksPill.textContent = `${checksLeft} left`;
           checksPill.className = `pill ${checksLeft <= 1 ? "warn" : "green"}`;
+        }
+        const blindPill = document.getElementById("blind-pill");
+        if (blindPill) {
+          blindPill.className = `pill blind${isBlindSession ? " on" : ""}`;
+          blindPill.textContent = isBlindSession ? "Blind ON" : "Blind";
+          blindPill.setAttribute("aria-pressed", isBlindSession ? "true" : "false");
         }
 
         const actions = document.getElementById("action-pills");
@@ -1645,9 +1699,10 @@
           const items = currentPuzzle.clues.filter(c => c.dir === dir).map(cl => {
             const solved = cl.cells.every(k => locked.has(k));
             const sel = activeClue && activeClue.wordKey === cl.wordKey;
+            const hidden = isClueHidden(cl);
             return `<button class="clue-item ${sel ? "selected" : solved ? "solved" : ""}" data-wk="${cl.wordKey}">
               <span class="clue-item-key">${cl.wordKey}</span>
-              <span style="flex:1">${cl.text}</span>
+              <span style="flex:1${hidden ? ";color:var(--muted);font-style:italic" : ""}">${hidden ? "Check once to reveal" : cl.text}</span>
               ${solved ? `<span style="color:var(--green);font-weight:800">✓</span>` : ""}
             </button>`;
           }).join("");
@@ -1812,7 +1867,7 @@
           const sc = calculateScore({
             lvl: currentPuzzle.lvl, status, elapsed: elapsedSeconds,
             checks: checksUsed, solvedCells: lastSolvedCells,
-            isZen: isZenSession, streak: st.streak, timings: clueTimings
+            isZen: isZenSession, isBlind: isBlindSession, streak: st.streak, timings: clueTimings
           });
           const scoreBoxHtml = `
             <div class="score-box ${sc.isPartial ? "partial" : ""}">
@@ -1831,6 +1886,7 @@
                 ${sc.hasClues && sc.clueBonus > 0 ? `<div class="score-line"><span>Clues (${sc.clueClean} clean · speed)</span><b>+${sc.clueBonus}</b></div>` : ""}
                 ${sc.streakBonus > 0 ? `<div class="score-line"><span>Streak bonus (${st.streak}×)</span><b>+${sc.streakBonus}</b></div>` : ""}
                 ${isZenSession ? `<div class="score-line"><span>Zen mode modifier</span><b>×0.75</b></div>` : ""}
+                ${isBlindSession ? `<div class="score-line"><span>Blind mode bonus</span><b>×1.25</b></div>` : ""}
               `}
             </div>`;
 
@@ -2099,9 +2155,10 @@
           const grp = (dir, title) => `<div class="clue-list-section-title">${title}</div>` +
             currentPuzzle.clues.filter(c => c.dir === dir).map(cl => {
               const solved = cl.cells.every(k => locked.has(k));
+              const hidden = isClueHidden(cl);
               return `<button class="clue-item ${solved ? "solved" : ""}" data-wk="${cl.wordKey}">
                 <span class="clue-item-key">${cl.wordKey}</span>
-                <span style="flex:1">${cl.text}</span>${solved ? "✓" : ""}
+                <span style="flex:1${hidden ? ";color:var(--muted);font-style:italic" : ""}">${hidden ? "Check once to reveal" : cl.text}</span>${solved ? "✓" : ""}
               </button>`;
             }).join("");
           modalRoot.innerHTML = `
@@ -2145,6 +2202,10 @@
                   <div><div style="font-weight:700;font-size:14px">Zen Mode (Unlimited Checks)</div><div style="font-size:12px;color:var(--muted)">Solve without the 3-wrong-check limit.</div></div>
                   <div class="switch ${store.zen ? "on" : ""}"></div>
                 </div>
+                <div class="setting-row" id="tog-blind">
+                  <div><div style="font-weight:700;font-size:14px">Blind Mode (+25% Score)</div><div style="font-size:12px;color:var(--muted)">Hide crossword clues until you check each word once.</div></div>
+                  <div class="switch ${store.blind ? "on" : ""}"></div>
+                </div>
                 <div class="divider"></div>
                 <button class="btn outline" id="set-help">How to Play</button>
                 <button class="btn outline" id="set-reset">Reset Current Puzzle</button>
@@ -2174,6 +2235,7 @@
             if (status === "IN_PROGRESS" && (checksUsed === 0 || store.zen)) { isZenSession = store.zen; persistProgress(); }
             render(); openModal("settings");
           };
+          document.getElementById("tog-blind").onclick = () => { toggleBlindMode(); openModal("settings"); };
           document.getElementById("set-reset").onclick = resetPuzzle;
         }
 
@@ -2183,6 +2245,7 @@
       }
 
       // Wire chrome buttons
+      document.getElementById("blind-pill").onclick = toggleBlindMode;
       document.getElementById("btn-archive").onclick = () => openModal("archive");
       document.getElementById("btn-leaderboard").onclick = () => openModal("leaderboard");
       document.getElementById("btn-stats").onclick = () => openModal("stats");

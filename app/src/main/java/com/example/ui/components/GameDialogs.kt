@@ -30,6 +30,7 @@ import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -58,6 +59,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -571,6 +573,7 @@ fun ResultDialog(
     elapsedSeconds: Int,
     solvedCells: Int,
     isZen: Boolean,
+    isBlind: Boolean = false,
     streak: Int,
     lockedCells: Set<CellKey>,
     clueTimings: Map<String, ClueSolveTiming> = emptyMap(),
@@ -758,7 +761,7 @@ fun ResultDialog(
                     StatBadge(streak.toString(), "Streak")
                 }
 
-                val score = remember(puzzle.id, status, elapsedSeconds, checksUsed, solvedCells, isZen, streak, clueTimings) {
+                val score = remember(puzzle.id, status, elapsedSeconds, checksUsed, solvedCells, isZen, isBlind, streak, clueTimings) {
                     GridleScorer.calculateForPuzzle(
                         puzzle = puzzle,
                         status = status,
@@ -767,7 +770,8 @@ fun ResultDialog(
                         solvedCells = solvedCells,
                         isZen = isZen,
                         streak = streak,
-                        clueTimings = clueTimings
+                        clueTimings = clueTimings,
+                        isBlind = isBlind
                     )
                 }
 
@@ -840,6 +844,9 @@ fun ResultDialog(
                             }
                             if (isZen) {
                                 ScoreLine("Zen mode modifier", "×0.75")
+                            }
+                            if (isBlind) {
+                                ScoreLine("Blind mode bonus", "×1.25")
                             }
                         }
                     }
@@ -939,10 +946,12 @@ fun SettingsDialog(
     isAnonymous: Boolean,
     darkTheme: Boolean,
     zenMode: Boolean,
+    blindMode: Boolean = false,
     hapticsEnabled: Boolean,
     onChangeName: () -> Unit,
     onToggleDark: () -> Unit,
     onToggleZen: () -> Unit,
+    onToggleBlind: () -> Unit = {},
     onToggleHaptics: () -> Unit,
     onResetPuzzle: () -> Unit,
     onSignIn: () -> Unit,
@@ -1040,6 +1049,13 @@ fun SettingsDialog(
                     checked = zenMode,
                     onToggle = onToggleZen,
                     tag = "switch_zen_mode"
+                )
+                SettingSwitchRow(
+                    title = stringResource(R.string.label_blind_mode),
+                    subtitle = stringResource(R.string.label_blind_mode_desc),
+                    checked = blindMode,
+                    onToggle = onToggleBlind,
+                    tag = "switch_blind_mode"
                 )
                 SettingSwitchRow(
                     title = stringResource(R.string.label_haptics),
@@ -1151,6 +1167,8 @@ fun AllCluesBottomSheet(
     activeClue: PuzzleClue?,
     lockedCells: Set<CellKey>,
     wordHistories: Map<String, List<WordGuess>>,
+    isBlindSession: Boolean = false,
+    isPuzzleActive: Boolean = true,
     onSelectClue: (PuzzleClue) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -1184,11 +1202,14 @@ fun AllCluesBottomSheet(
                     )
                 }
                 items(puzzle.acrossClueList(), key = { it.wordKey }) { clue ->
+                    val isSolved = clue.cells.all { it in lockedCells }
+                    val attempts = wordHistories[clue.wordKey]?.size ?: 0
                     ClueListItemRow(
                         clue = clue,
                         isSelected = clue.wordKey == activeClue?.wordKey,
-                        isSolved = clue.cells.all { it in lockedCells },
-                        attemptsCount = wordHistories[clue.wordKey]?.size ?: 0,
+                        isSolved = isSolved,
+                        attemptsCount = attempts,
+                        isClueHidden = isBlindSession && isPuzzleActive && !isSolved && attempts == 0,
                         onClick = { onSelectClue(clue) }
                     )
                 }
@@ -1201,11 +1222,14 @@ fun AllCluesBottomSheet(
                     )
                 }
                 items(puzzle.downClueList(), key = { it.wordKey }) { clue ->
+                    val isSolved = clue.cells.all { it in lockedCells }
+                    val attempts = wordHistories[clue.wordKey]?.size ?: 0
                     ClueListItemRow(
                         clue = clue,
                         isSelected = clue.wordKey == activeClue?.wordKey,
-                        isSolved = clue.cells.all { it in lockedCells },
-                        attemptsCount = wordHistories[clue.wordKey]?.size ?: 0,
+                        isSolved = isSolved,
+                        attemptsCount = attempts,
+                        isClueHidden = isBlindSession && isPuzzleActive && !isSolved && attempts == 0,
                         onClick = { onSelectClue(clue) }
                     )
                 }
@@ -1221,7 +1245,8 @@ fun ClueListItemRow(
     isSolved: Boolean,
     attemptsCount: Int,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isClueHidden: Boolean = false
 ) {
     val gridleColors = LocalGridleColors.current
     val bg = when {
@@ -1253,12 +1278,32 @@ fun ClueListItemRow(
                 color = if (isSolved) gridleColors.wordleGreen else MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.width(30.dp)
             )
-            Text(
-                text = clue.clueText,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.weight(1f)
-            )
+            if (isClueHidden) {
+                Row(
+                    modifier = Modifier.weight(1f),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.VisibilityOff,
+                        contentDescription = null,
+                        tint = gridleColors.mutedInk,
+                        modifier = Modifier.size(15.dp)
+                    )
+                    Text(
+                        text = stringResource(R.string.label_blind_clue_short),
+                        style = MaterialTheme.typography.bodyMedium.copy(fontStyle = FontStyle.Italic),
+                        color = gridleColors.mutedInk
+                    )
+                }
+            } else {
+                Text(
+                    text = clue.clueText,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f)
+                )
+            }
             if (isSolved) {
                 Icon(
                     imageVector = Icons.Rounded.CheckCircle,

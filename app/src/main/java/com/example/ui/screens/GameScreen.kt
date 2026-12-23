@@ -34,6 +34,8 @@ import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material.icons.rounded.Timer
+import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -101,6 +103,7 @@ fun GameScreen(
     onCloseAllClues: () -> Unit,
     onToggleDarkTheme: () -> Unit,
     onToggleZenMode: () -> Unit,
+    onToggleBlindMode: () -> Unit = {},
     onToggleHaptics: () -> Unit,
     onResetPuzzle: () -> Unit,
     onNextPuzzle: () -> Unit,
@@ -286,6 +289,36 @@ fun GameScreen(
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)
                             )
                         }
+
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            color = if (state.isBlindSession) gridleColors.hintGold.copy(alpha = 0.22f)
+                            else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
+                            border = if (state.isBlindSession) BorderStroke(1.dp, gridleColors.hintGold.copy(alpha = 0.65f))
+                            else null,
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .clickable(onClick = onToggleBlindMode)
+                                .testTag("blind_mode_chip")
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(3.dp)
+                            ) {
+                                Icon(
+                                    imageVector = if (state.isBlindSession) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
+                                    contentDescription = stringResource(R.string.cd_blind_toggle),
+                                    tint = if (state.isBlindSession) gridleColors.hintGold else gridleColors.mutedInk,
+                                    modifier = Modifier.size(14.dp)
+                                )
+                                Text(
+                                    text = stringResource(R.string.label_blind_chip),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = if (state.isBlindSession) gridleColors.hintGold else gridleColors.mutedInk
+                                )
+                            }
+                        }
                     }
 
                     Row(
@@ -432,7 +465,8 @@ fun GameScreen(
                                     onPrevClue = onPrevClue,
                                     onNextClue = onNextClue,
                                     onToggleDirection = onToggleDirection,
-                                    onOpenAllClues = onOpenAllClues
+                                    onOpenAllClues = onOpenAllClues,
+                                    isClueHidden = state.isClueHidden(activeClue)
                                 )
 
                                 LazyColumn(
@@ -454,6 +488,7 @@ fun GameScreen(
                                             isSelected = clue.wordKey == activeClue?.wordKey,
                                             isSolved = clue.cells.all { it in state.lockedCells },
                                             attemptsCount = state.wordHistories[clue.wordKey]?.size ?: 0,
+                                            isClueHidden = state.isClueHidden(clue),
                                             onClick = { onSelectClue(clue) }
                                         )
                                     }
@@ -471,6 +506,7 @@ fun GameScreen(
                                             isSelected = clue.wordKey == activeClue?.wordKey,
                                             isSolved = clue.cells.all { it in state.lockedCells },
                                             attemptsCount = state.wordHistories[clue.wordKey]?.size ?: 0,
+                                            isClueHidden = state.isClueHidden(clue),
                                             onClick = { onSelectClue(clue) }
                                         )
                                     }
@@ -513,7 +549,8 @@ fun GameScreen(
                                 onNextClue = onNextClue,
                                 onToggleDirection = onToggleDirection,
                                 onOpenAllClues = onOpenAllClues,
-                                modifier = Modifier.padding(bottom = 10.dp)
+                                modifier = Modifier.padding(bottom = 10.dp),
+                                isClueHidden = state.isClueHidden(activeClue)
                             )
 
                             GameKeyboard(
@@ -611,6 +648,7 @@ fun GameScreen(
             isAnonymous = state.isAnonymous,
             darkTheme = state.prefs.darkTheme,
             zenMode = state.prefs.zenMode,
+            blindMode = state.blindMode,
             hapticsEnabled = state.prefs.hapticsEnabled,
             onChangeName = {
                 onCloseSettings()
@@ -618,6 +656,7 @@ fun GameScreen(
             },
             onToggleDark = onToggleDarkTheme,
             onToggleZen = onToggleZenMode,
+            onToggleBlind = onToggleBlindMode,
             onToggleHaptics = onToggleHaptics,
             onResetPuzzle = onResetPuzzle,
             onSignIn = {
@@ -641,6 +680,7 @@ fun GameScreen(
             elapsedSeconds = state.elapsedSeconds,
             solvedCells = state.lastResultSolvedCells,
             isZen = state.isZenSession,
+            isBlind = state.isBlindSession,
             streak = state.stats.currentStreak,
             lockedCells = state.lockedCells,
             clueTimings = state.clueSolveTimings,
@@ -661,6 +701,8 @@ fun GameScreen(
             activeClue = activeClue,
             lockedCells = state.lockedCells,
             wordHistories = state.wordHistories,
+            isBlindSession = state.isBlindSession,
+            isPuzzleActive = state.status == PuzzleStatus.IN_PROGRESS,
             onSelectClue = onSelectClue,
             onDismiss = onCloseAllClues
         )

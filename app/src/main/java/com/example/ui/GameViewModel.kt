@@ -1,5 +1,6 @@
 package com.example.ui
 
+import android.content.SharedPreferences
 import android.util.Log
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
@@ -86,6 +87,8 @@ data class GameUiState(
     val lastClueSolvedAtSeconds: Int = 0,
     val status: PuzzleStatus = PuzzleStatus.IN_PROGRESS,
     val isZenSession: Boolean = false,
+    val blindMode: Boolean = false,
+    val isBlindSession: Boolean = false,
     val prefs: AppPreferencesEntity = AppPreferencesEntity(),
     val allProgress: Map<Int, SavedPuzzleState> = emptyMap(),
     val stats: GameStats = GameStats(),
@@ -123,6 +126,12 @@ data class GameUiState(
 
     val isCurrentPuzzleActive: Boolean
         get() = status == PuzzleStatus.IN_PROGRESS
+
+    fun isClueHidden(clue: PuzzleClue?): Boolean {
+        if (clue == null || !isBlindSession || status != PuzzleStatus.IN_PROGRESS) return false
+        if (clue.cells.all { it in lockedCells }) return false
+        return wordHistories[clue.wordKey].orEmpty().isEmpty()
+    }
 }
 
 class GameViewModel(
@@ -130,7 +139,8 @@ class GameViewModel(
     private val onlineRepository: OnlineRepository?,
     val currentUserId: String,
     googleDisplayName: String,
-    val isAnonymous: Boolean = false
+    val isAnonymous: Boolean = false,
+    private val modePrefs: SharedPreferences? = null
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(
@@ -138,7 +148,9 @@ class GameViewModel(
             isAnonymous = isAnonymous,
             isProfileLoaded = isAnonymous,
             playerName = if (isAnonymous) ANONYMOUS_PLAYER_NAME else "",
-            suggestedName = if (isAnonymous) "" else googleDisplayName.trim().take(24)
+            suggestedName = if (isAnonymous) "" else googleDisplayName.trim().take(24),
+            blindMode = modePrefs?.getBoolean(PREF_BLIND_MODE, false) ?: false,
+            isBlindSession = modePrefs?.getBoolean(PREF_BLIND_MODE, false) ?: false
         )
     )
     val uiState: StateFlow<GameUiState> = _uiState.asStateFlow()
@@ -226,6 +238,9 @@ class GameViewModel(
         val saved = repository.getSavedProgress(puzzleId)
         val firstClue = puzzle.acrossClueList().firstOrNull() ?: puzzle.clues.first()
 
+        val savedBlind = modePrefs?.getBoolean(blindSessionKey(puzzleId), false)
+        val defaultBlind = modePrefs?.getBoolean(PREF_BLIND_MODE, false) ?: _uiState.value.blindMode
+
         if (saved != null) {
             val initialCell = firstClue.cells.firstOrNull { it !in saved.lockedCells }
                 ?: firstClue.cells.first()
@@ -242,6 +257,8 @@ class GameViewModel(
                     lastClueSolvedAtSeconds = saved.elapsedSeconds,
                     status = saved.status,
                     isZenSession = saved.isZenSession,
+                    blindMode = defaultBlind,
+                    isBlindSession = savedBlind ?: false,
                     selectedCell = initialCell,
                     activeDirection = firstClue.direction,
                     onlinePostState = OnlinePostState.Idle,
@@ -253,6 +270,7 @@ class GameViewModel(
                 )
             }
         } else {
+            modePrefs?.edit()?.putBoolean(blindSessionKey(puzzleId), defaultBlind)?.apply()
             _uiState.update {
                 it.copy(
                     puzzle = puzzle,
@@ -266,6 +284,8 @@ class GameViewModel(
                     lastClueSolvedAtSeconds = 0,
                     status = PuzzleStatus.IN_PROGRESS,
                     isZenSession = prefs.zenMode,
+                    blindMode = defaultBlind,
+                    isBlindSession = defaultBlind,
                     selectedCell = firstClue.cells.first(),
                     activeDirection = firstClue.direction,
                     onlinePostState = OnlinePostState.Idle,
@@ -563,10 +583,13 @@ class GameViewModel(
         }
 
         val wordSolvedNow = clue.cells.all { it in updatedLocked }
+        val revealedBlindClue = state.isBlindSession && oldList.isEmpty() && !wordSolvedNow
         val toastMsg = when {
-            allSolved -> "Brilliant — Gridle solved!"
+            allSolved -> if (state.isBlindSession) "Blind Gridle solved! +25% bonus" else "Brilliant — Gridle solved!"
             outOfChecks -> if (isAnonymous) "Out of checks — sign in to post!" else "Out of checks — stats posted!"
+            wordSolvedNow && state.isBlindSession && oldList.isEmpty() -> "${clue.wordKey} solved blind!"
             wordSolvedNow -> "${clue.wordKey} locked in!"
+            revealedBlindClue -> "${clue.wordKey} clue revealed!"
             else -> null
         }
 
@@ -737,6 +760,8 @@ class GameViewModel(
         val puzzle = _uiState.value.puzzle
         viewModelScope.launch {
             repository.deleteProgress(puzzle.id)
+            val blindPref = modePrefs?.getBoolean(PREF_BLIND_MODE, _uiState.value.blindMode) ?: _uiState.value.blindMode
+            modePrefs?.edit()?.putBoolean(blindSessionKey(puzzle.id), blindPref)?.apply()
             val firstClue = puzzle.acrossClueList().firstOrNull() ?: puzzle.clues.first()
             _uiState.update {
                 it.copy(
@@ -750,6 +775,7 @@ class GameViewModel(
                     lastClueSolvedAtSeconds = 0,
                     status = PuzzleStatus.IN_PROGRESS,
                     isZenSession = it.prefs.zenMode,
+                    isBlindSession = blindPref,
                     onlinePostState = OnlinePostState.Idle,
                     lastResultSolvedCells = 0,
                     selectedCell = firstClue.cells.first(),
@@ -778,6 +804,37 @@ class GameViewModel(
                 _uiState.update { it.copy(isZenSession = next) }
                 persistCurrentState()
             }
+        }
+    }
+
+    fun toggleBlindMode() {
+        val current = _uiState.value
+        val next = !current.blindMode
+        modePrefs?.edit()?.putBoolean(PREF_BLIND_MODE, next)?.apply()
+        val canStartBlindNow = current.status == PuzzleStatus.IN_PROGRESS &&
+            current.checksUsed == 0 &&
+            current.wordHistories.isEmpty()
+
+        val nextSession = when {
+            !next -> false
+            canStartBlindNow -> true
+            else -> current.isBlindSession
+        }
+        if (current.status == PuzzleStatus.IN_PROGRESS && (!next || canStartBlindNow)) {
+            modePrefs?.edit()?.putBoolean(blindSessionKey(current.puzzle.id), nextSession)?.apply()
+        }
+        val msg = when {
+            next && canStartBlindNow -> "Blind Mode on — clues reveal after 1 check (+25%)"
+            next && current.status == PuzzleStatus.IN_PROGRESS -> "Reset puzzle to start this one in Blind Mode"
+            next -> "Blind Mode on for your next puzzle (+25%)"
+            else -> "Blind Mode off — all clues visible"
+        }
+        _uiState.update {
+            it.copy(
+                blindMode = next,
+                isBlindSession = nextSession,
+                toastEvent = ToastEvent(id = ++toastSeq, message = msg)
+            )
         }
     }
 
@@ -841,7 +898,8 @@ class GameViewModel(
             elapsedSeconds = state.elapsedSeconds,
             isZen = state.isZenSession,
             lockedCells = state.lockedCells,
-            hintsUsed = 0
+            hintsUsed = 0,
+            isBlind = state.isBlindSession
         )
         val headerName = state.playerName.ifBlank { "Player" }
         val statusNote = if (state.status == PuzzleStatus.GAVE_UP) " (Gave Up)" else ""
@@ -894,5 +952,7 @@ class GameViewModel(
     companion object {
         const val ANONYMOUS_PLAYER_NAME = "anonymous"
         private const val TAG = "GridleVM"
+        private const val PREF_BLIND_MODE = "blind_mode_enabled"
+        private fun blindSessionKey(puzzleId: Int): String = "blind_session_$puzzleId"
     }
 }
