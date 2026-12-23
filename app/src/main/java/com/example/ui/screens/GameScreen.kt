@@ -131,12 +131,36 @@ fun GameScreen(
     val context = LocalContext.current
 
     fun shareResult() {
-        val text = buildShareText()
+        val score = com.example.game.GridleScorer.calculateForPuzzle(
+            puzzle = state.puzzle,
+            status = state.status,
+            elapsedSeconds = state.elapsedSeconds,
+            checksUsed = state.checksUsed,
+            solvedCells = state.lastResultSolvedCells,
+            isZen = state.isZenSession,
+            streak = state.stats.currentStreak,
+            clueTimings = state.clueSolveTimings,
+            wordlesUsed = state.unlockedWordleCount
+        ).totalScore
+        val text = "#${state.puzzle.id}\n$score pts"
+        val imageUri = com.example.game.ShareCardGenerator.createShareImageUri(
+            context = context,
+            puzzle = state.puzzle,
+            status = state.status,
+            lockedCells = state.lockedCells,
+            totalScore = score
+        )
         val intent = Intent(Intent.ACTION_SEND).apply {
-            type = "text/plain"
+            if (imageUri != null) {
+                type = "image/png"
+                putExtra(Intent.EXTRA_STREAM, imageUri)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            } else {
+                type = "text/plain"
+            }
             putExtra(Intent.EXTRA_TEXT, text)
         }
-        context.startActivity(Intent.createChooser(intent, "Share CrossCheck Result"))
+        context.startActivity(Intent.createChooser(intent, "Share CrossCheck"))
     }
 
     LaunchedEffect(state.toastEvent?.id) {

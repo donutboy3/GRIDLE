@@ -876,6 +876,16 @@
     }
     .mascot-avatar.sm { width: 76px; height: 76px; padding: 3px; border-width: 2px; border-color: rgba(83, 141, 78, 0.4); }
     .mascot-avatar.md { width: 92px; height: 92px; padding: 4px; border-width: 2px; border-color: rgba(83, 141, 78, 0.35); margin-bottom: 10px; }
+    .result-grid-wrap { position: relative; display: inline-flex; align-items: center; justify-content: center; margin: 4px auto; }
+    .result-grid-wrap .result-grid { grid-template-columns: repeat(5, 26px); gap: 4px; }
+    .result-grid-wrap .result-sq { width: 26px; height: 26px; border-radius: 5px; }
+    .result-grid-wrap .mascot-overlay {
+      position: absolute; width: 72px; height: 72px; padding: 3px; box-sizing: border-box;
+      border-radius: 50%; object-fit: contain; background: #F7F6F2;
+      border: 2.5px solid var(--green); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+    }
+    .result-grid-wrap .mascot-overlay.loss { border-color: var(--absent); }
+    .result-grid-wrap .mascot-overlay.gold { border-color: var(--gold); }
     .replay-skate-btn {
       display: inline-flex; align-items: center; justify-content: center; gap: 5px;
       margin: 2px auto 0; padding: 6px 12px; min-height: 36px; border-radius: 999px;
@@ -1025,11 +1035,11 @@
       const TIER_COLOR = { 1: "#538D4E", 2: "#4F9A6E", 3: "#7FA35C", 4: "#D18A27", 5: "#D17D38", 6: "#C85B40", 7: "#C14949" };
 
       const RAW_PUZZLES = [
-        { id:20, title:"Beta Test #20", tag:"Beta #20", lvl:4, day:"Wednesday", off:0, maxChecks:3, maxHints:2,
-          rows:["##WHO","#SHOW","SPOON","KELP#","ICE##"],
-          a:{1:"Question word about a _____",4:"Stage performance or TV _____",5:"Utensil built for sipping _____",6:"Tall seaweed waving in the _____",7:"Frozen water on a hockey _____"},
-          d:{1:"Every piece, not just a _____",2:"Target ring where players _____",3:"Belong to you, not _____",4:"Short form of a tech _____",5:"Glide fast down a snowy _____"},
-          cw:{"1A":"GUEST","4A":"DRAMA","5A":"BROTH","6A":"OCEAN","7A":"SHEET","1D":"SLICE","2D":"SHOOT","3D":"OTHER","4D":"BRIEF","5D":"SLOPE"} }
+        { id:21, title:"Beta Test #21", tag:"Beta #21", lvl:4, day:"Wednesday", off:0, maxChecks:3, maxHints:2,
+          rows:["##HOP","#GAME","ROBIN","UNIT#","GET##"],
+          a:{1:"Bounce lightly like a _____",4:"Playful match with a final _____",5:"Songbird with a bright red _____",6:"Single part of a larger _____",7:"Receive or win a nice _____"},
+          d:{1:"Regular routine you do _____",2:"Skip a name on the _____",3:"Use ink to sign a _____",4:"Left the room, nowhere _____",5:"Soft mat laid across a _____"},
+          cw:{"1A":"BUNNY","4A":"SCORE","5A":"CHEST","6A":"GROUP","7A":"PRIZE","1D":"DAILY","2D":"CHART","3D":"CHECK","4D":"FOUND","5D":"FLOOR"} }
       ];
 
       function buildPuzzle(raw) {
@@ -1895,28 +1905,101 @@
       }
 
       function shareText() {
-        const name = store.playerName || "anonymous";
-        const suffix = status === "GAVE_UP" ? " (Gave Up)" : "";
-        const score = isZenSession && status === "WON"
-          ? `${checksUsed} wrong (Zen)`
-          : `${checksUsed} wrong`;
-        const rows = [];
+        const st = computeStats();
+        const sc = calculateScore({
+          lvl: currentPuzzle.lvl, status, elapsed: elapsedSeconds,
+          checks: checksUsed, solvedCells: lastSolvedCells,
+          isZen: isZenSession, wordlesUsed: getUnlockedWordleCount(),
+          streak: st.streak, timings: clueTimings
+        });
+        return `#${currentPuzzle.id}\n${sc.total} pts`;
+      }
+
+      async function renderShareCardBlob() {
+        const st = computeStats();
+        const sc = calculateScore({
+          lvl: currentPuzzle.lvl, status, elapsed: elapsedSeconds,
+          checks: checksUsed, solvedCells: lastSolvedCells,
+          isZen: isZenSession, wordlesUsed: getUnlockedWordleCount(),
+          streak: st.streak, timings: clueTimings
+        });
+        const W = 720, H = 820;
+        const c = document.createElement("canvas");
+        c.width = W; c.height = H;
+        const ctx = c.getContext("2d");
+
+        const rr = (x, y, w, h, r) => {
+          ctx.beginPath();
+          ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y);
+          ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+          ctx.lineTo(x + w, y + h - r);
+          ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+          ctx.lineTo(x + r, y + h);
+          ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+          ctx.lineTo(x, y + r);
+          ctx.quadraticCurveTo(x, y, x + r, y);
+          ctx.closePath();
+        };
+
+        // Background + crisp card frame
+        ctx.fillStyle = "#F7F6F2"; ctx.fillRect(0, 0, W, H);
+        ctx.fillStyle = "#FFFFFF"; rr(28, 28, W - 56, H - 56, 40); ctx.fill();
+        ctx.strokeStyle = "#E5E2DA"; ctx.lineWidth = 3; rr(28, 28, W - 56, H - 56, 40); ctx.stroke();
+
+        // Only puzzle number text (top)
+        ctx.fillStyle = "#1A1A1A"; ctx.textAlign = "center";
+        ctx.font = "700 68px 'Playfair Display', Georgia, serif";
+        ctx.fillText(`#${currentPuzzle.id}`, W / 2, 134);
+
+        // 5x5 tile grid
+        const tile = 86, gap = 12, span = 5 * tile + 4 * gap;
+        const sx = (W - span) / 2, sy = 186;
         for (let r = 0; r < 5; r++) {
-          let line = "";
-          for (let c = 0; c < 5; c++) {
-            const k = `${r}_${c}`;
-            if (currentPuzzle.rows[r][c] === "#") line += "⬛";
-            else if (status === "GAVE_UP") line += "🟨";
-            else if (locked.has(k)) line += "🟩";
-            else line += "⬜";
+          for (let col = 0; col < 5; col++) {
+            const k = `${r}_${col}`;
+            ctx.fillStyle = currentPuzzle.rows[r][col] === "#" ? "#1B1B19"
+              : status === "GAVE_UP" ? "#D18A27"
+              : locked.has(k) ? "#538D4E" : "#D6D3C9";
+            rr(sx + col * (tile + gap), sy + r * (tile + gap), tile, tile, 14);
+            ctx.fill();
           }
-          rows.push(line);
         }
-        const uw = getUnlockedWordleCount();
-        const wordleNote = uw > 0
-          ? `Wordles ${uw}/${currentPuzzle.clues.length} · `
-          : "";
-        return `${name}${suffix} — ${wordleNote}CrossCheck #${currentPuzzle.id} (${currentPuzzle.day} Lv ${currentPuzzle.lvl})\n${score} · ${formatTimer(elapsedSeconds)}\n\n${rows.join("\n")}`;
+
+        // Circular penguin mascot overlaid directly over top of the 5x5 tiles
+        const cx = W / 2, cy = sy + span / 2, rad = 112;
+        ctx.fillStyle = "rgba(0,0,0,0.18)";
+        ctx.beginPath(); ctx.arc(cx, cy + 6, rad + 10, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#FFFFFF";
+        ctx.beginPath(); ctx.arc(cx, cy, rad + 10, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#F7F6F2";
+        ctx.beginPath(); ctx.arc(cx, cy, rad, 0, Math.PI * 2); ctx.fill();
+
+        await new Promise(resolve => {
+          const img = new Image();
+          img.onload = () => {
+            ctx.save();
+            ctx.beginPath(); ctx.arc(cx, cy, rad - 2, 0, Math.PI * 2); ctx.clip();
+            const pad = 10, inner = (rad - pad) * 2;
+            const scale = Math.min(inner / img.width, inner / img.height);
+            const dw = img.width * scale, dh = img.height * scale;
+            ctx.drawImage(img, cx - dw / 2, cy - dh / 2, dw, dh);
+            ctx.restore();
+            resolve();
+          };
+          img.onerror = resolve;
+          img.src = "./mascot.jpg";
+        });
+
+        ctx.strokeStyle = status === "WON" ? "#538D4E" : "#787C7E";
+        ctx.lineWidth = 6;
+        ctx.beginPath(); ctx.arc(cx, cy, rad + 10, 0, Math.PI * 2); ctx.stroke();
+
+        // Only score text (bottom)
+        ctx.fillStyle = status === "WON" ? "#538D4E" : "#1A1A1A";
+        ctx.font = "800 62px 'JetBrains Mono', ui-monospace, monospace";
+        ctx.fillText(`${sc.total} pts`, W / 2, 742);
+
+        return new Promise(resolve => c.toBlob(resolve, "image/png"));
       }
 
       // Rendering
@@ -2191,7 +2274,7 @@
       function playPenguinAnimation(mode, onDone) {
         stopPenguinAnimation();
         const isWin = mode === "WIN";
-        const dur = isWin ? 4800 : 4400;
+        const dur = 3000;
         penguinRoot.innerHTML = `
           <div class="penguin-overlay ${isWin ? "" : "loss"}" id="pg-overlay" role="status" aria-label="${isWin ? "CrossCheck penguin skating and shooting the solved puzzle into the net" : "Sad CrossCheck penguin skating slowly on the ice"}">
             <canvas id="pg-canvas"></canvas>
@@ -2711,15 +2794,18 @@
               `}
             </div>`;
 
+          const overlayCls = status === "WON" ? "" : status === "GAVE_UP" ? "gold" : "loss";
           modalRoot.innerHTML = `
             <div class="overlay" data-bg="1">
               <div class="card" style="text-align:center">
-                <img class="mascot-avatar sm" src="./mascot.jpg" alt="CrossCheck hockey penguin mascot" />
+                <div class="result-grid-wrap">
+                  <div class="result-grid">${sqHtml}</div>
+                  <img class="mascot-overlay ${overlayCls}" src="./mascot.jpg" alt="CrossCheck hockey penguin mascot" />
+                </div>
                 <button class="replay-skate-btn ${status === "WON" ? "" : "loss"}" id="res-replay-skate">↻ ${status === "WON" ? "Replay Goal Skate" : "Replay Skate"}</button>
                 <h2 style="font-size:30px;color:${color}">${title}</h2>
                 <p>${escHtml(displayPlayerName())} · ${currentPuzzle.day} (Lv ${currentPuzzle.lvl}) · ${escHtml(currentPuzzle.title)}</p>
                 ${postBadge}
-                <div class="result-grid">${sqHtml}</div>
                 <div class="stats-grid">
                   <div><div class="stat-num">${formatTimer(elapsedSeconds)}</div><div class="stat-lbl">Time</div></div>
                   <div><div class="stat-num">${checksUsed}</div><div class="stat-lbl">Checks</div></div>
@@ -2750,8 +2836,28 @@
           document.getElementById("res-lb").onclick = () => openModal("leaderboard");
           document.getElementById("res-share").onclick = async () => {
             const txt = shareText();
-            try { await navigator.clipboard.writeText(txt); toast("Copied share card!"); }
-            catch { toast("Copy failed — select text manually", true); }
+            try {
+              const blob = await renderShareCardBlob();
+              if (blob && navigator.canShare) {
+                const file = new File([blob], `crosscheck-${currentPuzzle.id}.png`, { type: "image/png" });
+                if (navigator.canShare({ files: [file] })) {
+                  await navigator.share({ files: [file], text: txt });
+                  return;
+                }
+              }
+              if (blob) {
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement("a");
+                a.href = url; a.download = `crosscheck-${currentPuzzle.id}.png`; a.click();
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
+              }
+              await navigator.clipboard.writeText(txt);
+              toast("Share card saved & score copied!");
+            } catch (err) {
+              if (err && err.name === "AbortError") return;
+              try { await navigator.clipboard.writeText(txt); toast("Copied puzzle # and score!"); }
+              catch { toast("Copy failed — select text manually", true); }
+            }
           };
           document.getElementById("res-sec").onclick = () => status === "LOST" ? resetPuzzle() : closeModal();
           document.getElementById("res-next").onclick = () => {

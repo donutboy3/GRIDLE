@@ -102,7 +102,7 @@ fun PenguinSkateOverlay(
     modifier: Modifier = Modifier
 ) {
     val progress = remember(mode, replayKey) { Animatable(0f) }
-    val durationMs = if (mode == PenguinAnimationMode.WIN) 4800 else 4400
+    val durationMs = 3000
 
     val confetti = remember(replayKey) {
         val palette = listOf(JerseyGreen, JerseyGold, Color(0xFF5FA8E6), Color.White, RinkRedLine)

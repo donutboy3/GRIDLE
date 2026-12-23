@@ -22,51 +22,51 @@ object PuzzleCatalog {
     private const val LAUNCH_DAY = 14 // Monday
 
     val puzzles: List<PuzzleDefinition> = listOf(
-        // Beta #20 — Single regenerated test puzzle featuring the CrossCheck hockey penguin
-        // A={1:WHO, 4:SHOW, 5:SPOON, 6:KELP, 7:ICE} | D={1:WHOLE, 2:HOOP, 3:OWN, 4:SPEC, 5:SKI}
+        // Beta #21 — Single regenerated test puzzle
+        // A={1:HOP, 4:GAME, 5:ROBIN, 6:UNIT, 7:GET} | D={1:HABIT, 2:OMIT, 3:PEN, 4:GONE, 5:RUG}
         PuzzleDefinition(
-            id = 20,
-            title = "Beta Test #20",
-            editionTag = "Beta #20",
+            id = 21,
+            title = "Beta Test #21",
+            editionTag = "Beta #21",
             difficulty = "Beta Test",
             difficultyLevel = 4,
             dayOfWeekName = "Wednesday",
             dayOffsetFromLaunch = 0,
             gridRows = listOf(
-                "##WHO",
-                "#SHOW",
-                "SPOON",
-                "KELP#",
-                "ICE##"
+                "##HOP",
+                "#GAME",
+                "ROBIN",
+                "UNIT#",
+                "GET##"
             ),
             maxChecks = 3,
             maxHints = 2,
-            wordleClueWord = "SHEET",
+            wordleClueWord = "SCORE",
             acrossClues = mapOf(
-                1 to "Question word about a _____",
-                4 to "Stage performance or TV _____",
-                5 to "Utensil built for sipping _____",
-                6 to "Tall seaweed waving in the _____",
-                7 to "Frozen water on a hockey _____"
+                1 to "Bounce lightly like a _____",
+                4 to "Playful match with a final _____",
+                5 to "Songbird with a bright red _____",
+                6 to "Single part of a larger _____",
+                7 to "Receive or win a nice _____"
             ),
             downClues = mapOf(
-                1 to "Every piece, not just a _____",
-                2 to "Target ring where players _____",
-                3 to "Belong to you, not _____",
-                4 to "Short form of a tech _____",
-                5 to "Glide fast down a snowy _____"
+                1 to "Regular routine you do _____",
+                2 to "Skip a name on the _____",
+                3 to "Use ink to sign a _____",
+                4 to "Left the room, nowhere _____",
+                5 to "Soft mat laid across a _____"
             ),
             clueWordleWords = mapOf(
-                "1A" to "GUEST",
-                "4A" to "DRAMA",
-                "5A" to "BROTH",
-                "6A" to "OCEAN",
-                "7A" to "SHEET",
-                "1D" to "SLICE",
-                "2D" to "SHOOT",
-                "3D" to "OTHER",
-                "4D" to "BRIEF",
-                "5D" to "SLOPE"
+                "1A" to "BUNNY",
+                "4A" to "SCORE",
+                "5A" to "CHEST",
+                "6A" to "GROUP",
+                "7A" to "PRIZE",
+                "1D" to "DAILY",
+                "2D" to "CHART",
+                "3D" to "CHECK",
+                "4D" to "FOUND",
+                "5D" to "FLOOR"
             )
         )
     )

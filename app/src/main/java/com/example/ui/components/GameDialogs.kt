@@ -613,27 +613,56 @@ fun ResultDialog(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Surface(
-                    shape = CircleShape,
-                    color = NewsprintCanvas,
-                    border = BorderStroke(
-                        width = 2.dp,
-                        color = when {
-                            won -> gridleColors.wordleGreen.copy(alpha = 0.45f)
-                            gaveUp -> gridleColors.hintGold.copy(alpha = 0.45f)
-                            else -> MaterialTheme.colorScheme.outlineVariant
-                        }
-                    ),
-                    modifier = Modifier.size(76.dp)
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier.padding(vertical = 4.dp)
                 ) {
-                    Image(
-                        painter = painterResource(id = R.drawable.img_crosscheck_penguin_1798055988067),
-                        contentDescription = "CrossCheck hockey penguin mascot",
-                        contentScale = ContentScale.Fit,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(3.dp)
-                    )
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        for (r in 0 until puzzle.size) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                for (c in 0 until puzzle.size) {
+                                    val cell = CellKey(r, c)
+                                    val color = when {
+                                        puzzle.isBlack(r, c) -> gridleColors.blackSquare
+                                        gaveUp -> gridleColors.hintGold.copy(alpha = 0.7f)
+                                        cell in lockedCells -> gridleColors.wordleGreen
+                                        else -> gridleColors.tileBorder
+                                    }
+                                    Box(
+                                        modifier = Modifier
+                                            .size(26.dp)
+                                            .clip(RoundedCornerShape(5.dp))
+                                            .background(color)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    Surface(
+                        shape = CircleShape,
+                        color = NewsprintCanvas,
+                        border = BorderStroke(
+                            width = 2.5.dp,
+                            color = when {
+                                won -> gridleColors.wordleGreen
+                                gaveUp -> gridleColors.hintGold
+                                else -> MaterialTheme.colorScheme.outline
+                            }
+                        ),
+                        shadowElevation = 4.dp,
+                        modifier = Modifier.size(72.dp)
+                    ) {
+                        Image(
+                            painter = painterResource(id = R.drawable.img_crosscheck_penguin_1798055988067),
+                            contentDescription = "CrossCheck hockey penguin mascot",
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(3.dp)
+                        )
+                    }
                 }
                 TextButton(
                     onClick = onReplayAnimation,
@@ -772,31 +801,7 @@ fun ResultDialog(
                     OnlinePostState.Idle -> Unit
                 }
 
-                // Mini visual emoji-style result grid
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                    modifier = Modifier.padding(vertical = 2.dp)
-                ) {
-                    for (r in 0 until puzzle.size) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            for (c in 0 until puzzle.size) {
-                                val cell = CellKey(r, c)
-                                val color = when {
-                                    puzzle.isBlack(r, c) -> gridleColors.blackSquare
-                                    gaveUp -> gridleColors.hintGold.copy(alpha = 0.7f)
-                                    cell in lockedCells -> gridleColors.wordleGreen
-                                    else -> gridleColors.tileBorder
-                                }
-                                Box(
-                                    modifier = Modifier
-                                        .size(20.dp)
-                                        .clip(RoundedCornerShape(4.dp))
-                                        .background(color)
-                                )
-                            }
-                        }
-                    }
-                }
+                // Mini grid is displayed above with mascot overlaid
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),

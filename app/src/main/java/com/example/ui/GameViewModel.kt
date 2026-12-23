@@ -1126,21 +1126,18 @@ class GameViewModel(
 
     fun buildShareText(): String {
         val state = _uiState.value
-        val base = WordleEvaluator.buildShareCard(
+        val score = com.example.game.GridleScorer.calculateForPuzzle(
             puzzle = state.puzzle,
-            won = state.status == PuzzleStatus.WON,
-            checksUsed = state.checksUsed,
+            status = state.status,
             elapsedSeconds = state.elapsedSeconds,
+            checksUsed = state.checksUsed,
+            solvedCells = state.lastResultSolvedCells,
             isZen = state.isZenSession,
-            lockedCells = state.lockedCells,
-            hintsUsed = 0
-        )
-        val headerName = state.playerName.ifBlank { "Player" }
-        val statusNote = if (state.status == PuzzleStatus.GAVE_UP) " (Gave Up)" else ""
-        val wordleNote = if (state.unlockedWordleCount > 0) {
-            "Wordles ${state.unlockedWordleCount}/${state.puzzle.clues.size} · "
-        } else ""
-        return "$headerName$statusNote — ${wordleNote}$base"
+            streak = state.stats.currentStreak,
+            clueTimings = state.clueSolveTimings,
+            wordlesUsed = state.unlockedWordleCount
+        ).totalScore
+        return "#${state.puzzle.id}\n$score pts"
     }
 
     private fun moveToNextUnsolvedClue() {
