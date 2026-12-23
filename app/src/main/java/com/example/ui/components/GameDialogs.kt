@@ -30,7 +30,6 @@ import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Share
-import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -59,7 +58,6 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -75,6 +73,8 @@ import com.example.data.model.PuzzleClue
 import com.example.data.model.PuzzleDefinition
 import com.example.data.model.PuzzleStatus
 import com.example.data.model.WordGuess
+import com.example.data.model.WordleState
+import com.example.data.model.WordleStatus
 import com.example.game.ClueSolveTiming
 import com.example.game.GridleScorer
 import com.example.data.online.OnlinePostState
@@ -124,7 +124,7 @@ fun HowToPlayDialog(onDismiss: () -> Unit) {
                 }
 
                 Text(
-                    text = "One new 5×5 puzzle is published daily — easiest on Monday (Level 1) and hardest on Sunday (Level 7). Fill any clue and tap CHECK for Wordle color hints. Correct words are free; only wrong checks count, with 3 per puzzle!",
+                    text = "Every daily puzzle has two stages: first solve a standard 5-letter Wordle in 6 tries. Its answer becomes your clue for one key word in the 5×5 Mini Crossword! Correct checks are free; only wrong checks count, with 3 per crossword.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -573,7 +573,6 @@ fun ResultDialog(
     elapsedSeconds: Int,
     solvedCells: Int,
     isZen: Boolean,
-    isBlind: Boolean = false,
     streak: Int,
     lockedCells: Set<CellKey>,
     clueTimings: Map<String, ClueSolveTiming> = emptyMap(),
@@ -761,7 +760,7 @@ fun ResultDialog(
                     StatBadge(streak.toString(), "Streak")
                 }
 
-                val score = remember(puzzle.id, status, elapsedSeconds, checksUsed, solvedCells, isZen, isBlind, streak, clueTimings) {
+                val score = remember(puzzle.id, status, elapsedSeconds, checksUsed, solvedCells, isZen, streak, clueTimings) {
                     GridleScorer.calculateForPuzzle(
                         puzzle = puzzle,
                         status = status,
@@ -770,8 +769,7 @@ fun ResultDialog(
                         solvedCells = solvedCells,
                         isZen = isZen,
                         streak = streak,
-                        clueTimings = clueTimings,
-                        isBlind = isBlind
+                        clueTimings = clueTimings
                     )
                 }
 
@@ -844,9 +842,6 @@ fun ResultDialog(
                             }
                             if (isZen) {
                                 ScoreLine("Zen mode modifier", "×0.75")
-                            }
-                            if (isBlind) {
-                                ScoreLine("Blind mode bonus", "×1.25")
                             }
                         }
                     }
@@ -946,12 +941,10 @@ fun SettingsDialog(
     isAnonymous: Boolean,
     darkTheme: Boolean,
     zenMode: Boolean,
-    blindMode: Boolean = false,
     hapticsEnabled: Boolean,
     onChangeName: () -> Unit,
     onToggleDark: () -> Unit,
     onToggleZen: () -> Unit,
-    onToggleBlind: () -> Unit = {},
     onToggleHaptics: () -> Unit,
     onResetPuzzle: () -> Unit,
     onSignIn: () -> Unit,
@@ -1049,13 +1042,6 @@ fun SettingsDialog(
                     checked = zenMode,
                     onToggle = onToggleZen,
                     tag = "switch_zen_mode"
-                )
-                SettingSwitchRow(
-                    title = stringResource(R.string.label_blind_mode),
-                    subtitle = stringResource(R.string.label_blind_mode_desc),
-                    checked = blindMode,
-                    onToggle = onToggleBlind,
-                    tag = "switch_blind_mode"
                 )
                 SettingSwitchRow(
                     title = stringResource(R.string.label_haptics),
@@ -1167,8 +1153,6 @@ fun AllCluesBottomSheet(
     activeClue: PuzzleClue?,
     lockedCells: Set<CellKey>,
     wordHistories: Map<String, List<WordGuess>>,
-    isBlindSession: Boolean = false,
-    isPuzzleActive: Boolean = true,
     onSelectClue: (PuzzleClue) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -1202,14 +1186,13 @@ fun AllCluesBottomSheet(
                     )
                 }
                 items(puzzle.acrossClueList(), key = { it.wordKey }) { clue ->
-                    val isSolved = clue.cells.all { it in lockedCells }
-                    val attempts = wordHistories[clue.wordKey]?.size ?: 0
                     ClueListItemRow(
                         clue = clue,
                         isSelected = clue.wordKey == activeClue?.wordKey,
-                        isSolved = isSolved,
-                        attemptsCount = attempts,
-                        isClueHidden = isBlindSession && isPuzzleActive && !isSolved && attempts == 0,
+                        isSolved = clue.cells.all { it in lockedCells },
+                        attemptsCount = wordHistories[clue.wordKey]?.size ?: 0,
+                        isWordleAnchor = clue.wordKey == puzzle.wordleAnchorClue.wordKey,
+                        wordleClueWord = puzzle.wordleTargetWord,
                         onClick = { onSelectClue(clue) }
                     )
                 }
@@ -1222,14 +1205,13 @@ fun AllCluesBottomSheet(
                     )
                 }
                 items(puzzle.downClueList(), key = { it.wordKey }) { clue ->
-                    val isSolved = clue.cells.all { it in lockedCells }
-                    val attempts = wordHistories[clue.wordKey]?.size ?: 0
                     ClueListItemRow(
                         clue = clue,
                         isSelected = clue.wordKey == activeClue?.wordKey,
-                        isSolved = isSolved,
-                        attemptsCount = attempts,
-                        isClueHidden = isBlindSession && isPuzzleActive && !isSolved && attempts == 0,
+                        isSolved = clue.cells.all { it in lockedCells },
+                        attemptsCount = wordHistories[clue.wordKey]?.size ?: 0,
+                        isWordleAnchor = clue.wordKey == puzzle.wordleAnchorClue.wordKey,
+                        wordleClueWord = puzzle.wordleTargetWord,
                         onClick = { onSelectClue(clue) }
                     )
                 }
@@ -1246,7 +1228,8 @@ fun ClueListItemRow(
     attemptsCount: Int,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    isClueHidden: Boolean = false
+    isWordleAnchor: Boolean = false,
+    wordleClueWord: String? = null
 ) {
     val gridleColors = LocalGridleColors.current
     val bg = when {
@@ -1278,30 +1261,29 @@ fun ClueListItemRow(
                 color = if (isSolved) gridleColors.wordleGreen else MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.width(30.dp)
             )
-            if (isClueHidden) {
-                Row(
-                    modifier = Modifier.weight(1f),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.VisibilityOff,
-                        contentDescription = null,
-                        tint = gridleColors.mutedInk,
-                        modifier = Modifier.size(15.dp)
-                    )
-                    Text(
-                        text = stringResource(R.string.label_blind_clue_short),
-                        style = MaterialTheme.typography.bodyMedium.copy(fontStyle = FontStyle.Italic),
-                        color = gridleColors.mutedInk
-                    )
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                if (isWordleAnchor) {
+                    Surface(
+                        shape = RoundedCornerShape(4.dp),
+                        color = gridleColors.wordleGreen.copy(alpha = 0.16f)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.label_wordle_badge),
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontSize = 9.sp,
+                                fontWeight = FontWeight.ExtraBold
+                            ),
+                            color = gridleColors.wordleGreen,
+                            modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
+                        )
+                    }
                 }
-            } else {
                 Text(
-                    text = clue.clueText,
+                    text = if (isWordleAnchor && !wordleClueWord.isNullOrBlank()) {
+                        stringResource(R.string.label_wordle_clue_text, wordleClueWord)
+                    } else clue.clueText,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.weight(1f)
+                    color = MaterialTheme.colorScheme.onSurface
                 )
             }
             if (isSolved) {
@@ -1322,6 +1304,76 @@ fun ClueListItemRow(
                         color = gridleColors.onFeedback,
                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                     )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun WordleRecapDialog(
+    puzzle: PuzzleDefinition,
+    wordleState: WordleState,
+    onDismiss: () -> Unit
+) {
+    val gridleColors = LocalGridleColors.current
+    val anchor = puzzle.wordleAnchorClue
+    val won = wordleState.status == WordleStatus.WON
+
+    Dialog(onDismissRequest = onDismiss) {
+        Surface(
+            shape = RoundedCornerShape(20.dp),
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(
+                modifier = Modifier.padding(20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column {
+                        Text(
+                            text = stringResource(R.string.label_wordle_recap),
+                            style = MaterialTheme.typography.headlineSmall,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = if (won) "Solved in ${wordleState.guesses.size}/6 · Clue for ${anchor.wordKey}: ${puzzle.wordleTargetWord}"
+                            else "Clue for ${anchor.wordKey}: ${puzzle.wordleTargetWord}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = gridleColors.wordleGreen
+                        )
+                    }
+                    IconButton(onClick = onDismiss) {
+                        Icon(
+                            imageVector = Icons.Rounded.Close,
+                            contentDescription = stringResource(R.string.label_close)
+                        )
+                    }
+                }
+
+                WordleBoardGrid(
+                    wordleState = wordleState.copy(flipTriggerId = 0),
+                    tileSize = 42.dp,
+                    spacing = 5.dp
+                )
+
+                Button(
+                    onClick = onDismiss,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp)
+                        .testTag("wordle_recap_close_button"),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = gridleColors.wordleGreen)
+                ) {
+                    Text(stringResource(R.string.label_close), fontWeight = FontWeight.Bold)
                 }
             }
         }

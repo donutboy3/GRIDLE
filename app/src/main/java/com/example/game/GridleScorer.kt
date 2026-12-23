@@ -32,7 +32,6 @@ data class ScoreBreakdown(
     val clueCleanCount: Int,
     val streakBonus: Int,
     val zenMultiplier: Double,
-    val blindMultiplier: Double = 1.0,
     val isPartial: Boolean,
     val hasPerClueData: Boolean
 )
@@ -101,8 +100,7 @@ object GridleScorer {
         solvedCells: Int,
         isZen: Boolean,
         streak: Int,
-        clueTimings: Map<String, ClueSolveTiming>,
-        isBlind: Boolean = false
+        clueTimings: Map<String, ClueSolveTiming>
     ): ScoreBreakdown = calculateBreakdown(
         difficultyLevel = puzzle.difficultyLevel,
         status = status,
@@ -112,8 +110,7 @@ object GridleScorer {
         isZen = isZen,
         streak = streak,
         clueTimings = clueTimings,
-        clues = puzzle.clues,
-        isBlind = isBlind
+        clues = puzzle.clues
     )
 
     private fun calculateBreakdown(
@@ -125,17 +122,15 @@ object GridleScorer {
         isZen: Boolean,
         streak: Int,
         clueTimings: Map<String, ClueSolveTiming>,
-        clues: List<PuzzleClue>,
-        isBlind: Boolean = false
+        clues: List<PuzzleClue>
     ): ScoreBreakdown {
         val diffMult = difficultyMultiplier(difficultyLevel)
         val safeElapsed = elapsedSeconds.coerceAtLeast(0)
         val safeChecks = checksUsed.coerceAtLeast(0)
         val zenMult = if (isZen) 0.75 else 1.0
-        val blindMult = if (isBlind) 1.25 else 1.0
 
         if (status != PuzzleStatus.WON) {
-            val partial = (solvedCells.coerceAtLeast(0) * 15 * diffMult * zenMult * blindMult).roundToInt()
+            val partial = (solvedCells.coerceAtLeast(0) * 15 * diffMult * zenMult).roundToInt()
             return ScoreBreakdown(
                 totalScore = partial,
                 grade = "—",
@@ -148,7 +143,6 @@ object GridleScorer {
                 clueCleanCount = 0,
                 streakBonus = 0,
                 zenMultiplier = zenMult,
-                blindMultiplier = blindMult,
                 isPartial = true,
                 hasPerClueData = false
             )
@@ -201,7 +195,7 @@ object GridleScorer {
         val streakBonus = (streak.coerceIn(0, 10)) * 25
 
         val rawSum = baseScore + speedBonus + accuracyDelta + clueBonus + streakBonus
-        val finalScore = max(100, (rawSum * zenMult * blindMult).roundToInt())
+        val finalScore = max(100, (rawSum * zenMult).roundToInt())
 
         // Grade relative to puzzle base score (difficulty-fair)
         val ratio = finalScore.toDouble() / baseScore.coerceAtLeast(1)
@@ -225,7 +219,6 @@ object GridleScorer {
             clueCleanCount = cleanClues,
             streakBonus = streakBonus,
             zenMultiplier = zenMult,
-            blindMultiplier = blindMult,
             isPartial = false,
             hasPerClueData = hasPerClue
         )

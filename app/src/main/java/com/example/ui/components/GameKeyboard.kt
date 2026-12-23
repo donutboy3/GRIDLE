@@ -51,7 +51,8 @@ fun GameKeyboard(
     onKeyTap: (Char) -> Unit,
     onBackspace: () -> Unit,
     onCheck: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    submitLabel: String? = null
 ) {
     val gridleColors = LocalGridleColors.current
 
@@ -131,7 +132,7 @@ fun GameKeyboard(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = stringResource(R.string.label_check),
+                    text = submitLabel ?: stringResource(R.string.label_check),
                     fontFamily = PlusJakartaSansFontFamily,
                     fontWeight = FontWeight.ExtraBold,
                     fontSize = 10.5.sp,

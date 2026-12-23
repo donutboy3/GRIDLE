@@ -130,17 +130,15 @@ object WordleEvaluator {
         elapsedSeconds: Int,
         isZen: Boolean,
         lockedCells: Set<CellKey>,
-        hintsUsed: Int,
-        isBlind: Boolean = false
+        hintsUsed: Int
     ): String {
         val mins = elapsedSeconds / 60
         val secs = elapsedSeconds % 60
         val timeStr = String.format("%d:%02d", mins, secs)
-        val blindSuffix = if (isBlind) " · Blind" else ""
         val scoreStr = when {
-            isZen && won -> "$checksUsed checks (Zen)$blindSuffix"
-            won -> "$checksUsed/${puzzle.maxChecks} checks$blindSuffix"
-            else -> "X/${puzzle.maxChecks} checks$blindSuffix"
+            isZen && won -> "$checksUsed checks (Zen)"
+            won -> "$checksUsed/${puzzle.maxChecks} checks"
+            else -> "X/${puzzle.maxChecks} checks"
         }
         val sb = StringBuilder()
         sb.appendLine("Gridle #${puzzle.id} · ${puzzle.title}")

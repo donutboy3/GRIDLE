@@ -44,6 +44,7 @@ object PuzzleCatalog {
             ),
             maxChecks = 3,
             maxHints = 2,
+            wordleClueWord = "SCALE",
             acrossClues = mapOf(
                 1 to "Part of a tennis match",
                 4 to "Very serious expression",
@@ -79,6 +80,7 @@ object PuzzleCatalog {
             ),
             maxChecks = 3,
             maxHints = 2,
+            wordleClueWord = "THIEF",
             acrossClues = mapOf(
                 1 to "Standard score on a golf hole",
                 4 to "Projectile shot from a bow",
@@ -114,6 +116,7 @@ object PuzzleCatalog {
             ),
             maxChecks = 3,
             maxHints = 2,
+            wordleClueWord = "ALLOW",
             acrossClues = mapOf(
                 1 to "Toothed shop blade, or caught sight of",
                 4 to "Prideful savanna cats",
@@ -149,6 +152,7 @@ object PuzzleCatalog {
             ),
             maxChecks = 3,
             maxHints = 2,
+            wordleClueWord = "CLOTH",
             acrossClues = mapOf(
                 1 to "Balloon burst or fizzy drink",
                 4 to "Run for skiers or line's tilt",
@@ -184,6 +188,7 @@ object PuzzleCatalog {
             ),
             maxChecks = 3,
             maxHints = 2,
+            wordleClueWord = "TWICE",
             acrossClues = mapOf(
                 1 to "Council senior — or berry bush",
                 5 to "Angler's drum, or lively jig",
@@ -219,6 +224,7 @@ object PuzzleCatalog {
             ),
             maxChecks = 3,
             maxHints = 2,
+            wordleClueWord = "PHOTO",
             acrossClues = mapOf(
                 1 to "Mischievous folklore sprite",
                 4 to "Power chord lineup, maybe",
@@ -254,6 +260,7 @@ object PuzzleCatalog {
             ),
             maxChecks = 3,
             maxHints = 2,
+            wordleClueWord = "SUNNY",
             acrossClues = mapOf(
                 1 to "Dormant promise on a bough",
                 4 to "Aria venue — or a web browser",
@@ -293,6 +300,7 @@ object PuzzleCatalog {
             ),
             maxChecks = 3,
             maxHints = 2,
+            wordleClueWord = "MERGE",
             acrossClues = mapOf(
                 1 to "Cooling desk gadget",
                 4 to "Person who flies an airplane",
@@ -328,6 +336,7 @@ object PuzzleCatalog {
             ),
             maxChecks = 3,
             maxHints = 2,
+            wordleClueWord = "POUND",
             acrossClues = mapOf(
                 1 to "Classic fish-and-chips catch",
                 4 to "Tall landmark like Big Ben",
@@ -363,6 +372,7 @@ object PuzzleCatalog {
             ),
             maxChecks = 3,
             maxHints = 2,
+            wordleClueWord = "WATER",
             acrossClues = mapOf(
                 1 to "Rainbow's gentle curve",
                 4 to "Young heroine of a tale",
@@ -398,6 +408,7 @@ object PuzzleCatalog {
             ),
             maxChecks = 3,
             maxHints = 2,
+            wordleClueWord = "GENES",
             acrossClues = mapOf(
                 1 to "Flushed with storm clouds, mood-wise",
                 5 to "Fix for a complaint, or preserve meat",
@@ -433,6 +444,7 @@ object PuzzleCatalog {
             ),
             maxChecks = 3,
             maxHints = 2,
+            wordleClueWord = "STICK",
             acrossClues = mapOf(
                 1 to "Keep it open, at the bar or browser",
                 4 to "Meet head-on, or clock's front",
@@ -468,6 +480,7 @@ object PuzzleCatalog {
             ),
             maxChecks = 3,
             maxHints = 2,
+            wordleClueWord = "DAILY",
             acrossClues = mapOf(
                 1 to "Slight tilt, or extra on the check",
                 4 to "Raw seams beneath the hill",
@@ -503,6 +516,7 @@ object PuzzleCatalog {
             ),
             maxChecks = 3,
             maxHints = 2,
+            wordleClueWord = "PULSE",
             acrossClues = mapOf(
                 1 to "Fine coat that needs no loom",
                 4 to "Backbone of a bid, or idiomatically talks",

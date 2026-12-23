@@ -34,8 +34,6 @@ import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material.icons.rounded.Timer
-import androidx.compose.material.icons.rounded.Visibility
-import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -70,6 +68,8 @@ import com.example.ui.components.HowToPlayDialog
 import com.example.ui.components.ResultDialog
 import com.example.ui.components.SettingsDialog
 import com.example.ui.components.StatsDialog
+import com.example.ui.components.WordleGateView
+import com.example.ui.components.WordleRecapDialog
 import com.example.ui.components.formatTimer
 import com.example.ui.theme.LocalGridleColors
 import com.example.ui.theme.PlayfairDisplayFontFamily
@@ -103,7 +103,6 @@ fun GameScreen(
     onCloseAllClues: () -> Unit,
     onToggleDarkTheme: () -> Unit,
     onToggleZenMode: () -> Unit,
-    onToggleBlindMode: () -> Unit = {},
     onToggleHaptics: () -> Unit,
     onResetPuzzle: () -> Unit,
     onNextPuzzle: () -> Unit,
@@ -113,7 +112,14 @@ fun GameScreen(
     onSignIn: () -> Unit,
     onSignOut: () -> Unit,
     onClearToast: () -> Unit,
-    buildShareText: () -> String
+    buildShareText: () -> String,
+    onWordleKeyTap: (Char) -> Unit = {},
+    onWordleBackspace: () -> Unit = {},
+    onWordleSubmit: () -> Boolean = { false },
+    onProceedToCrossword: () -> Unit = {},
+    onRetryWordle: () -> Unit = {},
+    onOpenWordleRecap: () -> Unit = {},
+    onCloseWordleRecap: () -> Unit = {}
 ) {
     val gridleColors = LocalGridleColors.current
     val haptics = LocalHapticFeedback.current
@@ -227,6 +233,43 @@ fun GameScreen(
 
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
+                if (state.isWordlePhase) {
+                    val anchor = state.puzzle.wordleAnchorClue
+                    WordleGateView(
+                        puzzleId = state.puzzle.id,
+                        puzzleTitle = state.puzzle.title,
+                        anchorWord = state.puzzle.wordleTargetWord,
+                        anchorClueKey = anchor.wordKey,
+                        wordleState = state.wordleState,
+                        onKeyTap = { ch ->
+                            if (state.prefs.hapticsEnabled) {
+                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            }
+                            onWordleKeyTap(ch)
+                        },
+                        onBackspace = {
+                            if (state.prefs.hapticsEnabled) {
+                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            }
+                            onWordleBackspace()
+                        },
+                        onSubmit = {
+                            val ok = onWordleSubmit()
+                            if (state.prefs.hapticsEnabled) {
+                                haptics.performHapticFeedback(
+                                    if (ok) HapticFeedbackType.LongPress
+                                    else HapticFeedbackType.TextHandleMove
+                                )
+                            }
+                        },
+                        onProceedToCrossword = onProceedToCrossword,
+                        onRetryWordle = onRetryWordle,
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                    )
+                } else {
+
                 // Compact Status Strip (Timer, Checks Budget, Hint, Give Up)
                 Row(
                     modifier = Modifier
@@ -290,32 +333,24 @@ fun GameScreen(
                             )
                         }
 
-                        Surface(
-                            shape = RoundedCornerShape(8.dp),
-                            color = if (state.isBlindSession) gridleColors.hintGold.copy(alpha = 0.22f)
-                            else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
-                            border = if (state.isBlindSession) BorderStroke(1.dp, gridleColors.hintGold.copy(alpha = 0.65f))
-                            else null,
-                            modifier = Modifier
-                                .minimumInteractiveComponentSize()
-                                .clickable(onClick = onToggleBlindMode)
-                                .testTag("blind_mode_chip")
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(3.dp)
+                        if (state.wordleState.guesses.isNotEmpty()) {
+                            val wLabel = if (state.wordleState.status == com.example.data.model.WordleStatus.WON) {
+                                "Wordle ${state.wordleState.guesses.size}/6"
+                            } else "Wordle"
+                            Surface(
+                                shape = RoundedCornerShape(8.dp),
+                                color = gridleColors.wordleGreenSoft,
+                                border = BorderStroke(1.dp, gridleColors.wordleGreen.copy(alpha = 0.4f)),
+                                modifier = Modifier
+                                    .minimumInteractiveComponentSize()
+                                    .clickable(onClick = onOpenWordleRecap)
+                                    .testTag("wordle_recap_chip")
                             ) {
-                                Icon(
-                                    imageVector = if (state.isBlindSession) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
-                                    contentDescription = stringResource(R.string.cd_blind_toggle),
-                                    tint = if (state.isBlindSession) gridleColors.hintGold else gridleColors.mutedInk,
-                                    modifier = Modifier.size(14.dp)
-                                )
                                 Text(
-                                    text = stringResource(R.string.label_blind_chip),
+                                    text = wLabel,
                                     style = MaterialTheme.typography.labelMedium,
-                                    color = if (state.isBlindSession) gridleColors.hintGold else gridleColors.mutedInk
+                                    color = gridleColors.wordleGreen,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)
                                 )
                             }
                         }
@@ -466,7 +501,8 @@ fun GameScreen(
                                     onNextClue = onNextClue,
                                     onToggleDirection = onToggleDirection,
                                     onOpenAllClues = onOpenAllClues,
-                                    isClueHidden = state.isClueHidden(activeClue)
+                                    isWordleAnchor = activeClue?.wordKey == state.puzzle.wordleAnchorClue.wordKey,
+                                    wordleClueWord = state.puzzle.wordleTargetWord
                                 )
 
                                 LazyColumn(
@@ -488,7 +524,8 @@ fun GameScreen(
                                             isSelected = clue.wordKey == activeClue?.wordKey,
                                             isSolved = clue.cells.all { it in state.lockedCells },
                                             attemptsCount = state.wordHistories[clue.wordKey]?.size ?: 0,
-                                            isClueHidden = state.isClueHidden(clue),
+                                            isWordleAnchor = clue.wordKey == state.puzzle.wordleAnchorClue.wordKey,
+                                            wordleClueWord = state.puzzle.wordleTargetWord,
                                             onClick = { onSelectClue(clue) }
                                         )
                                     }
@@ -506,7 +543,8 @@ fun GameScreen(
                                             isSelected = clue.wordKey == activeClue?.wordKey,
                                             isSolved = clue.cells.all { it in state.lockedCells },
                                             attemptsCount = state.wordHistories[clue.wordKey]?.size ?: 0,
-                                            isClueHidden = state.isClueHidden(clue),
+                                            isWordleAnchor = clue.wordKey == state.puzzle.wordleAnchorClue.wordKey,
+                                            wordleClueWord = state.puzzle.wordleTargetWord,
                                             onClick = { onSelectClue(clue) }
                                         )
                                     }
@@ -550,7 +588,8 @@ fun GameScreen(
                                 onToggleDirection = onToggleDirection,
                                 onOpenAllClues = onOpenAllClues,
                                 modifier = Modifier.padding(bottom = 10.dp),
-                                isClueHidden = state.isClueHidden(activeClue)
+                                isWordleAnchor = activeClue?.wordKey == state.puzzle.wordleAnchorClue.wordKey,
+                                wordleClueWord = state.puzzle.wordleTargetWord
                             )
 
                             GameKeyboard(
@@ -585,6 +624,7 @@ fun GameScreen(
                         }
                     }
                 }
+                } // end crossword phase
             }
 
             AnimatedVisibility(
@@ -648,7 +688,6 @@ fun GameScreen(
             isAnonymous = state.isAnonymous,
             darkTheme = state.prefs.darkTheme,
             zenMode = state.prefs.zenMode,
-            blindMode = state.blindMode,
             hapticsEnabled = state.prefs.hapticsEnabled,
             onChangeName = {
                 onCloseSettings()
@@ -656,7 +695,6 @@ fun GameScreen(
             },
             onToggleDark = onToggleDarkTheme,
             onToggleZen = onToggleZenMode,
-            onToggleBlind = onToggleBlindMode,
             onToggleHaptics = onToggleHaptics,
             onResetPuzzle = onResetPuzzle,
             onSignIn = {
@@ -680,7 +718,6 @@ fun GameScreen(
             elapsedSeconds = state.elapsedSeconds,
             solvedCells = state.lastResultSolvedCells,
             isZen = state.isZenSession,
-            isBlind = state.isBlindSession,
             streak = state.stats.currentStreak,
             lockedCells = state.lockedCells,
             clueTimings = state.clueSolveTimings,
@@ -701,10 +738,16 @@ fun GameScreen(
             activeClue = activeClue,
             lockedCells = state.lockedCells,
             wordHistories = state.wordHistories,
-            isBlindSession = state.isBlindSession,
-            isPuzzleActive = state.status == PuzzleStatus.IN_PROGRESS,
             onSelectClue = onSelectClue,
             onDismiss = onCloseAllClues
+        )
+    }
+
+    if (state.showWordleRecapDialog) {
+        WordleRecapDialog(
+            puzzle = state.puzzle,
+            wordleState = state.wordleState,
+            onDismiss = onCloseWordleRecap
         )
     }
 }

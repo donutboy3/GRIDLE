@@ -142,14 +142,14 @@ private fun GridleSessionApp(
                     val databaseId = app.getString(R.string.firestore_database_id)
                     OnlineRepository(FirebaseFirestore.getInstance(databaseId))
                 }
-                val modePrefs = app.getSharedPreferences("gridle_mode_prefs", Context.MODE_PRIVATE)
+                val wordlePrefs = app.getSharedPreferences("gridle_wordle_state", Context.MODE_PRIVATE)
                 GameViewModel(
                     repository = localRepo,
                     onlineRepository = onlineRepo,
                     currentUserId = currentUserId,
                     googleDisplayName = googleDisplayName,
                     isAnonymous = isAnonymous,
-                    modePrefs = modePrefs
+                    wordlePrefs = wordlePrefs
                 )
             }
         }
@@ -239,7 +239,6 @@ private fun GridleSessionApp(
                                 onCloseAllClues = { viewModel.setAllCluesSheetVisible(false) },
                                 onToggleDarkTheme = viewModel::toggleDarkTheme,
                                 onToggleZenMode = viewModel::toggleZenMode,
-                                onToggleBlindMode = viewModel::toggleBlindMode,
                                 onToggleHaptics = viewModel::toggleHaptics,
                                 onResetPuzzle = viewModel::resetCurrentPuzzle,
                                 onNextPuzzle = viewModel::openNextPuzzle,
@@ -249,7 +248,14 @@ private fun GridleSessionApp(
                                 onSignIn = launchGoogleSignIn,
                                 onSignOut = { signOutFromFirebase(credentialManager, scope) },
                                 onClearToast = viewModel::clearToast,
-                                buildShareText = viewModel::buildShareText
+                                buildShareText = viewModel::buildShareText,
+                                onWordleKeyTap = viewModel::onWordleKeyTap,
+                                onWordleBackspace = viewModel::onWordleBackspace,
+                                onWordleSubmit = viewModel::onWordleSubmit,
+                                onProceedToCrossword = viewModel::proceedToCrossword,
+                                onRetryWordle = viewModel::retryWordle,
+                                onOpenWordleRecap = { viewModel.setWordleRecapVisible(true) },
+                                onCloseWordleRecap = { viewModel.setWordleRecapVisible(false) }
                             )
 
                             ActiveScreen.ARCHIVE -> ArchiveScreen(

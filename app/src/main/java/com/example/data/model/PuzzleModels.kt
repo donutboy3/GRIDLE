@@ -21,6 +21,26 @@ enum class PuzzleStatus {
     GAVE_UP
 }
 
+enum class WordleStatus {
+    PLAYING,
+    WON,
+    LOST
+}
+
+@Immutable
+data class WordleState(
+    val guesses: List<WordGuess> = emptyList(),
+    val currentGuess: String = "",
+    val status: WordleStatus = WordleStatus.PLAYING,
+    val unlockedCrossword: Boolean = false,
+    val flipRowIndex: Int = -1,
+    val flipTriggerId: Int = 0,
+    val shakeCounter: Int = 0
+) {
+    val maxAttempts: Int = 6
+    val wordLength: Int = 5
+}
+
 @Immutable
 data class CellKey(val row: Int, val col: Int)
 
@@ -64,7 +84,8 @@ data class PuzzleDefinition(
     val maxChecks: Int,
     val maxHints: Int,
     val acrossClues: Map<Int, String>,
-    val downClues: Map<Int, String>
+    val downClues: Map<Int, String>,
+    val wordleClueWord: String = ""
 ) {
     val size: Int = 5
 
@@ -160,6 +181,20 @@ data class PuzzleDefinition(
     fun acrossClueList(): List<PuzzleClue> = clues.filter { it.direction == Direction.ACROSS }
 
     fun downClueList(): List<PuzzleClue> = clues.filter { it.direction == Direction.DOWN }
+
+    /**
+     * Center 5-letter Across entry whose clue is unlocked by solving the Standard Wordle stage.
+     */
+    val wordleAnchorClue: PuzzleClue
+        get() = clues.firstOrNull { it.direction == Direction.ACROSS && it.row == 2 && it.length == 5 }
+            ?: clues.first { it.length == 5 }
+
+    /**
+     * The 5-letter secret word for Stage 1 (Standard Wordle). Solving it reveals this word as the
+     * clue for [wordleAnchorClue] in the Mini Crossword (without pre-filling the crossword answer).
+     */
+    val wordleTargetWord: String
+        get() = wordleClueWord.ifBlank { wordleAnchorClue.answer }.uppercase()
 }
 
 @Immutable

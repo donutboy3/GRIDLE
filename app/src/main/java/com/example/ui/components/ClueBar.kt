@@ -21,7 +21,6 @@ import androidx.compose.material.icons.automirrored.rounded.FormatListBulleted
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -33,7 +32,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -56,7 +54,8 @@ fun ClueBar(
     onToggleDirection: () -> Unit,
     onOpenAllClues: () -> Unit,
     modifier: Modifier = Modifier,
-    isClueHidden: Boolean = false
+    isWordleAnchor: Boolean = false,
+    wordleClueWord: String? = null
 ) {
     val gridleColors = LocalGridleColors.current
 
@@ -125,6 +124,22 @@ fun ClueBar(
                                     modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                                 )
                             }
+                            if (isWordleAnchor) {
+                                Surface(
+                                    shape = RoundedCornerShape(5.dp),
+                                    color = gridleColors.wordleGreenSoft
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.label_wordle_badge),
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontWeight = FontWeight.ExtraBold,
+                                            letterSpacing = 0.4.sp
+                                        ),
+                                        color = gridleColors.wordleGreen,
+                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                    )
+                                }
+                            }
                             if (isSolved) {
                                 Icon(
                                     imageVector = Icons.Rounded.CheckCircle,
@@ -138,43 +153,22 @@ fun ClueBar(
 
                     Spacer(modifier = Modifier.height(3.dp))
 
-                    if (isClueHidden && clue != null) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.VisibilityOff,
-                                contentDescription = null,
-                                tint = gridleColors.mutedInk,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Text(
-                                text = stringResource(R.string.label_blind_clue_hidden),
-                                style = MaterialTheme.typography.bodyLarge.copy(
-                                    fontSize = 14.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    fontStyle = FontStyle.Italic,
-                                    lineHeight = 18.sp
-                                ),
-                                color = gridleColors.mutedInk,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    } else {
-                        Text(
-                            text = clue?.clueText ?: "Tap any box to select a clue",
-                            style = MaterialTheme.typography.bodyLarge.copy(
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                lineHeight = 19.sp
-                            ),
-                            color = if (clue != null) MaterialTheme.colorScheme.onSurface else gridleColors.mutedInk,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
+                    Text(
+                        text = when {
+                            clue == null -> "Tap any box to select a clue"
+                            isWordleAnchor && !wordleClueWord.isNullOrBlank() ->
+                                stringResource(R.string.label_wordle_clue_text, wordleClueWord)
+                            else -> clue.clueText
+                        },
+                        style = MaterialTheme.typography.bodyLarge.copy(
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            lineHeight = 19.sp
+                        ),
+                        color = if (clue != null) MaterialTheme.colorScheme.onSurface else gridleColors.mutedInk,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
 
                 IconButton(
@@ -216,10 +210,7 @@ fun ClueBar(
                 }
             } else if (clue != null) {
                 Text(
-                    text = stringResource(
-                        if (isClueHidden) R.string.label_blind_history_empty
-                        else R.string.label_clues_history_empty
-                    ),
+                    text = stringResource(R.string.label_clues_history_empty),
                     style = MaterialTheme.typography.bodySmall,
                     color = gridleColors.mutedInk,
                     modifier = Modifier.padding(start = 14.dp, end = 14.dp, bottom = 4.dp)

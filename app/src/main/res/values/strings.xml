@@ -47,13 +47,6 @@
     <string name="label_anonymous_name">anonymous</string>
     <string name="label_zen_mode">Zen Mode (Unlimited Checks)</string>
     <string name="label_zen_mode_desc">Relax and solve without a check limit. Streaks only count in Standard mode.</string>
-    <string name="label_blind_mode">Blind Mode (+25% Score)</string>
-    <string name="label_blind_mode_desc">Hide each crossword clue until you check that word once for a Wordle-first challenge.</string>
-    <string name="label_blind_chip">Blind</string>
-    <string name="label_blind_clue_hidden">Blind clue — check once to reveal</string>
-    <string name="label_blind_clue_short">Check once to reveal</string>
-    <string name="label_blind_history_empty">Guess from crossing letters and tap CHECK to reveal this clue.</string>
-    <string name="cd_blind_toggle">Toggle Blind Mode</string>
     <string name="label_dark_mode">Dark Paper Theme</string>
     <string name="label_dark_mode_desc">Switch between warm broadsheet light and charcoal slate dark mode.</string>
     <string name="label_haptics">Haptic Feedback</string>
@@ -71,4 +64,14 @@
     <string name="label_incomplete_word">Fill all %1$d letters first</string>
     <string name="label_word_solved">Locked in!</string>
     <string name="label_puzzle_progress">%1$d / %2$d solved</string>
+    <string name="label_enter">ENTER</string>
+    <string name="label_wordle_step">STEP 1 OF 2 · STANDARD WORDLE</string>
+    <string name="label_wordle_subtitle">Solve the 5-letter Wordle — its answer is your clue for %1$s in the Mini Crossword.</string>
+    <string name="label_start_crossword">Play Mini Crossword</string>
+    <string name="label_continue_crossword">Continue to Crossword</string>
+    <string name="label_retry_wordle">Retry Wordle</string>
+    <string name="label_wordle_badge">WORDLE</string>
+    <string name="label_wordle_clue_text">Wordle clue: %1$s</string>
+    <string name="label_wordle_recap">Wordle Result</string>
+    <string name="cd_wordle_recap">View Wordle guesses</string>
 </resources>

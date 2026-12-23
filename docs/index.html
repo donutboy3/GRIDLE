@@ -163,13 +163,162 @@
     .pill.green { background: var(--green-soft); color: var(--green); border-color: transparent; font-family: inherit; }
     .pill.warn { background: rgba(193, 73, 73, 0.14); color: var(--warning); border-color: rgba(193, 73, 73, 0.4); font-family: inherit; }
     .pill.zen { background: var(--active-word); color: var(--ink); border-color: transparent; font-family: inherit; }
-    .pill.blind { background: var(--surface-elevated); color: var(--muted); border-color: var(--outline); font-family: inherit; cursor: pointer; }
-    .pill.blind.on { background: var(--yellow-soft); color: var(--gold); border-color: rgba(209, 138, 39, 0.55); }
     .pill.hint-btn { background: var(--yellow-soft); color: var(--ink); border-color: rgba(209, 138, 39, 0.45); font-family: inherit; min-height: 36px; }
     .pill.giveup-btn { background: rgba(193, 73, 73, 0.12); color: var(--warning); border-color: rgba(193, 73, 73, 0.45); font-family: inherit; min-height: 36px; }
     .pill.result-btn { background: var(--green); color: #fff; border-color: transparent; font-family: inherit; min-height: 36px; }
     .pill.result-btn.gave-up { background: var(--gold); }
     .pill.result-btn.lost { background: var(--warning); }
+    .pill.wordle-chip {
+      background: var(--green-soft);
+      color: var(--green);
+      border-color: rgba(83, 141, 78, 0.35);
+      font-family: inherit;
+      min-height: 36px;
+      cursor: pointer;
+    }
+
+    /* Phase 1: Standard Wordle gate */
+    .wordle-stage {
+      display: none;
+      flex: 1;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 10px 12px;
+      gap: 12px;
+      width: 100%;
+    }
+    .wordle-stage.active { display: flex; }
+    .wordle-step-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--green-soft);
+      color: var(--green);
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+    }
+    .wordle-board {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      width: min(100%, 318px);
+      margin: auto 0;
+    }
+    .wordle-board.recap {
+      width: min(100%, 260px);
+      margin: 0 auto;
+      gap: 5px;
+    }
+    .wordle-row {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+    }
+    .wordle-board.recap .wordle-row { gap: 5px; }
+    .wordle-row.shake {
+      animation: wShake 0.36s ease;
+    }
+    @keyframes wShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-6px); }
+      40% { transform: translateX(6px); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+    .w-tile {
+      aspect-ratio: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 2px solid var(--outline);
+      border-radius: 6px;
+      background: var(--surface);
+      color: var(--ink);
+      font-size: clamp(22px, 6.2vw, 28px);
+      font-weight: 800;
+      line-height: 1;
+      user-select: none;
+      transition: border-color 0.12s ease, transform 0.1s ease;
+    }
+    .wordle-board.recap .w-tile {
+      font-size: 18px;
+      border-radius: 5px;
+    }
+    .w-tile.filled {
+      border-color: var(--grid-frame);
+      transform: scale(1.03);
+    }
+    .w-tile.CORRECT {
+      background: var(--green);
+      border-color: var(--green);
+      color: var(--on-feedback);
+    }
+    .w-tile.PRESENT {
+      background: var(--yellow);
+      border-color: var(--yellow);
+      color: var(--on-feedback);
+    }
+    .w-tile.ABSENT {
+      background: var(--absent);
+      border-color: var(--absent);
+      color: var(--on-feedback);
+    }
+    .w-tile.flip {
+      animation: wFlip 0.42s ease both;
+    }
+    @keyframes wFlip {
+      0% { transform: rotateX(0deg); }
+      50% { transform: rotateX(90deg); }
+      100% { transform: rotateX(0deg); }
+    }
+    .wordle-done-card {
+      width: min(100%, 380px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      padding: 16px;
+      border-radius: 16px;
+      border: 1.5px solid var(--outline);
+      background: var(--surface);
+      box-shadow: var(--shadow);
+      text-align: center;
+    }
+    .wordle-done-card.won { border-color: rgba(83, 141, 78, 0.45); }
+    .wordle-done-card.lost { border-color: rgba(193, 73, 73, 0.45); }
+    .w-ans-row {
+      display: flex;
+      gap: 6px;
+      justify-content: center;
+    }
+    .w-ans-tile {
+      width: 38px;
+      height: 38px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--green);
+      color: #fff;
+      font-weight: 800;
+      font-size: 18px;
+    }
+    .w-ans-tile.lost { background: var(--warning); }
+    .clue-wordle-tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: var(--green);
+      color: #fff;
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      vertical-align: middle;
+    }
 
     /* Main game layout */
     .game-layout {
@@ -352,7 +501,6 @@
       line-height: 1.3;
     }
     .clue-text.empty { color: var(--muted); }
-    .clue-text.blind { color: var(--muted); font-style: italic; font-weight: 600; }
     .clue-hint {
       font-size: 12px;
       color: var(--muted);
@@ -700,18 +848,28 @@
       </button>
     </header>
 
-    <div class="status-strip">
+    <section class="wordle-stage" id="wordle-stage" aria-label="Daily Wordle stage">
+      <div style="text-align:center;display:flex;flex-direction:column;align-items:center;gap:4px">
+        <span class="wordle-step-badge">STEP 1 OF 2 · STANDARD WORDLE</span>
+        <div id="wordle-meta" style="font-size:14px;font-weight:800"></div>
+        <div id="wordle-sub" style="font-size:12px;color:var(--muted)">Solve the 5-letter Wordle — its answer is your clue for the Mini Crossword.</div>
+      </div>
+      <div class="wordle-board" id="wordle-board" role="grid" aria-label="Wordle board"></div>
+      <div id="wordle-footer" style="width:100%;display:flex;justify-content:center"></div>
+    </section>
+
+    <div class="status-strip" id="status-strip">
       <div class="pill-group">
         <span class="pill" id="timer-pill">00:00</span>
         <span class="pill green" id="checks-pill">3 left</span>
-        <button class="pill blind" id="blind-pill" aria-label="Toggle Blind Mode">Blind</button>
+        <button class="pill wordle-chip" id="wordle-recap-pill" style="display:none">Wordle</button>
       </div>
       <div class="pill-group" id="action-pills">
         <button class="pill giveup-btn" id="btn-giveup" aria-label="Give up and reveal solution">⚑ Give Up</button>
       </div>
     </div>
 
-    <main class="game-layout">
+    <main class="game-layout" id="crossword-layout">
       <div class="board-col">
         <div class="grid-frame" id="grid-frame" role="grid" aria-label="Crossword puzzle grid"></div>
 
@@ -954,7 +1112,9 @@
       let lastClueSolvedAt = 0;
       let status = "IN_PROGRESS";
       let isZenSession = !!store.zen;
-      let isBlindSession = !!store.blind;
+      let wordle = { guesses: [], current: "", status: "PLAYING", unlocked: false };
+      let wordleFlipRow = -1;
+      let wordleShake = false;
       let lastSolvedCells = 0;
       let selectedCell = null;
       let activeDir = "A";
@@ -1009,37 +1169,107 @@
           lastClueSolvedAt,
           status,
           isZenSession,
-          isBlindSession,
+          wordle: {
+            guesses: JSON.parse(JSON.stringify(wordle.guesses)),
+            status: wordle.status,
+            unlocked: !!wordle.unlocked
+          },
           completedAt: completedAt ?? (status !== "IN_PROGRESS" ? (prev.completedAt || Date.now()) : 0),
           lastSolvedCells
         };
         saveStore();
       }
 
-      function isClueHidden(clue) {
-        if (!clue || !isBlindSession || status !== "IN_PROGRESS") return false;
-        if (clue.cells.every(k => locked.has(k))) return false;
-        return !(histories[clue.wordKey] && histories[clue.wordKey].length > 0);
+      const WORDLE_CLUE_WORDS = {
+        1: "SCALE", 2: "THIEF", 3: "ALLOW", 4: "CLOTH", 5: "TWICE",
+        6: "PHOTO", 7: "SUNNY", 8: "MERGE", 9: "POUND", 10: "WATER",
+        11: "GENES", 12: "STICK", 13: "DAILY", 14: "PULSE"
+      };
+
+      function getWordleAnchorClue(puzzle = currentPuzzle) {
+        return puzzle.clues.find(c => c.dir === "A" && c.cells.length === 5 && c.cells[0].startsWith("2_"))
+          || puzzle.clues.find(c => c.cells.length === 5);
       }
 
-      function toggleBlindMode() {
-        const next = !store.blind;
-        store.blind = next;
-        saveStore();
-        const canStartNow = status === "IN_PROGRESS" && checksUsed === 0 && Object.keys(histories).length === 0;
-        if (!next) {
-          isBlindSession = false;
-          if (status === "IN_PROGRESS") persistProgress();
-          toast("Blind Mode off — all clues visible");
-        } else if (canStartNow) {
-          isBlindSession = true;
-          persistProgress();
-          toast("Blind Mode on — clues reveal after 1 check (+25%)");
-        } else if (status === "IN_PROGRESS") {
-          toast("Reset puzzle to start this one in Blind Mode");
-        } else {
-          toast("Blind Mode on for your next puzzle (+25%)");
+      function getWordleTargetWord(puzzle = currentPuzzle) {
+        return (WORDLE_CLUE_WORDS[puzzle.id] || getWordleAnchorClue(puzzle).ans).toUpperCase();
+      }
+
+      function isWordlePhase() {
+        return !wordle.unlocked && status === "IN_PROGRESS";
+      }
+
+      function computeWordleKbStates() {
+        const rank = { ABSENT: 1, PRESENT: 2, CORRECT: 3 };
+        const map = {};
+        for (const g of wordle.guesses) {
+          g.guess.split("").forEach((ch, i) => {
+            const fb = g.fb[i];
+            if (!map[ch] || rank[fb] > rank[map[ch]]) map[ch] = fb;
+          });
         }
+        return map;
+      }
+
+      function handleWordleKey(letter) {
+        if (wordle.status !== "PLAYING" || wordle.current.length >= 5) return;
+        wordle.current += letter.toUpperCase();
+        render();
+      }
+
+      function handleWordleBackspace() {
+        if (wordle.status !== "PLAYING" || !wordle.current.length) return;
+        wordle.current = wordle.current.slice(0, -1);
+        render();
+      }
+
+      function handleWordleSubmit() {
+        if (wordle.status !== "PLAYING") return;
+        if (wordle.current.length < 5) {
+          wordleShake = true;
+          toast("Enter 5 letters", true);
+          render();
+          setTimeout(() => { wordleShake = false; }, 380);
+          return;
+        }
+        const anchor = getWordleAnchorClue();
+        const targetWord = getWordleTargetWord();
+        const guess = wordle.current.toUpperCase();
+        const fb = evaluateGuess(guess, targetWord);
+        wordle.target = targetWord;
+        wordle.guesses.push({ guess, fb });
+        wordle.current = "";
+        wordleFlipRow = wordle.guesses.length - 1;
+        const solved = fb.every(x => x === "CORRECT");
+        if (solved) {
+          wordle.status = "WON";
+          toast(`Solved in ${wordle.guesses.length}/6! Clue for ${anchor.wordKey}: ${targetWord}`);
+        } else if (wordle.guesses.length >= 6) {
+          wordle.status = "LOST";
+          toast(`Wordle clue for ${anchor.wordKey} was ${targetWord}`, true);
+        }
+        persistProgress();
+        render();
+        setTimeout(() => { wordleFlipRow = -1; }, 520);
+      }
+
+      function retryWordle() {
+        wordle = { guesses: [], current: "", status: "PLAYING", unlocked: false, target: getWordleTargetWord() };
+        wordleFlipRow = -1;
+        persistProgress();
+        render();
+      }
+
+      function proceedToCrossword() {
+        const anchor = getWordleAnchorClue();
+        const targetWord = getWordleTargetWord();
+        wordle.target = targetWord;
+        wordle.unlocked = true;
+        wordleFlipRow = -1;
+        activeDir = anchor.dir;
+        selectedCell = anchor.cells.find(k => !locked.has(k)) || anchor.cells[0];
+        persistProgress();
+        toast(`Use "${targetWord}" as your clue for ${anchor.wordKey}!`);
         render();
       }
 
@@ -1047,7 +1277,9 @@
         currentPuzzle = puzzle;
         const saved = store.progress[puzzle.id];
         const firstClue = puzzle.clues[0];
+        const targetWord = getWordleTargetWord(puzzle);
         onlinePostState = "IDLE";
+        wordleFlipRow = -1;
         if (saved) {
           letters = { ...(saved.letters || {}) };
           locked = new Set(saved.locked || []);
@@ -1058,7 +1290,16 @@
           lastClueSolvedAt = saved.lastClueSolvedAt ?? saved.elapsedSeconds ?? 0;
           status = saved.status || "IN_PROGRESS";
           isZenSession = !!saved.isZenSession;
-          isBlindSession = !!saved.isBlindSession;
+          const hadWork = status !== "IN_PROGRESS" || locked.size > 0 || Object.keys(histories).length > 0;
+          if (saved.wordle) {
+            const wSaved = saved.wordle;
+            const stale = !wSaved.unlocked && (wSaved.target || "").toUpperCase() !== targetWord;
+            wordle = stale
+              ? { guesses: [], current: "", status: "PLAYING", unlocked: false, target: targetWord }
+              : { guesses: JSON.parse(JSON.stringify(wSaved.guesses || [])), current: "", status: wSaved.status || "PLAYING", unlocked: !!wSaved.unlocked, target: wSaved.target || targetWord };
+          } else {
+            wordle = { guesses: [], current: "", status: "PLAYING", unlocked: hadWork, target: targetWord };
+          }
           lastSolvedCells = saved.lastSolvedCells ?? locked.size;
           selectedCell = firstClue.cells.find(k => !locked.has(k)) || firstClue.cells[0];
           activeDir = firstClue.dir;
@@ -1072,7 +1313,7 @@
           lastClueSolvedAt = 0;
           status = "IN_PROGRESS";
           isZenSession = !!store.zen;
-          isBlindSession = !!store.blind;
+          wordle = { guesses: [], current: "", status: "PLAYING", unlocked: false, target: targetWord };
           lastSolvedCells = 0;
           selectedCell = firstClue.cells[0];
           activeDir = firstClue.dir;
@@ -1128,7 +1369,7 @@
       function startTimer() {
         clearInterval(timerHandle);
         timerHandle = setInterval(() => {
-          if (document.hidden || activeModal || !store.playerName || status !== "IN_PROGRESS") return;
+          if (document.hidden || activeModal || !store.playerName || status !== "IN_PROGRESS" || isWordlePhase()) return;
           elapsedSeconds++;
           document.getElementById("timer-pill").textContent = formatTimer(elapsedSeconds);
           if (elapsedSeconds % 5 === 0) persistProgress();
@@ -1272,19 +1513,16 @@
         render();
         setTimeout(() => flipSet.clear(), 420);
 
-        const wasFirstCheckOnClue = (histories[clue.wordKey] || []).length === 1;
         if (allSolved) {
           postResultOnline(lastSolvedCells, "WON");
-          toast(isBlindSession ? "Blind Gridle solved! +25% bonus" : "Brilliant — Gridle solved!");
+          toast("Brilliant — Gridle solved!");
           setTimeout(() => openModal("result"), 650);
         } else if (outOfChecks) {
           postResultOnline(lastSolvedCells, "LOST");
           toast("Out of checks!", true);
           setTimeout(() => openModal("result"), 650);
         } else if (!isWrong) {
-          toast(isBlindSession && wasFirstCheckOnClue ? `${clue.wordKey} solved blind!` : `${clue.wordKey} locked in!`);
-        } else if (isBlindSession && wasFirstCheckOnClue) {
-          toast(`${clue.wordKey} clue revealed!`);
+          toast(`${clue.wordKey} locked in!`);
         }
       }
 
@@ -1405,15 +1643,14 @@
       function totalParSeconds(lvl) { return 90 + (Math.max(1, Math.min(7, lvl)) - 1) * 30; }
       function clueParSeconds(len, lvl) { return len * (6 + Math.max(1, Math.min(7, lvl))); }
 
-      function calculateScore({ lvl, status: st, elapsed, checks, solvedCells, isZen, isBlind = false, streak = 0, timings = null }) {
+      function calculateScore({ lvl, status: st, elapsed, checks, solvedCells, isZen, streak = 0, timings = null }) {
         const dm = diffMultiplier(lvl);
         const zm = isZen ? 0.75 : 1.0;
-        const bm = isBlind ? 1.25 : 1.0;
         const safeE = Math.max(0, elapsed || 0);
         const safeC = Math.max(0, checks || 0);
         if (st !== "WON") {
-          const partial = Math.round(Math.max(0, solvedCells || 0) * 15 * dm * zm * bm);
-          return { total: partial, grade: "—", diffMult: dm, base: partial, speed: 0, accuracy: 0, clueBonus: 0, clueClean: 0, streakBonus: 0, zenMult: zm, blindMult: bm, isPartial: true, hasClues: false };
+          const partial = Math.round(Math.max(0, solvedCells || 0) * 15 * dm * zm);
+          return { total: partial, grade: "—", diffMult: dm, base: partial, speed: 0, accuracy: 0, clueBonus: 0, clueClean: 0, streakBonus: 0, zenMult: zm, isPartial: true, hasClues: false };
         }
         const base = Math.round(1000 * dm);
         const par = totalParSeconds(lvl);
@@ -1438,10 +1675,10 @@
         }
         const clueBonus = clueAcc + clueSpd;
         const streakBonus = Math.min(10, Math.max(0, streak)) * 25;
-        const total = Math.max(100, Math.round((base + speed + accuracy + clueBonus + streakBonus) * zm * bm));
+        const total = Math.max(100, Math.round((base + speed + accuracy + clueBonus + streakBonus) * zm));
         const r = total / Math.max(1, base);
         const grade = r >= 1.65 ? "S+" : r >= 1.40 ? "S" : r >= 1.15 ? "A" : r >= 0.90 ? "B" : "C";
-        return { total, grade, diffMult: dm, base, speed, accuracy, clueBonus, clueClean, streakBonus, zenMult: zm, blindMult: bm, isPartial: false, hasClues: entries.length > 0 };
+        return { total, grade, diffMult: dm, base, speed, accuracy, clueBonus, clueClean, streakBonus, zenMult: zm, isPartial: false, hasClues: entries.length > 0 };
       }
 
       function scoreForFeedResult(r) {
@@ -1548,10 +1785,9 @@
       function shareText() {
         const name = store.playerName || "anonymous";
         const suffix = status === "GAVE_UP" ? " (Gave Up)" : "";
-        const blindNote = isBlindSession ? " · Blind" : "";
         const score = isZenSession && status === "WON"
-          ? `${checksUsed} wrong (Zen)${blindNote}`
-          : status === "WON" ? `${checksUsed}/${currentPuzzle.maxChecks} wrong${blindNote}` : `X/${currentPuzzle.maxChecks} wrong${blindNote}`;
+          ? `${checksUsed} wrong (Zen)`
+          : status === "WON" ? `${checksUsed}/${currentPuzzle.maxChecks} wrong` : `X/${currentPuzzle.maxChecks} wrong`;
         const rows = [];
         for (let r = 0; r < 5; r++) {
           let line = "";
@@ -1564,7 +1800,10 @@
           }
           rows.push(line);
         }
-        return `${name}${suffix} — Gridle #${currentPuzzle.id} (${currentPuzzle.day} Lv ${currentPuzzle.lvl})\n${score} · ${formatTimer(elapsedSeconds)}\n\n${rows.join("\n")}`;
+        const wordleNote = wordle.guesses.length
+          ? `Wordle ${wordle.status === "WON" ? `${wordle.guesses.length}/6` : "X/6"} · `
+          : "";
+        return `${name}${suffix} — ${wordleNote}Gridle #${currentPuzzle.id} (${currentPuzzle.day} Lv ${currentPuzzle.lvl})\n${score} · ${formatTimer(elapsedSeconds)}\n\n${rows.join("\n")}`;
       }
 
       // Rendering
@@ -1576,30 +1815,43 @@
         barEl.classList.toggle("solved", isSolved);
 
         if (clue) {
-          const hidden = isClueHidden(clue);
-          badgeRow.innerHTML = `<span class="clue-badge ${isSolved ? "solved" : ""}">${clue.num} ${clue.dir === "A" ? "ACROSS" : "DOWN"} · ${clue.cells.length}</span>${isSolved ? `<span style="color:var(--green);font-size:13px;font-weight:800">✓ Locked</span>` : ""}`;
-          if (hidden) {
-            textEl.textContent = "Blind clue — check once to reveal";
-            textEl.classList.remove("empty");
-            textEl.classList.add("blind");
-          } else {
-            textEl.textContent = clue.text;
-            textEl.classList.remove("empty", "blind");
-          }
+          const isAnchor = clue.wordKey === getWordleAnchorClue().wordKey;
+          badgeRow.innerHTML = `<span class="clue-badge ${isSolved ? "solved" : ""}">${clue.num} ${clue.dir === "A" ? "ACROSS" : "DOWN"} · ${clue.cells.length}</span>${isAnchor ? `<span class="clue-wordle-tag">WORDLE</span>` : ""}${isSolved ? `<span style="color:var(--green);font-size:13px;font-weight:800">✓ Locked</span>` : ""}`;
+          textEl.textContent = isAnchor ? `Wordle clue: ${getWordleTargetWord()}` : clue.text;
+          textEl.classList.remove("empty");
           if (hist.length) {
             histEl.innerHTML = `<div class="history-strip">${[...hist].reverse().map(att =>
               `<div class="history-pill">${att.guess.split("").map((ch, i) => `<span class="history-tile ${att.fb[i]}">${ch}</span>`).join("")}</div>`
             ).join("")}</div>`;
           } else {
-            histEl.innerHTML = `<div class="clue-hint">${hidden ? "Guess from crossing letters and tap CHECK to reveal this clue." : "Fill this word and tap CHECK for Wordle color feedback."}</div>`;
+            histEl.innerHTML = `<div class="clue-hint">Fill this word and tap CHECK for Wordle color feedback.</div>`;
           }
         } else {
           badgeRow.innerHTML = "";
           textEl.textContent = "Tap any box to select a clue";
           textEl.classList.add("empty");
-          textEl.classList.remove("blind");
           histEl.innerHTML = "";
         }
+      }
+
+      function buildWordleBoardHtml(isRecap = false) {
+        let html = "";
+        for (let r = 0; r < 6; r++) {
+          const isSub = r < wordle.guesses.length;
+          const isAct = !isRecap && r === wordle.guesses.length && wordle.status === "PLAYING";
+          const g = isSub ? wordle.guesses[r] : null;
+          const rowCls = isAct && wordleShake ? " shake" : "";
+          let tiles = "";
+          for (let c = 0; c < 5; c++) {
+            const ch = isSub ? g.guess[c] : (isAct ? (wordle.current[c] || "") : "");
+            const fb = isSub ? g.fb[c] : "";
+            const flipCls = (!isRecap && isSub && r === wordleFlipRow) ? " flip" : "";
+            const style = (!isRecap && isSub && r === wordleFlipRow) ? ` style="animation-delay:${c * 75}ms"` : "";
+            tiles += `<div class="w-tile ${fb} ${isAct && ch ? "filled" : ""}${flipCls}"${style}>${ch}</div>`;
+          }
+          html += `<div class="wordle-row${rowCls}">${tiles}</div>`;
+        }
+        return html;
       }
 
       function render() {
@@ -1609,6 +1861,65 @@
 
         const pName = displayPlayerName();
         document.getElementById("subbrand").textContent = `${pName} · ${currentPuzzle.tag} · ${TIER_DESC[currentPuzzle.lvl]}`;
+
+        const wStage = document.getElementById("wordle-stage");
+        const statusStrip = document.getElementById("status-strip");
+        const cwLayout = document.getElementById("crossword-layout");
+
+        if (isWordlePhase()) {
+          wStage.classList.add("active");
+          statusStrip.style.display = "none";
+          cwLayout.style.display = "none";
+          document.getElementById("wordle-meta").textContent = `Puzzle #${currentPuzzle.id} · ${currentPuzzle.title} · ${wordle.guesses.length}/6`;
+          document.getElementById("wordle-board").innerHTML = buildWordleBoardHtml(false);
+          const footer = document.getElementById("wordle-footer");
+          const anchor = getWordleAnchorClue();
+          const targetWord = getWordleTargetWord();
+          const subEl = document.getElementById("wordle-sub");
+          if (subEl) subEl.textContent = `Solve the 5-letter Wordle — its answer is your clue for ${anchor.wordKey} in the Mini Crossword.`;
+          if (wordle.status !== "PLAYING") {
+            const won = wordle.status === "WON";
+            footer.innerHTML = `<div class="wordle-done-card ${won ? "won" : "lost"}">
+              <div style="font-size:20px;font-weight:800;color:${won ? "var(--green)" : "var(--warning)"}">${won ? `Solved in ${wordle.guesses.length}/6!` : "Wordle Complete"}</div>
+              <div style="font-size:12px;color:var(--muted)">${won ? `Your clue for crossword ${anchor.wordKey} is:` : `The Wordle clue for ${anchor.wordKey} was:`}</div>
+              <div class="w-ans-row">${targetWord.split("").map(ch => `<div class="w-ans-tile${won ? "" : " lost"}">${ch}</div>`).join("")}</div>
+              <div class="btn-row" style="width:100%">
+                ${!won ? `<button class="btn outline" id="btn-retry-wordle">Retry Wordle</button>` : ""}
+                <button class="btn primary" id="btn-start-cw">${won ? "Play Mini Crossword →" : "Continue to Crossword →"}</button>
+              </div>
+            </div>`;
+            const rb = document.getElementById("btn-retry-wordle");
+            if (rb) rb.onclick = retryWordle;
+            document.getElementById("btn-start-cw").onclick = proceedToCrossword;
+          } else {
+            const wKbStates = computeWordleKbStates();
+            const rows = ["QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"];
+            footer.innerHTML = `<div class="keyboard">${rows.map((row, rIdx) => {
+              const keys = row.split("").map(ch => `<button class="kb-key ${wKbStates[ch] || ""}" data-wkkey="${ch}">${ch}</button>`).join("");
+              if (rIdx === 2) {
+                return `<div class="kb-row">
+                  <button class="kb-key wide ${wordle.current.length === 5 ? "submit-ready" : ""}" data-wkkey="ENTER">ENTER</button>
+                  ${keys}
+                  <button class="kb-key wide" data-wkkey="BACK" aria-label="Delete">⌫</button>
+                </div>`;
+              }
+              return `<div class="kb-row">${keys}</div>`;
+            }).join("")}</div>`;
+            footer.querySelectorAll("[data-wkkey]").forEach(btn => {
+              btn.onclick = () => {
+                const k = btn.dataset.wkkey;
+                if (k === "ENTER") handleWordleSubmit();
+                else if (k === "BACK") handleWordleBackspace();
+                else handleWordleKey(k);
+              };
+            });
+          }
+          return;
+        }
+
+        wStage.classList.remove("active");
+        statusStrip.style.display = "";
+        cwLayout.style.display = "";
         document.getElementById("timer-pill").textContent = formatTimer(elapsedSeconds);
 
         const checksLeft = Math.max(0, currentPuzzle.maxChecks - checksUsed);
@@ -1620,11 +1931,15 @@
           checksPill.textContent = `${checksLeft} left`;
           checksPill.className = `pill ${checksLeft <= 1 ? "warn" : "green"}`;
         }
-        const blindPill = document.getElementById("blind-pill");
-        if (blindPill) {
-          blindPill.className = `pill blind${isBlindSession ? " on" : ""}`;
-          blindPill.textContent = isBlindSession ? "Blind ON" : "Blind";
-          blindPill.setAttribute("aria-pressed", isBlindSession ? "true" : "false");
+        const recapPill = document.getElementById("wordle-recap-pill");
+        if (recapPill) {
+          if (wordle.guesses.length > 0) {
+            recapPill.style.display = "";
+            recapPill.textContent = wordle.status === "WON" ? `Wordle ${wordle.guesses.length}/6` : "Wordle";
+            recapPill.onclick = () => openModal("wordleRecap");
+          } else {
+            recapPill.style.display = "none";
+          }
         }
 
         const actions = document.getElementById("action-pills");
@@ -1696,13 +2011,14 @@
         // Desktop clue list
         const listEl = document.getElementById("desktop-clue-list");
         const renderGroup = (dir, title) => {
+          const anchorKey = getWordleAnchorClue().wordKey;
           const items = currentPuzzle.clues.filter(c => c.dir === dir).map(cl => {
             const solved = cl.cells.every(k => locked.has(k));
             const sel = activeClue && activeClue.wordKey === cl.wordKey;
-            const hidden = isClueHidden(cl);
+            const isAnchor = cl.wordKey === anchorKey;
             return `<button class="clue-item ${sel ? "selected" : solved ? "solved" : ""}" data-wk="${cl.wordKey}">
               <span class="clue-item-key">${cl.wordKey}</span>
-              <span style="flex:1${hidden ? ";color:var(--muted);font-style:italic" : ""}">${hidden ? "Check once to reveal" : cl.text}</span>
+              <span style="flex:1">${isAnchor ? `<span class="clue-wordle-tag" style="margin-right:5px">WORDLE</span>Wordle clue: ${getWordleTargetWord()}` : cl.text}</span>
               ${solved ? `<span style="color:var(--green);font-weight:800">✓</span>` : ""}
             </button>`;
           }).join("");
@@ -1818,7 +2134,7 @@
             <div class="overlay" data-bg="1">
               <div class="card">
                 <div class="card-header"><h2>How to Play</h2><button class="icon-btn" data-close="1">✕</button></div>
-                <p>One new 5×5 puzzle is published daily — easiest on Monday (Level 1) and hardest on Sunday (Level 7). Fill any clue word and tap <strong>CHECK</strong> for Wordle color clues. <strong>Correct words are free;</strong> only wrong checks count (3 per puzzle).</p>
+                <p>Every daily puzzle has two stages: first solve a <strong>standard 5-letter Wordle</strong> in 6 tries. Its answer becomes your clue for one key word in the <strong>5×5 Mini Crossword</strong>! Correct checks are free; only wrong checks count (3 per crossword).</p>
                 <div class="divider"></div>
                 <p><strong style="color:var(--green)">Green:</strong> Locked right into the grid — solves crossing clues too!</p>
                 <p><strong style="color:var(--yellow)">Yellow:</strong> Letter belongs somewhere else in that word.</p>
@@ -1867,7 +2183,7 @@
           const sc = calculateScore({
             lvl: currentPuzzle.lvl, status, elapsed: elapsedSeconds,
             checks: checksUsed, solvedCells: lastSolvedCells,
-            isZen: isZenSession, isBlind: isBlindSession, streak: st.streak, timings: clueTimings
+            isZen: isZenSession, streak: st.streak, timings: clueTimings
           });
           const scoreBoxHtml = `
             <div class="score-box ${sc.isPartial ? "partial" : ""}">
@@ -1886,7 +2202,6 @@
                 ${sc.hasClues && sc.clueBonus > 0 ? `<div class="score-line"><span>Clues (${sc.clueClean} clean · speed)</span><b>+${sc.clueBonus}</b></div>` : ""}
                 ${sc.streakBonus > 0 ? `<div class="score-line"><span>Streak bonus (${st.streak}×)</span><b>+${sc.streakBonus}</b></div>` : ""}
                 ${isZenSession ? `<div class="score-line"><span>Zen mode modifier</span><b>×0.75</b></div>` : ""}
-                ${isBlindSession ? `<div class="score-line"><span>Blind mode bonus</span><b>×1.25</b></div>` : ""}
               `}
             </div>`;
 
@@ -2151,14 +2466,34 @@
           });
         }
 
+        if (type === "wordleRecap") {
+          const anchor = getWordleAnchorClue();
+          const won = wordle.status === "WON";
+          modalRoot.innerHTML = `
+            <div class="overlay" data-bg="1">
+              <div class="card" style="text-align:center">
+                <div class="card-header">
+                  <div style="text-align:left">
+                    <h2>Wordle Result</h2>
+                    <div style="font-size:12px;font-weight:700;color:var(--green)">${won ? `Solved in ${wordle.guesses.length}/6 · ` : ""}Clue for ${anchor.wordKey}: ${getWordleTargetWord()}</div>
+                  </div>
+                  <button class="icon-btn" data-close="1">✕</button>
+                </div>
+                <div class="wordle-board recap">${buildWordleBoardHtml(true)}</div>
+                <button class="btn primary" data-close="1">Close</button>
+              </div>
+            </div>`;
+        }
+
         if (type === "clues") {
+          const anchorKey = getWordleAnchorClue().wordKey;
           const grp = (dir, title) => `<div class="clue-list-section-title">${title}</div>` +
             currentPuzzle.clues.filter(c => c.dir === dir).map(cl => {
               const solved = cl.cells.every(k => locked.has(k));
-              const hidden = isClueHidden(cl);
+              const isAnchor = cl.wordKey === anchorKey;
               return `<button class="clue-item ${solved ? "solved" : ""}" data-wk="${cl.wordKey}">
                 <span class="clue-item-key">${cl.wordKey}</span>
-                <span style="flex:1${hidden ? ";color:var(--muted);font-style:italic" : ""}">${hidden ? "Check once to reveal" : cl.text}</span>${solved ? "✓" : ""}
+                <span style="flex:1">${isAnchor ? `<span class="clue-wordle-tag" style="margin-right:5px">WORDLE</span>Wordle clue: ${getWordleTargetWord()}` : cl.text}</span>${solved ? "✓" : ""}
               </button>`;
             }).join("");
           modalRoot.innerHTML = `
@@ -2202,10 +2537,6 @@
                   <div><div style="font-weight:700;font-size:14px">Zen Mode (Unlimited Checks)</div><div style="font-size:12px;color:var(--muted)">Solve without the 3-wrong-check limit.</div></div>
                   <div class="switch ${store.zen ? "on" : ""}"></div>
                 </div>
-                <div class="setting-row" id="tog-blind">
-                  <div><div style="font-weight:700;font-size:14px">Blind Mode (+25% Score)</div><div style="font-size:12px;color:var(--muted)">Hide crossword clues until you check each word once.</div></div>
-                  <div class="switch ${store.blind ? "on" : ""}"></div>
-                </div>
                 <div class="divider"></div>
                 <button class="btn outline" id="set-help">How to Play</button>
                 <button class="btn outline" id="set-reset">Reset Current Puzzle</button>
@@ -2235,7 +2566,6 @@
             if (status === "IN_PROGRESS" && (checksUsed === 0 || store.zen)) { isZenSession = store.zen; persistProgress(); }
             render(); openModal("settings");
           };
-          document.getElementById("tog-blind").onclick = () => { toggleBlindMode(); openModal("settings"); };
           document.getElementById("set-reset").onclick = resetPuzzle;
         }
 
@@ -2245,7 +2575,6 @@
       }
 
       // Wire chrome buttons
-      document.getElementById("blind-pill").onclick = toggleBlindMode;
       document.getElementById("btn-archive").onclick = () => openModal("archive");
       document.getElementById("btn-leaderboard").onclick = () => openModal("leaderboard");
       document.getElementById("btn-stats").onclick = () => openModal("stats");
@@ -2263,6 +2592,16 @@
       window.addEventListener("keydown", e => {
         if (activeModal) return;
         if (e.metaKey || e.ctrlKey || e.altKey) return;
+        if (isWordlePhase()) {
+          if (/^[a-zA-Z]$/.test(e.key)) { e.preventDefault(); handleWordleKey(e.key); }
+          else if (e.key === "Backspace") { e.preventDefault(); handleWordleBackspace(); }
+          else if (e.key === "Enter") {
+            e.preventDefault();
+            if (wordle.status === "PLAYING") handleWordleSubmit();
+            else proceedToCrossword();
+          }
+          return;
+        }
         if (/^[a-zA-Z]$/.test(e.key)) { e.preventDefault(); handleKey(e.key); }
         else if (e.key === "Backspace") { e.preventDefault(); handleBackspace(); }
         else if (e.key === "Enter") { e.preventDefault(); handleCheck(); }
