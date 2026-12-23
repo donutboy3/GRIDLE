@@ -65,6 +65,7 @@ import com.example.ui.components.CrosswordGrid
 import com.example.ui.components.GameKeyboard
 import com.example.ui.components.GiveUpConfirmDialog
 import com.example.ui.components.HowToPlayDialog
+import com.example.ui.components.PenguinSkateOverlay
 import com.example.ui.components.ResultDialog
 import com.example.ui.components.SettingsDialog
 import com.example.ui.components.StatsDialog
@@ -121,7 +122,9 @@ fun GameScreen(
     onOpenWordleRecap: () -> Unit = {},
     onCloseWordleRecap: () -> Unit = {},
     onOpenClueWordle: (String) -> Unit = {},
-    onCloseClueWordle: () -> Unit = {}
+    onCloseClueWordle: () -> Unit = {},
+    onFinishPenguinAnimation: () -> Unit = {},
+    onReplayPenguinAnimation: () -> Unit = {}
 ) {
     val gridleColors = LocalGridleColors.current
     val haptics = LocalHapticFeedback.current
@@ -676,6 +679,14 @@ fun GameScreen(
                     }
                 }
             }
+            val animMode = state.penguinAnimationMode
+            if (animMode != null) {
+                PenguinSkateOverlay(
+                    mode = animMode,
+                    replayKey = state.penguinAnimationSeq,
+                    onFinished = onFinishPenguinAnimation
+                )
+            }
         }
     }
 
@@ -752,7 +763,8 @@ fun GameScreen(
             onShare = ::shareResult,
             onNextPuzzle = onNextPuzzle,
             onPlayAgain = onResetPuzzle,
-            onReviewBoard = onReviewBoard
+            onReviewBoard = onReviewBoard,
+            onReplayAnimation = onReplayPenguinAnimation
         )
     }
 

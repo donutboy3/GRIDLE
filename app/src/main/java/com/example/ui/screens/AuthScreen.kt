@@ -269,8 +269,8 @@ fun AuthScreen(
                         modifier = Modifier.size(96.dp)
                     ) {
                         Image(
-                            painter = painterResource(id = R.drawable.crosscheck_hockey_mascot_1798055179773),
-                            contentDescription = "CrossCheck hockey beaver mascot",
+                            painter = painterResource(id = R.drawable.img_crosscheck_penguin_1798055988067),
+                            contentDescription = "CrossCheck hockey penguin mascot",
                             contentScale = ContentScale.Fit,
                             modifier = Modifier
                                 .fillMaxSize()
@@ -462,8 +462,8 @@ fun PlayerNameScreen(
                     modifier = Modifier.size(76.dp)
                 ) {
                     Image(
-                        painter = painterResource(id = R.drawable.crosscheck_hockey_mascot_1798055179773),
-                        contentDescription = "CrossCheck hockey beaver mascot",
+                        painter = painterResource(id = R.drawable.img_crosscheck_penguin_1798055988067),
+                        contentDescription = "CrossCheck hockey penguin mascot",
                         contentScale = ContentScale.Fit,
                         modifier = Modifier
                             .fillMaxSize()

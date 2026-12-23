@@ -25,6 +25,7 @@ import com.example.data.online.OnlinePostState
 import com.example.data.online.OnlineRepository
 import com.example.game.ClueSolveTiming
 import com.example.game.WordleEvaluator
+import com.example.ui.components.PenguinAnimationMode
 import com.google.firebase.firestore.FirebaseFirestoreException
 import org.json.JSONArray
 import org.json.JSONObject
@@ -105,7 +106,9 @@ data class GameUiState(
     val wordleState: WordleState = WordleState(),
     val clueWordles: Map<String, WordleState> = emptyMap(),
     val activeWordleClueKey: String? = null,
-    val showWordleRecapDialog: Boolean = false
+    val showWordleRecapDialog: Boolean = false,
+    val penguinAnimationMode: PenguinAnimationMode? = null,
+    val penguinAnimationSeq: Int = 0
 ) {
     val activeClue: PuzzleClue?
         get() = selectedCell?.let { puzzle.getClueForCell(it, activeDirection) }
@@ -281,6 +284,7 @@ class GameViewModel(
                     showGiveUpDialog = false,
                     showAllCluesSheet = false,
                     showWordleRecapDialog = false,
+                    penguinAnimationMode = null,
                     flipEvent = FlipAnimationEvent()
                 )
             }
@@ -308,6 +312,7 @@ class GameViewModel(
                     showGiveUpDialog = false,
                     showAllCluesSheet = false,
                     showWordleRecapDialog = false,
+                    penguinAnimationMode = null,
                     flipEvent = FlipAnimationEvent()
                 )
             }
@@ -332,7 +337,8 @@ class GameViewModel(
                     !state.showResultDialog &&
                     !state.showGiveUpDialog &&
                     !state.showChangeNameDialog &&
-                    !state.showWordleRecapDialog
+                    !state.showWordleRecapDialog &&
+                    state.penguinAnimationMode == null
                 if (shouldTick) {
                     _uiState.update { it.copy(elapsedSeconds = it.elapsedSeconds + 1) }
                     if (_uiState.value.elapsedSeconds % 5 == 0) {
@@ -397,7 +403,8 @@ class GameViewModel(
         _uiState.update {
             it.copy(
                 currentScreen = ActiveScreen.FEED,
-                showResultDialog = false
+                showResultDialog = false,
+                penguinAnimationMode = null
             )
         }
     }
@@ -663,9 +670,16 @@ class GameViewModel(
 
         if (newStatus != PuzzleStatus.IN_PROGRESS) {
             postCurrentResultOnline(solvedCellsCount = updatedLocked.size, status = newStatus)
+            val animMode = if (newStatus == PuzzleStatus.WON) PenguinAnimationMode.WIN else PenguinAnimationMode.LOSS
             viewModelScope.launch {
-                delay(850L)
-                _uiState.update { it.copy(showResultDialog = true) }
+                delay(650L)
+                _uiState.update {
+                    it.copy(
+                        penguinAnimationMode = animMode,
+                        penguinAnimationSeq = it.penguinAnimationSeq + 1,
+                        showResultDialog = false
+                    )
+                }
             }
         }
         return true
@@ -689,7 +703,9 @@ class GameViewModel(
                 status = PuzzleStatus.GAVE_UP,
                 lastResultSolvedCells = solvedBeforeGiveUp,
                 showGiveUpDialog = false,
-                showResultDialog = true,
+                showResultDialog = false,
+                penguinAnimationMode = PenguinAnimationMode.LOSS,
+                penguinAnimationSeq = it.penguinAnimationSeq + 1,
                 toastEvent = ToastEvent(
                     id = ++toastSeq,
                     message = if (isAnonymous) {
@@ -799,6 +815,7 @@ class GameViewModel(
                     showSettingsDialog = false,
                     showGiveUpDialog = false,
                     showWordleRecapDialog = false,
+                    penguinAnimationMode = null,
                     flipEvent = FlipAnimationEvent(),
                     toastEvent = ToastEvent(id = ++toastSeq, message = "Puzzle reset")
                 )
@@ -1058,6 +1075,31 @@ class GameViewModel(
 
     fun setResultDialogVisible(visible: Boolean) {
         _uiState.update { it.copy(showResultDialog = visible) }
+    }
+
+    fun finishPenguinAnimation() {
+        _uiState.update { state ->
+            if (state.penguinAnimationMode == null) state
+            else state.copy(
+                penguinAnimationMode = null,
+                showResultDialog = state.status != PuzzleStatus.IN_PROGRESS
+            )
+        }
+    }
+
+    fun replayPenguinAnimation() {
+        _uiState.update { state ->
+            if (state.status == PuzzleStatus.IN_PROGRESS) state
+            else state.copy(
+                showResultDialog = false,
+                penguinAnimationMode = if (state.status == PuzzleStatus.WON) {
+                    PenguinAnimationMode.WIN
+                } else {
+                    PenguinAnimationMode.LOSS
+                },
+                penguinAnimationSeq = state.penguinAnimationSeq + 1
+            )
+        }
     }
 
     fun setAllCluesSheetVisible(visible: Boolean) {

@@ -876,6 +876,53 @@
     }
     .mascot-avatar.sm { width: 76px; height: 76px; padding: 3px; border-width: 2px; border-color: rgba(83, 141, 78, 0.4); }
     .mascot-avatar.md { width: 92px; height: 92px; padding: 4px; border-width: 2px; border-color: rgba(83, 141, 78, 0.35); margin-bottom: 10px; }
+    .replay-skate-btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+      margin: 2px auto 0; padding: 6px 12px; min-height: 36px; border-radius: 999px;
+      font-size: 12px; font-weight: 800; color: var(--green);
+      background: transparent; cursor: pointer;
+    }
+    .replay-skate-btn.loss { color: var(--muted); }
+    .replay-skate-btn:hover { background: var(--green-soft); }
+    .replay-skate-btn.loss:hover { background: var(--surface-elevated); }
+    .penguin-overlay {
+      position: fixed; inset: 0; z-index: 60;
+      display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+      padding: calc(env(safe-area-inset-top) + 32px) 16px calc(env(safe-area-inset-bottom) + 28px);
+      background: rgba(234, 244, 251, 0.90);
+      transition: opacity 0.25s ease;
+    }
+    .penguin-overlay.loss { background: rgba(221, 231, 239, 0.92); }
+    .penguin-overlay canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    .penguin-banner {
+      position: relative; z-index: 2; text-align: center;
+      padding: 8px 20px; border-radius: 16px;
+      font-family: 'Playfair Display', Georgia, serif; font-weight: 700; font-size: 21px;
+      background: rgba(255, 255, 255, 0.94); color: #1A1A1A;
+      border: 1px solid rgba(83, 141, 78, 0.35);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.10);
+      transition: all 0.2s ease;
+    }
+    .penguin-banner.goal {
+      background: #538D4E; color: #FFFFFF; font-size: 34px;
+      border: 2px solid #C9B458; padding: 10px 28px;
+    }
+    .penguin-banner.loss {
+      background: rgba(62, 75, 87, 0.92); color: #F1F5F8;
+      border-color: rgba(255, 255, 255, 0.25);
+    }
+    .penguin-sub {
+      position: relative; z-index: 2; margin-top: 6px;
+      font-size: 13px; font-weight: 800; color: rgba(26, 26, 26, 0.85);
+    }
+    .penguin-skip {
+      position: relative; z-index: 2;
+      min-height: 44px; padding: 10px 20px; border-radius: 999px;
+      background: rgba(255, 255, 255, 0.95); color: #1A1A1A;
+      border: 1px solid rgba(26, 26, 26, 0.16);
+      font-weight: 800; font-size: 13px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+    }
     .hidden { display: none !important; }
   </style>
 </head>
@@ -963,6 +1010,7 @@
   </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div id="penguin-root"></div>
   <div id="modal-root"></div>
 
   <script>
@@ -977,11 +1025,11 @@
       const TIER_COLOR = { 1: "#538D4E", 2: "#4F9A6E", 3: "#7FA35C", 4: "#D18A27", 5: "#D17D38", 6: "#C85B40", 7: "#C14949" };
 
       const RAW_PUZZLES = [
-        { id:19, title:"Beta Test #19", tag:"Beta #19", lvl:4, day:"Wednesday", off:0, maxChecks:3, maxHints:2,
-          rows:["##FRY","#TREE","CROSS","AUNT#","NET##"],
-          a:{1:"Cook in hot oil, like _____",4:"Tall plant with a wooden _____",5:"Hockey move using a raised _____",6:"Wife of your favorite _____",7:"Mesh stretched on a tennis _____"},
-          d:{1:"Leading edge facing the _____",2:"Peaceful _____ after a long day",3:"Simple word meaning I _____",4:"Opposite of being _____",5:"Tin container holding _____"},
-          cw:{"1A":"CHIPS","4A":"TRUNK","5A":"STICK","6A":"UNCLE","7A":"COURT","1D":"CROWD","2D":"SLEEP","3D":"AGREE","4D":"FALSE","5D":"BEANS"} }
+        { id:20, title:"Beta Test #20", tag:"Beta #20", lvl:4, day:"Wednesday", off:0, maxChecks:3, maxHints:2,
+          rows:["##WHO","#SHOW","SPOON","KELP#","ICE##"],
+          a:{1:"Question word about a _____",4:"Stage performance or TV _____",5:"Utensil built for sipping _____",6:"Tall seaweed waving in the _____",7:"Frozen water on a hockey _____"},
+          d:{1:"Every piece, not just a _____",2:"Target ring where players _____",3:"Belong to you, not _____",4:"Short form of a tech _____",5:"Glide fast down a snowy _____"},
+          cw:{"1A":"GUEST","4A":"DRAMA","5A":"BROTH","6A":"OCEAN","7A":"SHEET","1D":"SLICE","2D":"SHOOT","3D":"OTHER","4D":"BRIEF","5D":"SLOPE"} }
       ];
 
       function buildPuzzle(raw) {
@@ -1575,11 +1623,11 @@
         if (allSolved) {
           postResultOnline(lastSolvedCells, "WON");
           toast("Brilliant — CrossCheck solved!");
-          setTimeout(() => openModal("result"), 650);
+          setTimeout(() => playPenguinAnimation("WIN", () => openModal("result")), 550);
         } else if (outOfChecks) {
           postResultOnline(lastSolvedCells, "LOST");
           toast("Out of checks!", true);
-          setTimeout(() => openModal("result"), 650);
+          setTimeout(() => playPenguinAnimation("LOSS", () => openModal("result")), 550);
         } else if (!isWrong) {
           toast(`${clue.wordKey} locked in!`);
         }
@@ -1599,7 +1647,7 @@
         postResultOnline(lastSolvedCells, "GAVE_UP");
         closeModal();
         render();
-        openModal("result");
+        playPenguinAnimation("LOSS", () => openModal("result"));
       }
 
       // Firebase Cloud Helpers
@@ -2133,6 +2181,386 @@
       }
 
       // Modals
+      const penguinRoot = document.getElementById("penguin-root");
+      let activePenguinRaf = 0;
+      function stopPenguinAnimation() {
+        if (activePenguinRaf) { cancelAnimationFrame(activePenguinRaf); activePenguinRaf = 0; }
+        if (penguinRoot) penguinRoot.innerHTML = "";
+      }
+
+      function playPenguinAnimation(mode, onDone) {
+        stopPenguinAnimation();
+        const isWin = mode === "WIN";
+        const dur = isWin ? 4800 : 4400;
+        penguinRoot.innerHTML = `
+          <div class="penguin-overlay ${isWin ? "" : "loss"}" id="pg-overlay" role="status" aria-label="${isWin ? "CrossCheck penguin skating and shooting the solved puzzle into the net" : "Sad CrossCheck penguin skating slowly on the ice"}">
+            <canvas id="pg-canvas"></canvas>
+            <div style="position:relative;z-index:2;text-align:center">
+              <div class="penguin-banner ${isWin ? "" : "loss"}" id="pg-banner">${isWin ? "Taking the shot…" : "Better luck next shift…"}</div>
+              <div class="penguin-sub" id="pg-sub" style="display:none">CrossCheck solved!</div>
+            </div>
+            <button class="penguin-skip" id="pg-skip">${isWin ? "Skip to Score ▸" : "Skip to Stats ▸"}</button>
+          </div>`;
+        const overlay = document.getElementById("pg-overlay");
+        const canvas = document.getElementById("pg-canvas");
+        const banner = document.getElementById("pg-banner");
+        const sub = document.getElementById("pg-sub");
+        const ctx = canvas.getContext("2d");
+
+        let finished = false;
+        const finish = () => {
+          if (finished) return;
+          finished = true;
+          stopPenguinAnimation();
+          if (onDone) onDone();
+        };
+        overlay.onclick = finish;
+        document.getElementById("pg-skip").onclick = (e) => { e.stopPropagation(); finish(); };
+
+        const palette = ["#538D4E", "#C9B458", "#5FA8E6", "#FFFFFF", "#C94F4F"];
+        const confetti = Array.from({ length: 44 }, (_, i) => ({
+          angle: (-155 + (i * 29 % 130)) * Math.PI / 180,
+          speed: 0.55 + ((i * 37) % 100) / 115,
+          color: palette[i % palette.length],
+          size: 7 + (i % 5) * 2.2,
+          spin: (i % 2 === 0 ? 1 : -1) * (2.5 + (i % 4) * 1.4),
+          drift: ((i * 19 % 100) / 100 - 0.5) * 2 * (i / 44)
+        }));
+
+        const lerp = (a, b, t) => a + (b - a) * t;
+        const clamp01 = v => Math.max(0, Math.min(1, v));
+
+        function drawRR(x, y, w, h, r) {
+          ctx.beginPath();
+          ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y);
+          ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+          ctx.lineTo(x + w, y + h - r);
+          ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+          ctx.lineTo(x + r, y + h);
+          ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+          ctx.lineTo(x, y + r);
+          ctx.quadraticCurveTo(x, y, x + r, y);
+          ctx.closePath();
+        }
+
+        function drawRink(W, H, alpha) {
+          const la = (isWin ? 0.22 : 0.15) * alpha;
+          const cy = H * 0.56;
+          ctx.strokeStyle = `rgba(201,79,79,${la})`; ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.moveTo(0, cy); ctx.lineTo(W, cy); ctx.stroke();
+          ctx.strokeStyle = `rgba(62,120,178,${la})`; ctx.lineWidth = 3.5;
+          ctx.beginPath(); ctx.moveTo(0, cy - H * 0.19); ctx.lineTo(W, cy - H * 0.19); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(0, cy + H * 0.19); ctx.lineTo(W, cy + H * 0.19); ctx.stroke();
+          ctx.beginPath(); ctx.arc(W * 0.5, cy, Math.min(W, H) * 0.19, 0, Math.PI * 2); ctx.stroke();
+          ctx.fillStyle = `rgba(201,79,79,${la * 1.4})`;
+          ctx.beginPath(); ctx.arc(W * 0.5, cy, 7, 0, Math.PI * 2); ctx.fill();
+        }
+
+        function drawTrail(W, H, p, alpha) {
+          ctx.save();
+          ctx.strokeStyle = isWin ? `rgba(255,255,255,${alpha})` : `rgba(181,199,214,${alpha})`;
+          ctx.lineWidth = 3.5; ctx.lineCap = "round"; ctx.beginPath();
+          for (let i = 0; i <= 24; i++) {
+            const sp = Math.max(0, p - (1 - i / 24) * 0.14);
+            let x, y;
+            if (isWin) {
+              const t = clamp01(sp / 0.36);
+              const ang = t * Math.PI * 1.85;
+              x = W * 0.42 - Math.cos(ang) * W * 0.28;
+              y = H * 0.56 + Math.sin(ang) * H * 0.16 + 34;
+            } else {
+              const th = sp * Math.PI * 2 + Math.PI * 0.15;
+              x = W * 0.5 + Math.sin(th) * W * 0.28;
+              y = H * 0.57 + Math.sin(th * 2) * H * 0.13 + 36;
+            }
+            if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          }
+          ctx.stroke(); ctx.restore();
+        }
+
+        function drawNet(cx, cy, s, bulge, shakeX, lightOn) {
+          ctx.save(); ctx.translate(cx + shakeX, cy); ctx.scale(s, s);
+          ctx.fillStyle = "rgba(181,205,217,0.55)";
+          ctx.beginPath(); ctx.ellipse(8, 52, 44, 10, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "rgba(255,255,255,0.68)";
+          ctx.beginPath(); ctx.moveTo(-26, -38); ctx.lineTo(24 + bulge * 0.3, -30);
+          ctx.quadraticCurveTo(42 + bulge, 10, 26 + bulge * 0.4, 48); ctx.lineTo(-26, 48); ctx.closePath(); ctx.fill();
+          ctx.strokeStyle = "rgba(138,148,158,0.58)"; ctx.lineWidth = 1.6;
+          for (let i = 0; i <= 4; i++) {
+            const y = -30 + i * 18;
+            ctx.beginPath(); ctx.moveTo(-24, y); ctx.lineTo(28 + bulge * 0.5, y + 3); ctx.stroke();
+          }
+          for (let i = 0; i <= 3; i++) {
+            const x = -14 + i * 13;
+            ctx.beginPath(); ctx.moveTo(x, -34 + i * 2); ctx.lineTo(x + bulge * 0.25, 48); ctx.stroke();
+          }
+          ctx.strokeStyle = "#C94F4F"; ctx.lineWidth = 7; ctx.lineCap = "round"; ctx.lineJoin = "round";
+          ctx.beginPath(); ctx.moveTo(26, 48); ctx.lineTo(-26, 48); ctx.lineTo(-26, -38); ctx.lineTo(24, -30); ctx.stroke();
+          ctx.strokeStyle = "#D93F3F"; ctx.lineWidth = 7.5;
+          ctx.beginPath(); ctx.moveTo(-26, -40); ctx.lineTo(-26, 50); ctx.stroke();
+          if (lightOn) {
+            ctx.fillStyle = "rgba(255,66,66,0.36)";
+            ctx.beginPath(); ctx.arc(-2, -48, 24, 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.fillStyle = "#1A1A1A"; drawRR(-10, -42, 16, 7, 3); ctx.fill();
+          ctx.fillStyle = lightOn ? "#FF3B3B" : "#9C3030";
+          ctx.beginPath(); ctx.arc(-2, -48, 7, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        }
+
+        function drawMiniPuzzle(cx, cy, sz, rotDeg) {
+          ctx.save(); ctx.translate(cx, cy); ctx.rotate(rotDeg * Math.PI / 180);
+          const half = sz / 2, cell = sz / 5;
+          ctx.fillStyle = "#1A1A1A"; drawRR(-half - 2, -half - 2, sz + 4, sz + 4, 6); ctx.fill();
+          const blacks = new Set(["0,0","0,1","1,0","3,4","4,3","4,4"]);
+          for (let r = 0; r < 5; r++) for (let c = 0; c < 5; c++) {
+            ctx.fillStyle = blacks.has(`${r},${c}`) ? "#1A1A1A" : ((r + c) % 3 === 0 ? "#C9B458" : "#538D4E");
+            ctx.fillRect(-half + c * cell + 0.8, -half + r * cell + 0.8, cell - 1.6, cell - 1.6);
+          }
+          ctx.restore();
+        }
+
+        function drawStick(px, py, angleDeg) {
+          ctx.save(); ctx.translate(px, py); ctx.rotate(angleDeg * Math.PI / 180);
+          ctx.lineCap = "round";
+          ctx.strokeStyle = "#1A1A1A"; ctx.lineWidth = 8.5;
+          ctx.beginPath(); ctx.moveTo(-12, -2); ctx.lineTo(42, 26); ctx.stroke();
+          ctx.strokeStyle = "#C48F52"; ctx.lineWidth = 5;
+          ctx.beginPath(); ctx.moveTo(-12, -2); ctx.lineTo(42, 26); ctx.stroke();
+          ctx.strokeStyle = "#232528"; ctx.lineWidth = 7;
+          ctx.beginPath(); ctx.moveTo(42, 26); ctx.lineTo(56, 18); ctx.stroke();
+          ctx.restore();
+        }
+
+        function drawCloud(cx, cy, s, p) {
+          ctx.save(); ctx.translate(cx, cy); ctx.scale(s, s);
+          ctx.strokeStyle = "rgba(89,176,236,0.68)"; ctx.lineWidth = 2.2; ctx.lineCap = "round";
+          for (let i = -1; i <= 1; i++) {
+            const dy = ((p * 9 + (i + 1) * 0.35) % 1) * 20;
+            ctx.beginPath(); ctx.moveTo(i * 10, 10 + dy); ctx.lineTo(i * 10 - 2, 17 + dy); ctx.stroke();
+          }
+          ctx.fillStyle = "#7B8996";
+          ctx.beginPath(); ctx.arc(-12, 1, 11, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(13, 2, 10, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#9AA7B2";
+          ctx.beginPath(); ctx.arc(0, -4, 13, 0, Math.PI * 2); ctx.fill();
+          drawRR(-20, -2, 40, 13, 6); ctx.fill();
+          ctx.restore();
+        }
+
+        function drawSkate(x, y) {
+          ctx.fillStyle = "#1A1A1A"; drawRR(x - 9, y - 6, 18, 11, 4); ctx.fill();
+          ctx.strokeStyle = "#D7DEE5"; ctx.lineWidth = 3; ctx.lineCap = "round";
+          ctx.beginPath(); ctx.moveTo(x - 10, y + 8); ctx.lineTo(x + 12, y + 8); ctx.stroke();
+        }
+
+        function drawPenguin(cx, cy, s, facingRight, leanDeg, stride, stickDeg, celebrate, sad) {
+          ctx.save(); ctx.translate(cx, cy); ctx.scale(facingRight ? s : -s, s);
+          ctx.fillStyle = "rgba(179,199,214,0.55)";
+          ctx.beginPath(); ctx.ellipse(0, 40, 30, 6.5, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.rotate(leanDeg * Math.PI / 180);
+          const sw = Math.sin(stride) * (sad ? 4 : 9);
+          drawSkate(-11 + sw, 33); drawSkate(11 - sw, 33);
+          if (sad) drawStick(-6, 14, 148);
+
+          // Back flipper
+          ctx.save(); ctx.translate(-18, -2); ctx.rotate((celebrate ? -132 : sad ? 28 : -25) * Math.PI / 180);
+          ctx.fillStyle = "#538D4E"; ctx.strokeStyle = "#1A1A1A"; ctx.lineWidth = 2.2;
+          ctx.beginPath(); ctx.ellipse(-2, 10, 8, 14, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = "#C9B458"; ctx.beginPath(); ctx.arc(-2, 23, 7, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.restore();
+
+          // Body + Green/Gold sweater
+          ctx.fillStyle = "#22252A"; ctx.beginPath(); ctx.ellipse(0, 8, 24, 26, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#538D4E"; drawRR(-25, -15, 50, 40, 20); ctx.fill();
+          ctx.fillStyle = "#C9B458"; drawRR(-22, -13, 44, 8, 4); ctx.fill();
+          for (let i = 0; i < 8; i++) {
+            ctx.fillStyle = i % 2 === 0 ? "#FDFCF8" : "#1A1A1A";
+            ctx.fillRect(-20 + i * 5, 16, 5, 5);
+          }
+          ctx.fillStyle = "#FDFCF8"; ctx.strokeStyle = "#538D4E"; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(-8, -4); ctx.lineTo(8, -4); ctx.lineTo(8, 6); ctx.lineTo(0, 12); ctx.lineTo(-8, 6); ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.strokeStyle = "#1A1A1A"; ctx.lineWidth = 2.6; drawRR(-25, -15, 50, 40, 20); ctx.stroke();
+
+          // Head
+          ctx.save(); ctx.translate(0, -18); ctx.rotate((sad ? 16 : celebrate ? -8 : 0) * Math.PI / 180);
+          ctx.fillStyle = "#22252A"; ctx.beginPath(); ctx.arc(0, -13, 22, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#FDFCF8"; ctx.beginPath(); ctx.ellipse(0, -12, 15, 13.5, 0, 0, Math.PI * 2); ctx.fill();
+          // Vintage charcoal helmet
+          ctx.fillStyle = "#474A50"; ctx.beginPath(); ctx.arc(0, -20, 24, Math.PI, 0, false); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = "#303338"; drawRR(-24, -23, 48, 7, 3); ctx.fill();
+          ctx.fillStyle = "#1A1A1A"; ctx.fillRect(-12, -22, 7, 3); ctx.fillRect(5, -22, 7, 3);
+          ctx.strokeStyle = "#1A1A1A"; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.arc(0, -20, 24, Math.PI, 0, false); ctx.stroke();
+
+          // Eyes
+          if (celebrate) {
+            ctx.strokeStyle = "#1A1A1A"; ctx.lineWidth = 2.4; ctx.lineCap = "round";
+            ctx.beginPath(); ctx.arc(-7, -11, 4, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
+            ctx.beginPath(); ctx.arc(8, -11, 4, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
+          } else if (sad) {
+            ctx.fillStyle = "#1A1A1A";
+            ctx.beginPath(); ctx.arc(-6, -11, 2.8, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(8, -11, 2.8, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = "#1A1A1A"; ctx.lineWidth = 2.2; ctx.lineCap = "round";
+            ctx.beginPath(); ctx.moveTo(-10, -15); ctx.lineTo(-3, -18); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(12, -15); ctx.lineTo(5, -18); ctx.stroke();
+            ctx.fillStyle = "#59B0EC"; ctx.beginPath(); ctx.arc(11, -5, 2.6, 0, Math.PI * 2); ctx.fill();
+          } else {
+            ctx.fillStyle = "#1A1A1A";
+            ctx.beginPath(); ctx.arc(-6, -12, 3.1, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(8, -12, 3.1, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = "#FFFFFF";
+            ctx.beginPath(); ctx.arc(-5, -13.2, 1.1, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(9, -13.2, 1.1, 0, Math.PI * 2); ctx.fill();
+          }
+
+          // Beak
+          ctx.fillStyle = "#EFA52B"; ctx.strokeStyle = "#1A1A1A"; ctx.lineWidth = 2; ctx.lineJoin = "round";
+          ctx.beginPath();
+          if (sad) {
+            ctx.moveTo(-5, -4); ctx.quadraticCurveTo(2, -9, 9, -3); ctx.quadraticCurveTo(2, -5, -5, -4);
+          } else {
+            ctx.moveTo(-5, -7); ctx.quadraticCurveTo(3, -11, 11, -6); ctx.quadraticCurveTo(3, 0, -5, -7);
+          }
+          ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.restore();
+
+          if (!sad) drawStick(14, 8, stickDeg);
+          // Front flipper
+          ctx.save(); ctx.translate(16, -2); ctx.rotate((celebrate ? -128 : sad ? 35 : 18) * Math.PI / 180);
+          ctx.fillStyle = "#538D4E"; ctx.strokeStyle = "#1A1A1A"; ctx.lineWidth = 2.2;
+          ctx.beginPath(); ctx.ellipse(2, 10, 8, 14, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = "#C9B458"; ctx.beginPath(); ctx.arc(2, 23, 7, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.restore();
+          ctx.restore();
+        }
+
+        const t0 = performance.now();
+        function frame(now) {
+          if (finished) return;
+          const p = clamp01((now - t0) / dur);
+          const dpr = window.devicePixelRatio || 1;
+          const W = window.innerWidth, H = window.innerHeight;
+          if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) {
+            canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+          }
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          ctx.clearRect(0, 0, W, H);
+          const alpha = p < 0.06 ? p / 0.06 : p > 0.92 ? (1 - p) / 0.08 : 1;
+          overlay.style.opacity = String(alpha);
+          drawRink(W, H, alpha);
+
+          const pScale = Math.max(0.84, Math.min(1.42, Math.min(W, H) / 390));
+          const nScale = Math.max(0.82, Math.min(1.5, Math.min(W, H) / 430));
+
+          if (isWin) {
+            if (p < 0.38) { banner.textContent = "Taking the shot…"; banner.className = "penguin-banner"; sub.style.display = "none"; }
+            else if (p < 0.52) { banner.textContent = "Wind up!"; banner.className = "penguin-banner"; sub.style.display = "none"; }
+            else { banner.textContent = "GOAL!"; banner.className = "penguin-banner goal"; sub.style.display = "block"; }
+
+            const netX = W * 0.80, netY = H * 0.45;
+            const shootX = W * 0.30, shootY = H * 0.58;
+            let px, py, right = true, stickDeg = -18, cel = false, lean = 0, bob = 0;
+            const stride = p * 28;
+            if (p < 0.36) {
+              const t = p / 0.36, ang = t * Math.PI * 1.85;
+              const bx = W * 0.42 - Math.cos(ang) * W * 0.28;
+              const by = H * 0.56 + Math.sin(ang) * H * 0.16;
+              const bl = clamp01((t - 0.65) / 0.35), e = bl * bl * (3 - 2 * bl);
+              px = lerp(bx, shootX, e); py = lerp(by, shootY, e);
+              right = t < 0.65 ? Math.sin(ang) >= -0.15 : true;
+              lean = (right ? 9 : -9) * (1 - e * 0.4);
+              bob = -Math.abs(Math.sin(stride)) * 7;
+              stickDeg = -16 + Math.sin(stride) * 6;
+            } else if (p < 0.50) {
+              const t = (p - 0.36) / 0.14; px = shootX; py = shootY; right = true;
+              if (t < 0.62) { const wt = t / 0.62; lean = lerp(4, -13, wt); stickDeg = lerp(-16, -92, wt); bob = wt * 4; }
+              else { const ft = (t - 0.62) / 0.38; lean = lerp(-13, 18, ft); stickDeg = lerp(-92, 38, ft); bob = -ft * 5; }
+            } else if (p < 0.66) {
+              const t = (p - 0.50) / 0.16; px = lerp(shootX, W * 0.36, t); py = lerp(shootY, H * 0.57, t);
+              lean = lerp(18, 0, t); stickDeg = lerp(38, -12, t); bob = -Math.sin(t * Math.PI) * 10; cel = t > 0.35;
+            } else {
+              const t = (p - 0.66) / 0.34, arc = t * Math.PI * 1.4;
+              px = lerp(W * 0.36, W * 0.50, Math.min(1, t * 1.5)) + Math.sin(arc) * W * 0.16;
+              py = H * 0.58 - Math.sin(arc * 2) * H * 0.05;
+              right = Math.cos(arc) >= 0; lean = Math.sin(arc * 2) * 6;
+              bob = -Math.abs(Math.sin(t * 20)) * 16; stickDeg = -110 + Math.sin(t * 18) * 14; cel = true;
+            }
+
+            if (p < 0.42 || p > 0.66) drawTrail(W, H, p, 0.48 * alpha);
+
+            const pStartX = shootX + 46 * pScale, pStartY = shootY + 26 * pScale;
+            const pTgtX = netX + 4 * nScale, pTgtY = netY + 6 * nScale;
+            let puzX, puzY, puzRot, puzS;
+            if (p < 0.45) {
+              puzX = px + (right ? 44 : -44) * pScale; puzY = py + 28 * pScale; puzRot = Math.sin(stride) * 8; puzS = 0.92;
+            } else if (p < 0.56) {
+              const ft = clamp01((p - 0.45) / 0.11), e = 1 - (1 - ft) * (1 - ft);
+              puzX = lerp(pStartX, pTgtX, e); puzY = lerp(pStartY, pTgtY, e) + Math.sin(ft * Math.PI) * (-H * 0.09);
+              puzRot = ft * 540; puzS = lerp(0.95, 0.72, e);
+              ctx.save(); ctx.lineCap = "round";
+              ctx.strokeStyle = "rgba(201,180,88,0.72)"; ctx.lineWidth = 10 * pScale;
+              ctx.beginPath(); ctx.moveTo(pStartX, pStartY); ctx.lineTo(puzX, puzY); ctx.stroke();
+              ctx.strokeStyle = "rgba(255,255,255,0.78)"; ctx.lineWidth = 5 * pScale;
+              ctx.beginPath(); ctx.moveTo(lerp(pStartX, puzX, 0.4), lerp(pStartY, puzY, 0.4)); ctx.lineTo(puzX, puzY); ctx.stroke();
+              ctx.restore();
+            } else {
+              const sT = clamp01((p - 0.56) / 0.08), bn = Math.sin(sT * Math.PI) * 14 * (1 - sT);
+              puzX = pTgtX + 8 * nScale; puzY = pTgtY + 10 * nScale - bn; puzRot = 12; puzS = 0.68;
+            }
+
+            const iw = clamp01((p - 0.54) / 0.18);
+            const shake = (p >= 0.54 && p <= 0.72) ? Math.sin(iw * 26) * (1 - iw) * 14 : 0;
+            const light = p >= 0.54 && (Math.floor(p * 18) % 2 === 0);
+            drawNet(netX, netY, nScale, p >= 0.54 ? (1 - iw * 0.5) * 16 : 0, shake, light);
+
+            if (p >= 0.44 && p <= 0.58) {
+              const st = (p - 0.44) / 0.14;
+              ctx.fillStyle = `rgba(255,255,255,${(1 - st) * 0.9})`;
+              for (let i = 0; i < 8; i++) {
+                const a = (-30 - i * 16) * Math.PI / 180, d = (20 + st * 68) * pScale;
+                ctx.beginPath(); ctx.arc(shootX + 34 * pScale + Math.cos(a) * d, shootY + 30 * pScale + Math.sin(a) * d, Math.max(1, (4.5 - st * 2) * pScale), 0, Math.PI * 2); ctx.fill();
+              }
+            }
+            drawMiniPuzzle(puzX, puzY, 42 * pScale * puzS, puzRot);
+            drawPenguin(px, py + bob, pScale, right, lean, stride, stickDeg, cel, false);
+
+            if (p >= 0.54) {
+              const ct = clamp01((p - 0.54) / 0.46), burst = 1 - Math.pow(1 - ct, 3);
+              confetti.forEach(c => {
+                const dist = burst * Math.min(W, H) * 0.65 * c.speed;
+                const cx = lerp(netX, W * 0.5, ct * 0.35) + Math.cos(c.angle) * dist + c.drift * W * 0.35 * ct;
+                const cy = netY + Math.sin(c.angle) * dist * 0.7 + ct * ct * H * 0.55;
+                if (cy < H + 20) {
+                  ctx.save(); ctx.translate(cx, cy); ctx.rotate(ct * 2 * Math.PI * c.spin);
+                  ctx.globalAlpha = Math.max(0, (1 - ct * 0.65) * alpha);
+                  ctx.fillStyle = c.color; ctx.fillRect(-c.size / 2, -c.size * 0.3, c.size, c.size * 0.6);
+                  ctx.restore();
+                }
+              });
+            }
+          } else {
+            const th = p * Math.PI * 2 + Math.PI * 0.15;
+            const px = W * 0.5 + Math.sin(th) * W * 0.28;
+            const py = H * 0.57 + Math.sin(th * 2) * H * 0.13;
+            const right = Math.cos(th) >= 0;
+            for (let i = 0; i < 26; i++) {
+              const sx = ((i * 73) % 100) / 100 * W + Math.sin(p * 5 + i) * 14;
+              const sy = (((i * 41) / 100 + p * (0.45 + (i % 4) * 0.08)) % 1) * H;
+              ctx.fillStyle = "rgba(255,255,255,0.75)";
+              ctx.beginPath(); ctx.arc(sx, sy, 2.5 + (i % 3) * 1.3, 0, Math.PI * 2); ctx.fill();
+            }
+            drawTrail(W, H, p, 0.38 * alpha);
+            drawCloud(px, py - 84 * pScale + Math.sin(p * 8) * 3, pScale, p);
+            drawPenguin(px, py + Math.sin(p * 10) * 4, pScale, right, (right ? 6 : -6) + Math.sin(p * 12) * 3.5, p * 9, 42, false, true);
+          }
+
+          if (p >= 1) finish();
+          else activePenguinRaf = requestAnimationFrame(frame);
+        }
+        activePenguinRaf = requestAnimationFrame(frame);
+      }
+
       const modalRoot = document.getElementById("modal-root");
       function closeModal() {
         activeModal = null;
@@ -2145,7 +2573,7 @@
           modalRoot.innerHTML = `
             <div class="overlay full-canvas">
               <div class="card" style="text-align:center">
-                <img class="mascot-avatar" src="./mascot.jpg" alt="CrossCheck hockey beaver mascot" />
+                <img class="mascot-avatar" src="./mascot.jpg" alt="CrossCheck hockey penguin mascot" />
                 <h2 style="font-size:34px">CrossCheck</h2>
                 <div class="tile-logo">
                   <span style="background:var(--green)">C</span>
@@ -2286,7 +2714,8 @@
           modalRoot.innerHTML = `
             <div class="overlay" data-bg="1">
               <div class="card" style="text-align:center">
-                <img class="mascot-avatar sm" src="./mascot.jpg" alt="CrossCheck hockey beaver mascot" />
+                <img class="mascot-avatar sm" src="./mascot.jpg" alt="CrossCheck hockey penguin mascot" />
+                <button class="replay-skate-btn ${status === "WON" ? "" : "loss"}" id="res-replay-skate">↻ ${status === "WON" ? "Replay Goal Skate" : "Replay Skate"}</button>
                 <h2 style="font-size:30px;color:${color}">${title}</h2>
                 <p>${escHtml(displayPlayerName())} · ${currentPuzzle.day} (Lv ${currentPuzzle.lvl}) · ${escHtml(currentPuzzle.title)}</p>
                 ${postBadge}
@@ -2308,6 +2737,12 @@
                 </div>
               </div>
             </div>`;
+          const replayBtn = document.getElementById("res-replay-skate");
+          if (replayBtn) replayBtn.onclick = () => {
+            const m = status === "WON" ? "WIN" : "LOSS";
+            closeModal();
+            playPenguinAnimation(m, () => openModal("result"));
+          };
           const retryBtn = document.getElementById("res-retry-post");
           if (retryBtn) retryBtn.onclick = () => postResultOnline(lastSolvedCells, status);
           const siBtn = document.getElementById("res-signin");
@@ -2374,7 +2809,7 @@
               const pFilter = (lbFilterCurrent && curPuzzleInWeek) ? currentPuzzle.id : null;
               const rows = buildLeaderboardData(weekSource, pFilter);
               if (!rows.length) {
-                inner = `<div style="text-align:center;padding:18px 12px"><img class="mascot-avatar md" src="./mascot.jpg" alt="CrossCheck hockey beaver mascot" /><p>No games for ${escHtml(activeTab.label)} yet. Finish a puzzle or tap Give Up to claim #1!</p></div>`;
+                inner = `<div style="text-align:center;padding:18px 12px"><img class="mascot-avatar md" src="./mascot.jpg" alt="CrossCheck hockey penguin mascot" /><p>No games for ${escHtml(activeTab.label)} yet. Finish a puzzle or tap Give Up to claim #1!</p></div>`;
               } else {
                 inner = rows.map((row, idx) => {
                   const rank = idx + 1;

@@ -257,7 +257,9 @@ private fun GridleSessionApp(
                                 onOpenWordleRecap = { viewModel.setWordleRecapVisible(true) },
                                 onCloseWordleRecap = { viewModel.setWordleRecapVisible(false) },
                                 onOpenClueWordle = viewModel::openClueWordle,
-                                onCloseClueWordle = viewModel::closeClueWordle
+                                onCloseClueWordle = viewModel::closeClueWordle,
+                                onFinishPenguinAnimation = viewModel::finishPenguinAnimation,
+                                onReplayPenguinAnimation = viewModel::replayPenguinAnimation
                             )
 
                             ActiveScreen.ARCHIVE -> ArchiveScreen(

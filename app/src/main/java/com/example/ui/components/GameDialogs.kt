@@ -32,6 +32,7 @@ import androidx.compose.material.icons.rounded.CloudDone
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Replay
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -591,7 +592,8 @@ fun ResultDialog(
     onShare: () -> Unit,
     onNextPuzzle: () -> Unit,
     onPlayAgain: () -> Unit,
-    onReviewBoard: () -> Unit
+    onReviewBoard: () -> Unit,
+    onReplayAnimation: () -> Unit = {}
 ) {
     val gridleColors = LocalGridleColors.current
     val won = status == PuzzleStatus.WON
@@ -625,12 +627,31 @@ fun ResultDialog(
                     modifier = Modifier.size(76.dp)
                 ) {
                     Image(
-                        painter = painterResource(id = R.drawable.crosscheck_hockey_mascot_1798055179773),
-                        contentDescription = "CrossCheck hockey beaver mascot",
+                        painter = painterResource(id = R.drawable.img_crosscheck_penguin_1798055988067),
+                        contentDescription = "CrossCheck hockey penguin mascot",
                         contentScale = ContentScale.Fit,
                         modifier = Modifier
                             .fillMaxSize()
                             .padding(3.dp)
+                    )
+                }
+                TextButton(
+                    onClick = onReplayAnimation,
+                    modifier = Modifier
+                        .minimumInteractiveComponentSize()
+                        .testTag("result_replay_skate_button")
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Replay,
+                        contentDescription = null,
+                        tint = if (won) gridleColors.wordleGreen else gridleColors.mutedInk,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(
+                        text = if (won) "Replay Goal Skate" else "Replay Skate",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = if (won) gridleColors.wordleGreen else gridleColors.mutedInk
                     )
                 }
                 Text(

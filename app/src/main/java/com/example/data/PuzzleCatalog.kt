@@ -22,51 +22,51 @@ object PuzzleCatalog {
     private const val LAUNCH_DAY = 14 // Monday
 
     val puzzles: List<PuzzleDefinition> = listOf(
-        // Beta #19 — Single regenerated test puzzle featuring the CrossCheck hockey beaver
-        // A={1:FRY, 4:TREE, 5:CROSS, 6:AUNT, 7:NET} | D={1:FRONT, 2:REST, 3:YES, 4:TRUE, 5:CAN}
+        // Beta #20 — Single regenerated test puzzle featuring the CrossCheck hockey penguin
+        // A={1:WHO, 4:SHOW, 5:SPOON, 6:KELP, 7:ICE} | D={1:WHOLE, 2:HOOP, 3:OWN, 4:SPEC, 5:SKI}
         PuzzleDefinition(
-            id = 19,
-            title = "Beta Test #19",
-            editionTag = "Beta #19",
+            id = 20,
+            title = "Beta Test #20",
+            editionTag = "Beta #20",
             difficulty = "Beta Test",
             difficultyLevel = 4,
             dayOfWeekName = "Wednesday",
             dayOffsetFromLaunch = 0,
             gridRows = listOf(
-                "##FRY",
-                "#TREE",
-                "CROSS",
-                "AUNT#",
-                "NET##"
+                "##WHO",
+                "#SHOW",
+                "SPOON",
+                "KELP#",
+                "ICE##"
             ),
             maxChecks = 3,
             maxHints = 2,
-            wordleClueWord = "STICK",
+            wordleClueWord = "SHEET",
             acrossClues = mapOf(
-                1 to "Cook in hot oil, like _____",
-                4 to "Tall plant with a wooden _____",
-                5 to "Hockey move using a raised _____",
-                6 to "Wife of your favorite _____",
-                7 to "Mesh stretched on a tennis _____"
+                1 to "Question word about a _____",
+                4 to "Stage performance or TV _____",
+                5 to "Utensil built for sipping _____",
+                6 to "Tall seaweed waving in the _____",
+                7 to "Frozen water on a hockey _____"
             ),
             downClues = mapOf(
-                1 to "Leading edge facing the _____",
-                2 to "Peaceful _____ after a long day",
-                3 to "Simple word meaning I _____",
-                4 to "Opposite of being _____",
-                5 to "Tin container holding _____"
+                1 to "Every piece, not just a _____",
+                2 to "Target ring where players _____",
+                3 to "Belong to you, not _____",
+                4 to "Short form of a tech _____",
+                5 to "Glide fast down a snowy _____"
             ),
             clueWordleWords = mapOf(
-                "1A" to "CHIPS",
-                "4A" to "TRUNK",
-                "5A" to "STICK",
-                "6A" to "UNCLE",
-                "7A" to "COURT",
-                "1D" to "CROWD",
-                "2D" to "SLEEP",
-                "3D" to "AGREE",
-                "4D" to "FALSE",
-                "5D" to "BEANS"
+                "1A" to "GUEST",
+                "4A" to "DRAMA",
+                "5A" to "BROTH",
+                "6A" to "OCEAN",
+                "7A" to "SHEET",
+                "1D" to "SLICE",
+                "2D" to "SHOOT",
+                "3D" to "OTHER",
+                "4D" to "BRIEF",
+                "5D" to "SLOPE"
             )
         )
     )
