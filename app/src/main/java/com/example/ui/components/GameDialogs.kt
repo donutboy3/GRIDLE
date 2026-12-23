@@ -125,7 +125,7 @@ fun HowToPlayDialog(onDismiss: () -> Unit) {
                 }
 
                 Text(
-                    text = "Every clue in the 5×5 Mini Crossword is missing a key 5-letter word (_____). Tap Wordle on any clue to solve a standard 6-try Wordle and reveal that missing word right inside the clue! You can also solve crossing letters directly. Correct checks are free; only wrong checks count, with 3 per crossword.",
+                    text = "Every clue in the 5×5 Mini Crossword is missing a key 5-letter word (_____). Tap Wordle on any clue to solve a standard 6-try Wordle and reveal that missing word right inside the clue! You can also solve crossing letters directly. Correct checks are free; only wrong checks are tracked with no limit.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -754,7 +754,7 @@ fun ResultDialog(
                 ) {
                     StatBadge(formatTimer(elapsedSeconds), "Time")
                     StatBadge(
-                        if (isZen) "$checksUsed" else "$checksUsed/${puzzle.maxChecks}",
+                        "$checksUsed",
                         "Checks"
                     )
                     StatBadge("$solvedCells/${puzzle.whiteCells.size}", "Cells")

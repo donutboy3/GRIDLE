@@ -591,7 +591,7 @@ class GameViewModel(
         val isWrongGuess = feedbacks.any { it != LetterFeedback.CORRECT }
         val newChecks = if (isWrongGuess) state.checksUsed + 1 else state.checksUsed
         val allSolved = updatedLocked.containsAll(state.puzzle.whiteCells)
-        val outOfChecks = !allSolved && !state.isZenSession && newChecks >= state.puzzle.maxChecks
+        val outOfChecks = false
 
         val newStatus = when {
             allSolved -> PuzzleStatus.WON

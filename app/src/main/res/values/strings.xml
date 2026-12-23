@@ -60,6 +60,8 @@
     <string name="label_stats_distribution">Checks Used Distribution</string>
     <string name="label_stats_empty">Solve a puzzle to start tracking your streaks and check distribution.</string>
     <string name="label_checks_left">%1$d left</string>
+    <string name="label_check_used_singular">1 check</string>
+    <string name="label_checks_used">%1$d checks</string>
     <string name="label_checks_unlimited">Zen ∞</string>
     <string name="label_incomplete_word">Fill all %1$d letters first</string>
     <string name="label_word_solved">Locked in!</string>

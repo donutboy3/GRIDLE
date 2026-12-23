@@ -383,14 +383,14 @@ private fun ArchivePuzzleCard(
                             )
                         }
                         Text(
-                            text = "${savedState.checksUsed}/${puzzle.maxChecks} wrong",
+                            text = "${savedState.checksUsed} wrong",
                             style = MaterialTheme.typography.labelSmall,
                             color = gridleColors.mutedInk
                         )
                     }
                 } else {
                     Text(
-                        text = "${puzzle.clues.size} clues · ${puzzle.maxChecks} wrong checks",
+                        text = "${puzzle.clues.size} clues",
                         style = MaterialTheme.typography.bodySmall,
                         color = gridleColors.mutedInk
                     )

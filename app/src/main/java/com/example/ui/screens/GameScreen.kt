@@ -314,15 +314,15 @@ fun GameScreen(
                             }
                         }
 
-                        val checksColor = when {
-                            state.isZenSession -> gridleColors.activeWordBg
-                            state.checksRemaining <= 1 -> gridleColors.warning.copy(alpha = 0.16f)
-                            else -> gridleColors.wordleGreenSoft
+                        val checksColor = if (state.checksUsed == 0) {
+                            gridleColors.wordleGreenSoft
+                        } else {
+                            MaterialTheme.colorScheme.surfaceVariant
                         }
-                        val checksTextColor = when {
-                            state.isZenSession -> MaterialTheme.colorScheme.onSurface
-                            state.checksRemaining <= 1 -> gridleColors.warning
-                            else -> gridleColors.wordleGreen
+                        val checksTextColor = if (state.checksUsed == 0) {
+                            gridleColors.wordleGreen
+                        } else {
+                            MaterialTheme.colorScheme.onSurface
                         }
                         Surface(
                             shape = RoundedCornerShape(8.dp),
@@ -330,10 +330,10 @@ fun GameScreen(
                             modifier = Modifier.testTag("checks_remaining_pill")
                         ) {
                             Text(
-                                text = if (state.isZenSession) {
-                                    stringResource(R.string.label_checks_unlimited)
+                                text = if (state.checksUsed == 1) {
+                                    stringResource(R.string.label_check_used_singular)
                                 } else {
-                                    stringResource(R.string.label_checks_left, state.checksRemaining)
+                                    stringResource(R.string.label_checks_used, state.checksUsed)
                                 },
                                 style = MaterialTheme.typography.labelMedium,
                                 color = checksTextColor,

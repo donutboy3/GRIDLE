@@ -137,8 +137,8 @@ object WordleEvaluator {
         val timeStr = String.format("%d:%02d", mins, secs)
         val scoreStr = when {
             isZen && won -> "$checksUsed checks (Zen)"
-            won -> "$checksUsed/${puzzle.maxChecks} checks"
-            else -> "X/${puzzle.maxChecks} checks"
+            won -> if (checksUsed == 1) "1 check" else "$checksUsed checks"
+            else -> if (checksUsed == 1) "1 check" else "$checksUsed checks"
         }
         val sb = StringBuilder()
         sb.appendLine("Gridle #${puzzle.id} · ${puzzle.title}")

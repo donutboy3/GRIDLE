@@ -912,7 +912,7 @@
     <div class="status-strip" id="status-strip">
       <div class="pill-group">
         <span class="pill" id="timer-pill">00:00</span>
-        <span class="pill green" id="checks-pill">3 left</span>
+        <span class="pill green" id="checks-pill">0 checks</span>
         <button class="pill wordle-chip" id="wordle-recap-pill" style="display:none">Wordle</button>
       </div>
       <div class="pill-group" id="action-pills">
@@ -1605,7 +1605,7 @@
         if (isWrong) checksUsed++;
 
         const allSolved = currentPuzzle.whiteCells.every(k => locked.has(k));
-        const outOfChecks = !allSolved && !isZenSession && checksUsed >= currentPuzzle.maxChecks;
+        const outOfChecks = false;
         if (allSolved) status = "WON";
         else if (outOfChecks) status = "LOST";
         lastSolvedCells = locked.size;
@@ -1891,7 +1891,7 @@
         const suffix = status === "GAVE_UP" ? " (Gave Up)" : "";
         const score = isZenSession && status === "WON"
           ? `${checksUsed} wrong (Zen)`
-          : status === "WON" ? `${checksUsed}/${currentPuzzle.maxChecks} wrong` : `X/${currentPuzzle.maxChecks} wrong`;
+          : `${checksUsed} wrong`;
         const rows = [];
         for (let r = 0; r < 5; r++) {
           let line = "";
@@ -2037,15 +2037,9 @@
         cwLayout.style.display = "";
         document.getElementById("timer-pill").textContent = formatTimer(elapsedSeconds);
 
-        const checksLeft = Math.max(0, currentPuzzle.maxChecks - checksUsed);
         const checksPill = document.getElementById("checks-pill");
-        if (isZenSession) {
-          checksPill.textContent = "Zen ∞";
-          checksPill.className = "pill zen";
-        } else {
-          checksPill.textContent = `${checksLeft} left`;
-          checksPill.className = `pill ${checksLeft <= 1 ? "warn" : "green"}`;
-        }
+        checksPill.textContent = checksUsed === 1 ? "1 check" : `${checksUsed} checks`;
+        checksPill.className = `pill ${checksUsed === 0 ? "green" : ""}`;
         const recapPill = document.getElementById("wordle-recap-pill");
         if (recapPill) {
           recapPill.style.display = "";
@@ -2250,7 +2244,7 @@
             <div class="overlay" data-bg="1">
               <div class="card">
                 <div class="card-header"><h2>How to Play</h2><button class="icon-btn" data-close="1">✕</button></div>
-                <p>Every clue in the <strong>5×5 Mini Crossword</strong> is missing a key 5-letter word (<strong>_____</strong>). Tap <strong>Wordle</strong> on any clue to solve a standard 6-try Wordle and reveal that missing word right inside the clue! You can also solve crossing letters directly. Correct checks are free; only wrong checks count (3 per crossword).</p>
+                <p>Every clue in the <strong>5×5 Mini Crossword</strong> is missing a key 5-letter word (<strong>_____</strong>). Tap <strong>Wordle</strong> on any clue to solve a standard 6-try Wordle and reveal that missing word right inside the clue! You can also solve crossing letters directly. Correct checks are free; only wrong checks are tracked with no limit.</p>
                 <div class="divider"></div>
                 <p><strong style="color:var(--green)">Green:</strong> Locked right into the grid — solves crossing clues too!</p>
                 <p><strong style="color:var(--yellow)">Yellow:</strong> Letter belongs somewhere else in that word.</p>
@@ -2330,7 +2324,7 @@
                 <div class="result-grid">${sqHtml}</div>
                 <div class="stats-grid">
                   <div><div class="stat-num">${formatTimer(elapsedSeconds)}</div><div class="stat-lbl">Time</div></div>
-                  <div><div class="stat-num">${isZenSession ? checksUsed : `${checksUsed}/${currentPuzzle.maxChecks}`}</div><div class="stat-lbl">Wrong</div></div>
+                  <div><div class="stat-num">${checksUsed}</div><div class="stat-lbl">Checks</div></div>
                   <div><div class="stat-num">${lastSolvedCells}/${currentPuzzle.whiteCells.length}</div><div class="stat-lbl">Cells</div></div>
                   <div><div class="stat-num">${st.streak}</div><div class="stat-lbl">Streak</div></div>
                 </div>
@@ -2560,7 +2554,7 @@
                   ${isT ? `<span class="tag" style="background:var(--green);color:#fff">TODAY</span>` : ""}
                 </div>
                 <div style="font-weight:800;font-size:15px;margin-top:2px">${pub ? p.title : `${p.day} Edition`}</div>
-                <div style="font-size:12px;color:var(--muted)">${pub ? (saved ? `${saved.checksUsed}/${p.maxChecks} wrong · ${formatTimer(saved.elapsedSeconds || 0)}` : `${p.clues.length} clues · ${p.maxChecks} wrong checks`) : `Publishes ${formatPublishDate(p)}`}</div>
+                <div style="font-size:12px;color:var(--muted)">${pub ? (saved ? `${saved.checksUsed} wrong · ${formatTimer(saved.elapsedSeconds || 0)}` : `${p.clues.length} clues`) : `Publishes ${formatPublishDate(p)}`}</div>
               </div>
               <div style="font-size:18px;font-weight:800;color:${won ? "var(--green)" : "var(--muted)"}">${!pub ? "🔒" : won ? "✓" : "▶"}</div>
             </button>`;
