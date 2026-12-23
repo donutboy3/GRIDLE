@@ -3,6 +3,8 @@ package com.example.ui.screens
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -33,9 +35,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.ScrollableTabRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -166,6 +168,41 @@ private fun buildLeaderboard(
         )
 }
 
+private data class WeekTab(
+    val weekIndex: Int?, // null = All Time
+    val label: String,
+    val subtitle: String
+)
+
+private fun buildWeekTabs(items: List<OnlineGameResult>): List<WeekTab> {
+    val currentWeek = PuzzleCatalog.currentWeekIndex()
+    val weeks = mutableSetOf<Int>()
+    for (w in 0..currentWeek) weeks.add(w)
+    for (r in items) {
+        val p = PuzzleCatalog.getPuzzleById(r.puzzleId.toInt())
+        weeks.add(PuzzleCatalog.weekIndexForPuzzle(p))
+    }
+    val ordered = weeks.sortedDescending().map { w ->
+        val ago = currentWeek - w
+        val label = when {
+            ago == 0 -> "This Week"
+            ago == 1 -> "Last Week"
+            ago > 1 -> "Wk ${w + 1}"
+            else -> "Wk ${w + 1}"
+        }
+        WeekTab(
+            weekIndex = w,
+            label = label,
+            subtitle = "Week ${w + 1} · ${PuzzleCatalog.formatWeekRange(w)}"
+        )
+    }
+    return ordered + WeekTab(
+        weekIndex = null,
+        label = "All Time",
+        subtitle = "All published weeks"
+    )
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FeedScreen(
@@ -178,8 +215,17 @@ fun FeedScreen(
 ) {
     BackHandler(onBack = onBack)
     val gridleColors = LocalGridleColors.current
-    var selectedTab by remember { mutableIntStateOf(0) } // 0 = Leaderboard, 1 = Recent Feed
+    val feedItems = (feedState as? FeedUiState.Success)?.items.orEmpty()
+    val weekTabs = remember(feedItems) { buildWeekTabs(feedItems) }
+    var selectedWeekIdx by remember { mutableIntStateOf(0) } // 0 = This Week
+    var showRecentFeed by remember { mutableStateOf(false) }
     var filterCurrentPuzzle by remember { mutableStateOf(false) }
+    val safeWeekIdx = selectedWeekIdx.coerceIn(0, (weekTabs.size - 1).coerceAtLeast(0))
+    val activeWeekTab = weekTabs.getOrNull(safeWeekIdx)
+    val currentPuzzleWeek = remember(currentPuzzleId) {
+        PuzzleCatalog.weekIndexForPuzzle(PuzzleCatalog.getPuzzleById(currentPuzzleId))
+    }
+    val currentPuzzleInActiveWeek = activeWeekTab?.weekIndex == null || activeWeekTab.weekIndex == currentPuzzleWeek
 
     Scaffold(
         containerColor = gridleColors.canvas,
@@ -218,43 +264,70 @@ fun FeedScreen(
                     .widthIn(max = 680.dp)
             ) {
                 if (feedState != FeedUiState.RequiresSignIn) {
-                    TabRow(
-                        selectedTabIndex = selectedTab,
+                    ScrollableTabRow(
+                        selectedTabIndex = safeWeekIdx,
                         containerColor = gridleColors.canvas,
-                        contentColor = gridleColors.wordleGreen
+                        contentColor = gridleColors.wordleGreen,
+                        edgePadding = 12.dp
                     ) {
-                        Tab(
-                            selected = selectedTab == 0,
-                            onClick = { selectedTab = 0 },
-                            text = { Text("Leaderboard", fontWeight = FontWeight.SemiBold) },
-                            modifier = Modifier.testTag("feed_tab_leaderboard")
-                        )
-                        Tab(
-                            selected = selectedTab == 1,
-                            onClick = { selectedTab = 1 },
-                            text = { Text("Recent Feed", fontWeight = FontWeight.SemiBold) },
-                            modifier = Modifier.testTag("feed_tab_recent")
+                        weekTabs.forEachIndexed { idx, tab ->
+                            Tab(
+                                selected = idx == safeWeekIdx,
+                                onClick = {
+                                    selectedWeekIdx = idx
+                                    val w = tab.weekIndex
+                                    if (w != null && w != currentPuzzleWeek) {
+                                        filterCurrentPuzzle = false
+                                    }
+                                },
+                                text = {
+                                    Text(
+                                        text = tab.label,
+                                        fontWeight = if (idx == safeWeekIdx) FontWeight.Bold else FontWeight.Medium,
+                                        maxLines = 1
+                                    )
+                                },
+                                modifier = Modifier.testTag("feed_week_tab_${tab.weekIndex ?: "all"}")
+                            )
+                        }
+                    }
+
+                    if (activeWeekTab != null) {
+                        Text(
+                            text = activeWeekTab.subtitle,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = gridleColors.mutedInk,
+                            modifier = Modifier.padding(start = 16.dp, top = 8.dp)
                         )
                     }
 
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState())
                             .padding(horizontal = 16.dp, vertical = 6.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         FilterChip(
-                            selected = !filterCurrentPuzzle,
-                            onClick = { filterCurrentPuzzle = false },
-                            label = { Text("All Puzzles") },
-                            modifier = Modifier.testTag("feed_filter_all")
+                            selected = !showRecentFeed,
+                            onClick = { showRecentFeed = false },
+                            label = { Text("Leaderboard") },
+                            modifier = Modifier.testTag("feed_tab_leaderboard")
                         )
                         FilterChip(
-                            selected = filterCurrentPuzzle,
-                            onClick = { filterCurrentPuzzle = true },
-                            label = { Text("Puzzle #$currentPuzzleId") },
-                            modifier = Modifier.testTag("feed_filter_current")
+                            selected = showRecentFeed,
+                            onClick = { showRecentFeed = true },
+                            label = { Text("Recent Feed") },
+                            modifier = Modifier.testTag("feed_tab_recent")
                         )
+                        if (currentPuzzleInActiveWeek) {
+                            FilterChip(
+                                selected = filterCurrentPuzzle,
+                                onClick = { filterCurrentPuzzle = !filterCurrentPuzzle },
+                                label = { Text("Puzzle #$currentPuzzleId") },
+                                modifier = Modifier.testTag("feed_filter_current")
+                            )
+                        }
                     }
                 }
 
@@ -342,26 +415,39 @@ fun FeedScreen(
                     }
 
                     is FeedUiState.Success -> {
-                        if (selectedTab == 0) {
-                            val rankings = remember(feedState.items, filterCurrentPuzzle, currentPuzzleId) {
+                        val weekFilteredItems = remember(feedState.items, activeWeekTab?.weekIndex) {
+                            val targetWeek = activeWeekTab?.weekIndex
+                            if (targetWeek == null) {
+                                feedState.items
+                            } else {
+                                feedState.items.filter { entry ->
+                                    val p = PuzzleCatalog.getPuzzleById(entry.puzzleId.toInt())
+                                    PuzzleCatalog.weekIndexForPuzzle(p) == targetWeek
+                                }
+                            }
+                        }
+
+                        if (!showRecentFeed) {
+                            val puzzleFilter = if (filterCurrentPuzzle && currentPuzzleInActiveWeek) currentPuzzleId else null
+                            val rankings = remember(weekFilteredItems, puzzleFilter) {
                                 buildLeaderboard(
-                                    items = feedState.items,
-                                    puzzleIdFilter = if (filterCurrentPuzzle) currentPuzzleId else null
+                                    items = weekFilteredItems,
+                                    puzzleIdFilter = puzzleFilter
                                 )
                             }
                             if (rankings.isEmpty()) {
-                                EmptyLeaderboardState()
+                                EmptyLeaderboardState(activeWeekTab?.label ?: "this week")
                             } else {
                                 LazyColumn(
                                     modifier = Modifier.fillMaxSize(),
-                                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+                                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                                     verticalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
                                     itemsIndexed(rankings, key = { _, row -> row.userId }) { idx, row ->
                                         LeaderboardCard(
                                             rank = idx + 1,
                                             row = row,
-                                            isSinglePuzzle = filterCurrentPuzzle,
+                                            isSinglePuzzle = puzzleFilter != null,
                                             isMine = row.userId == currentUserId
                                         )
                                     }
@@ -369,20 +455,20 @@ fun FeedScreen(
                                 }
                             }
                         } else {
-                            val visibleItems = remember(feedState.items, filterCurrentPuzzle, currentPuzzleId) {
-                                if (filterCurrentPuzzle) {
-                                    feedState.items.filter { it.puzzleId.toInt() == currentPuzzleId }
+                            val visibleItems = remember(weekFilteredItems, filterCurrentPuzzle, currentPuzzleId, currentPuzzleInActiveWeek) {
+                                if (filterCurrentPuzzle && currentPuzzleInActiveWeek) {
+                                    weekFilteredItems.filter { it.puzzleId.toInt() == currentPuzzleId }
                                 } else {
-                                    feedState.items
+                                    weekFilteredItems
                                 }
                             }
 
                             if (visibleItems.isEmpty()) {
-                                EmptyLeaderboardState()
+                                EmptyLeaderboardState(activeWeekTab?.label ?: "this week")
                             } else {
                                 LazyColumn(
                                     modifier = Modifier.fillMaxSize(),
-                                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+                                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                                     verticalArrangement = Arrangement.spacedBy(10.dp)
                                 ) {
                                     items(
@@ -407,7 +493,7 @@ fun FeedScreen(
 }
 
 @Composable
-private fun EmptyLeaderboardState() {
+private fun EmptyLeaderboardState(scopeLabel: String) {
     val gridleColors = LocalGridleColors.current
     Column(
         modifier = Modifier
@@ -424,7 +510,7 @@ private fun EmptyLeaderboardState() {
         )
         Spacer(modifier = Modifier.height(10.dp))
         Text(
-            text = "No games posted yet",
+            text = "No games for $scopeLabel yet",
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurface
         )

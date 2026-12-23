@@ -585,6 +585,25 @@ object PuzzleCatalog {
         else -> "Daily"
     }
 
+    /** 0-based week index (Mon–Sun) from launch epoch. */
+    fun weekIndexForPuzzle(puzzle: PuzzleDefinition): Int =
+        (puzzle.dayOffsetFromLaunch / 7).coerceAtLeast(0)
+
+    /** 0-based current published week index. */
+    fun currentWeekIndex(todayOffset: Int = daysSinceLaunch()): Int {
+        val raw = (todayOffset / 7).coerceAtLeast(0)
+        val maxKnown = puzzles.maxOfOrNull { weekIndexForPuzzle(it) } ?: 0
+        return raw.coerceAtMost(maxKnown)
+    }
+
+    /** Formats a week's Mon–Sun date span, e.g. "Dec 21 – Dec 27". */
+    fun formatWeekRange(weekIndex: Int): String {
+        val fmt = SimpleDateFormat("MMM d", Locale.getDefault())
+        val start = launchCalendar().apply { add(Calendar.DAY_OF_MONTH, weekIndex * 7) }
+        val end = launchCalendar().apply { add(Calendar.DAY_OF_MONTH, weekIndex * 7 + 6) }
+        return "${fmt.format(start.time)} – ${fmt.format(end.time)}"
+    }
+
     val defaultPuzzleId: Int
         get() = getTodayPuzzle().id
 

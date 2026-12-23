@@ -611,9 +611,15 @@
     .switch.on::after { transform: translateX(18px); }
     .result-grid { display: grid; grid-template-columns: repeat(5, 20px); gap: 4px; margin: 4px auto; }
     .result-sq { width: 20px; height: 20px; border-radius: 4px; }
-    .tabs { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--outline-soft); }
+    .tabs {
+      display: flex; overflow-x: auto; gap: 4px;
+      border-bottom: 1px solid var(--outline-soft);
+      scrollbar-width: none;
+    }
+    .tabs::-webkit-scrollbar { display: none; }
     .tab-btn {
-      padding: 10px 8px; font-weight: 700; font-size: 13px; color: var(--muted);
+      flex: 0 0 auto; white-space: nowrap;
+      padding: 10px 12px; font-weight: 700; font-size: 13px; color: var(--muted);
       border-bottom: 2.5px solid transparent; transition: color 0.15s, border-color 0.15s;
     }
     .tab-btn.active { color: var(--green); border-bottom-color: var(--green); }
@@ -963,6 +969,7 @@
       let authError = "";
       let lbTab = "board"; // board | feed
       let lbFilterCurrent = false;
+      let lbSelectedWeek = "current"; // "current" | number | "all"
       let unsubFeed = null;
 
       function escHtml(s) {
@@ -1406,11 +1413,42 @@
         }).total;
       }
 
-      function buildLeaderboardData(puzzleIdFilter) {
+      function weekIndexForPuzzle(p) {
+        return Math.max(0, Math.floor((p.off || 0) / 7));
+      }
+      function currentWeekIndex() {
+        const raw = Math.max(0, Math.floor(daysSinceLaunch() / 7));
+        const maxKnown = Math.max(...PUZZLES.map(weekIndexForPuzzle));
+        return Math.min(raw, maxKnown);
+      }
+      function formatWeekRange(w) {
+        const fmt = d => d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+        const start = new Date(LAUNCH_Y, LAUNCH_M, LAUNCH_D + w * 7);
+        const end = new Date(LAUNCH_Y, LAUNCH_M, LAUNCH_D + w * 7 + 6);
+        return `${fmt(start)} – ${fmt(end)}`;
+      }
+      function buildWeekTabs() {
+        const cur = currentWeekIndex();
+        const set = new Set();
+        for (let w = 0; w <= cur; w++) set.add(w);
+        for (const r of cloudFeed) {
+          const p = PUZZLES.find(x => x.id === Number(r.puzzleId));
+          if (p) set.add(weekIndexForPuzzle(p));
+        }
+        const sorted = [...set].sort((a, b) => b - a).map(w => {
+          const ago = cur - w;
+          const label = ago === 0 ? "This Week" : ago === 1 ? "Last Week" : `Wk ${w + 1}`;
+          return { key: String(w), weekIndex: w, label, subtitle: `Week ${w + 1} · ${formatWeekRange(w)}` };
+        });
+        sorted.push({ key: "all", weekIndex: null, label: "All Time", subtitle: "All published weeks" });
+        return sorted;
+      }
+
+      function buildLeaderboardData(sourceList, puzzleIdFilter) {
         const map = new Map();
         const source = puzzleIdFilter != null
-          ? cloudFeed.filter(x => Number(x.puzzleId) === Number(puzzleIdFilter))
-          : cloudFeed;
+          ? sourceList.filter(x => Number(x.puzzleId) === Number(puzzleIdFilter))
+          : sourceList;
         for (const r of source) {
           if (!map.has(r.userId)) map.set(r.userId, []);
           map.get(r.userId).push(r);
@@ -1851,14 +1889,30 @@
                 <button class="btn primary" id="lb-signin">Sign in with Google</button>
               </div>`;
           } else {
+            const weekTabs = buildWeekTabs();
+            const curWk = currentWeekIndex();
+            let activeKey = lbSelectedWeek === "current" ? String(curWk) : String(lbSelectedWeek);
+            let activeTab = weekTabs.find(t => t.key === activeKey) || weekTabs[0];
+            const curPuzzleWeek = weekIndexForPuzzle(currentPuzzle);
+            const curPuzzleInWeek = activeTab.weekIndex === null || activeTab.weekIndex === curPuzzleWeek;
+            if (!curPuzzleInWeek) lbFilterCurrent = false;
+
+            const weekSource = activeTab.weekIndex === null
+              ? cloudFeed
+              : cloudFeed.filter(r => {
+                  const p = PUZZLES.find(x => x.id === Number(r.puzzleId));
+                  return p && weekIndexForPuzzle(p) === activeTab.weekIndex;
+                });
+
             const tabs = `
               <div class="tabs">
-                <button class="tab-btn ${lbTab === "board" ? "active" : ""}" id="tab-board">Leaderboard</button>
-                <button class="tab-btn ${lbTab === "feed" ? "active" : ""}" id="tab-feed">Recent Feed</button>
+                ${weekTabs.map(t => `<button class="tab-btn ${t.key === activeTab.key ? "active" : ""}" data-lbwk="${t.key}">${t.label}</button>`).join("")}
               </div>
+              <div style="font-size:11px;font-weight:700;color:var(--muted);margin-top:-4px">${activeTab.subtitle}</div>
               <div class="chip-row">
-                <button class="chip ${!lbFilterCurrent ? "active" : ""}" id="chip-all">All Puzzles</button>
-                <button class="chip ${lbFilterCurrent ? "active" : ""}" id="chip-cur">Puzzle #${currentPuzzle.id}</button>
+                <button class="chip ${lbTab === "board" ? "active" : ""}" id="tab-board">Leaderboard</button>
+                <button class="chip ${lbTab === "feed" ? "active" : ""}" id="tab-feed">Recent Feed</button>
+                ${curPuzzleInWeek ? `<button class="chip ${lbFilterCurrent ? "active" : ""}" id="chip-cur">Puzzle #${currentPuzzle.id}</button>` : ""}
               </div>`;
 
             let inner = "";
@@ -1867,15 +1921,16 @@
             } else if (cloudFeedState === "ERROR") {
               inner = `<div class="cloud-badge warn" style="width:100%;padding:12px">${escHtml(cloudFeedError)}</div>`;
             } else if (lbTab === "board") {
-              const rows = buildLeaderboardData(lbFilterCurrent ? currentPuzzle.id : null);
+              const pFilter = (lbFilterCurrent && curPuzzleInWeek) ? currentPuzzle.id : null;
+              const rows = buildLeaderboardData(weekSource, pFilter);
               if (!rows.length) {
-                inner = `<p style="text-align:center;padding:22px">No games posted yet. Finish a puzzle or tap Give Up to claim #1!</p>`;
+                inner = `<p style="text-align:center;padding:22px">No games for ${escHtml(activeTab.label)} yet. Finish a puzzle or tap Give Up to claim #1!</p>`;
               } else {
                 inner = rows.map((row, idx) => {
                   const rank = idx + 1;
                   const mine = row.userId === cloudUser.uid;
                   const rCls = rank === 1 ? "r1" : rank === 2 ? "r2" : rank === 3 ? "r3" : "";
-                  const chips = lbFilterCurrent
+                  const chips = pFilter != null
                     ? `<span class="mini-chip">${row.wins ? "Solved" : "Cells"} <b>${row.wins ? "✓" : `${row.bestSolved}/${row.totalCells}`}</b></span>
                        <span class="mini-chip">Wrong <b>${row.avgChecks}</b></span>
                        <span class="mini-chip">Time <b>${formatTimer(row.bestTime || 0)}</b></span>`
@@ -1896,11 +1951,11 @@
                 }).join("");
               }
             } else {
-              const items = lbFilterCurrent
-                ? cloudFeed.filter(x => Number(x.puzzleId) === Number(currentPuzzle.id))
-                : cloudFeed;
+              const items = (lbFilterCurrent && curPuzzleInWeek)
+                ? weekSource.filter(x => Number(x.puzzleId) === Number(currentPuzzle.id))
+                : weekSource;
               if (!items.length) {
-                inner = `<p style="text-align:center;padding:22px">No games posted yet.</p>`;
+                inner = `<p style="text-align:center;padding:22px">No games for ${escHtml(activeTab.label)} yet.</p>`;
               } else {
                 inner = items.map(r => {
                   const mine = r.userId === cloudUser.uid;
@@ -1927,7 +1982,7 @@
                 }).join("");
               }
             }
-            body = `${tabs}<div style="display:flex;flex-direction:column;gap:8px;max-height:56dvh;overflow-y:auto">${inner}</div>`;
+            body = `${tabs}<div style="display:flex;flex-direction:column;gap:8px;max-height:54dvh;overflow-y:auto">${inner}</div>`;
           }
           modalRoot.innerHTML = `
             <div class="overlay" data-bg="1">
@@ -1938,14 +1993,15 @@
             </div>`;
           const lbSi = document.getElementById("lb-signin");
           if (lbSi) lbSi.onclick = triggerGoogleSignIn;
+          modalRoot.querySelectorAll("[data-lbwk]").forEach(btn => {
+            btn.onclick = () => { lbSelectedWeek = btn.dataset.lbwk; openModal("leaderboard"); };
+          });
           const tb = document.getElementById("tab-board");
           if (tb) tb.onclick = () => { lbTab = "board"; openModal("leaderboard"); };
           const tf = document.getElementById("tab-feed");
           if (tf) tf.onclick = () => { lbTab = "feed"; openModal("leaderboard"); };
-          const ca = document.getElementById("chip-all");
-          if (ca) ca.onclick = () => { lbFilterCurrent = false; openModal("leaderboard"); };
           const cc = document.getElementById("chip-cur");
-          if (cc) cc.onclick = () => { lbFilterCurrent = true; openModal("leaderboard"); };
+          if (cc) cc.onclick = () => { lbFilterCurrent = !lbFilterCurrent; openModal("leaderboard"); };
           modalRoot.querySelectorAll("[data-del]").forEach(btn => {
             btn.onclick = async () => {
               try {
