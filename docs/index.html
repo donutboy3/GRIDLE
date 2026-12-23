@@ -963,7 +963,8 @@
   <script>
     (() => {
       // ============================================================
-      // 14 Verified 5x5 Daily Puzzles (2 complete Mon-Sun weeks)
+      // Beta single-puzzle mode (regenerated per change for testing)
+      // Every clue uses a load-bearing, essential 5-letter Wordle word
       // Launch epoch: Monday, December 14, 2026 (dayOffset = 0)
       // ============================================================
       const LAUNCH_Y = 2026, LAUNCH_M = 11, LAUNCH_D = 14; // Month 0-indexed: Dec = 11
@@ -971,62 +972,11 @@
       const TIER_COLOR = { 1: "#538D4E", 2: "#4F9A6E", 3: "#7FA35C", 4: "#D18A27", 5: "#D17D38", 6: "#C85B40", 7: "#C14949" };
 
       const RAW_PUZZLES = [
-        { id:1, title:"Quiet Hours", tag:"Mon · Lv 1", lvl:1, day:"Monday", off:0, maxChecks:3, maxHints:2,
-          rows:["##SET","GRAVE","RULER","ALARM","BED##"],
-          a:{1:"Part of a tennis _____",4:"Very _____ expression",6:"Tool for drawing straight _____",7:"_____ sound that wakes you up",8:"Furniture you _____ on"},
-          d:{1:"Bowl of _____ lettuce and veggies",2:"At any _____ at all",3:"A college _____ or semester",4:"Take _____ with your hand",5:"A _____ to follow"}, cw:{"1A":"MATCH","4A":"STERN","6A":"LINES","7A":"CLOCK","8A":"SLEEP","1D":"FRESH","2D":"POINT","3D":"CLASS","4D":"QUICK","5D":"GUIDE"} },
-        { id:2, title:"Robin Hood", tag:"Tue · Lv 2", lvl:2, day:"Tuesday", off:1, maxChecks:3, maxHints:2,
-          rows:["#PAR#","ARROW","ROGUE","MOUNT","#FED#"],
-          a:{1:"Standard _____ on a golf hole",4:"Projectile _____ from a bow",6:"Mischievous _____",7:"_____ onto a horse",8:"Gave _____ to"},
-          d:{1:"_____ that settles a case",2:"_____ over a disagreement",3:"_____ like a ring or coin",4:"Where a _____ sleeve goes",5:"Soaked from the _____"}, cw:{"1A":"SCORE","4A":"FIRED","6A":"THIEF","7A":"CLIMB","8A":"LUNCH","1D":"FACTS","2D":"FIGHT","3D":"SHAPE","4D":"SHIRT","5D":"STORM"} },
-        { id:3, title:"Safari Dusk", tag:"Wed · Lv 3", lvl:3, day:"Wednesday", off:2, maxChecks:3, maxHints:2,
-          rows:["SAW##","LIONS","ADMIT","PEACE","##NEW"],
-          a:{1:"Toothed shop _____, or caught sight of",4:"Prideful savanna _____",7:"Confess the _____",8:"_____ after a truce",9:"_____ out of the box"},
-          d:{1:"High-five _____",2:"Trusted right-hand _____",3:"_____ heroine",5:"Warm and _____",6:"Slow-simmered comfort _____"}, cw:{"1A":"BLADE","4A":"BEAST","7A":"TRUTH","8A":"QUIET","9A":"FRESH","1D":"SOUND","2D":"AGENT","3D":"ADULT","5D":"SWEET","6D":"BROTH"} },
-        { id:4, title:"Ski Lodge", tag:"Thu · Lv 4", lvl:4, day:"Thursday", off:3, maxChecks:3, maxHints:2,
-          rows:["##POP","SLOPE","TOWEL","EVENT","PER##"],
-          a:{1:"Balloon burst or _____ drink",4:"Run for skiers, or a line's _____",6:"Bath _____ thrown in when conceding",7:"Highlighted date on a _____",8:"Rate connector, as in _____ hour"},
-          d:{1:"Grid _____ or math exponent",2:"_____ for business",3:"Bombard with _____ balls",4:"One _____ unit on a staircase",5:"Zero, on a tennis _____"}, cw:{"1A":"FIZZY","4A":"ANGLE","6A":"CLOTH","7A":"CHART","8A":"MILES","1D":"FORCE","2D":"READY","3D":"SNOWY","4D":"STAIR","5D":"COURT"} },
-        { id:5, title:"Encore!", tag:"Fri · Lv 5", lvl:5, day:"Friday", off:4, maxChecks:3, maxHints:2,
-          rows:["ELDER","REEL#","AGAIN","#ALTO","ALTER"],
-          a:{1:"Council senior, or _____ bush",5:"Angler's spool, or lively _____",6:"Curtain-call plea to perform _____",8:"Harmony _____ below soprano",9:"Hem, as a pair of _____"},
-          d:{1:"Pitcher's key stat, or an _____",2:"_____ of any statute",3:"Handed out a _____ hand",4:"Inner-circle _____ group",7:"Paired negative _____"}, cw:{"1A":"BERRY","5A":"DANCE","6A":"TWICE","8A":"VOICE","9A":"PANTS","1D":"EPOCH","2D":"CLEAR","3D":"FRESH","4D":"UPPER","7D":"TERMS"} },
-        { id:6, title:"Gallery Walk", tag:"Sat · Lv 6", lvl:6, day:"Saturday", off:5, maxChecks:3, maxHints:2,
-          rows:["##ELF","#TRIO","FRAME","EASE#","EYE##"],
-          a:{1:"Mischievous folklore _____",4:"_____ chord lineup, maybe",5:"Curator's edge around a _____",6:"Calm, unfussed _____",7:"_____ center of a hurricane"},
-          d:{1:"_____ from the record",2:"_____ note in a gimlet",3:"Storybook _____",4:"Waiter's flat _____",5:"Flat service _____"}, cw:{"1A":"FAIRY","4A":"THREE","5A":"PHOTO","6A":"GRACE","7A":"STILL","1D":"CLEAR","2D":"ZESTY","3D":"RIVAL","4D":"PLATE","5D":"PRICE"} },
-        { id:7, title:"Matinee", tag:"Sun · Lv 7", lvl:7, day:"Sunday", off:6, maxChecks:3, maxHints:2,
-          rows:["BUD##","OPERA","SOLAR","SNAKE","##YEA"],
-          a:{1:"Dormant flower on a _____",4:"Aria _____, or a web browser",7:"Driven by _____ fusion",8:"Winding _____, or plumber's tool",9:"Roll-call nod in _____ halls"},
-          d:{1:"_____ stage hurdle, to gamers",2:"Preposition opening a _____",3:"Airport _____ board dread",5:"Pitch angle, or _____ sweep",6:"Length times _____"}, cw:{"1A":"PLANT","4A":"HOUSE","7A":"SUNNY","8A":"COILS","9A":"STONE","1D":"FINAL","2D":"FABLE","3D":"PLANE","5D":"LEAFY","6D":"WIDTH"} },
-        { id:8, title:"First Flight", tag:"Mon · Lv 1", lvl:1, day:"Monday", off:7, maxChecks:3, maxHints:2,
-          rows:["#FAN#","PILOT","UNITE","TAKEN","#LED#"],
-          a:{1:"Cooling office _____",4:"Person who flies a _____",6:"_____ together as one team",7:"Already occupied, like a _____",8:"Showed the _____ forward"},
-          d:{1:"Last _____ of a championship",2:"Sharing the same _____",3:"_____ down as a reminder",4:"_____ something gently down",5:"Number of fingers on two _____"}, cw:{"1A":"BLADE","4A":"PLANE","6A":"MERGE","7A":"CHAIR","8A":"TRAIL","1D":"ROUND","2D":"TRAIT","3D":"WROTE","4D":"PLACE","5D":"HANDS"} },
-        { id:9, title:"Harbor Table", tag:"Tue · Lv 2", lvl:2, day:"Tuesday", off:8, maxChecks:3, maxHints:2,
-          rows:["#COD#","TOWER","OUNCE","PLEAD","#DRY#"],
-          a:{1:"Classic _____ and chips catch",4:"Tall landmark like Big Ben's _____",6:"Small unit of weight (1/16 _____)",7:"Ask earnestly in _____",8:"No longer _____ or damp"},
-          d:{1:"_____ have been able to",2:"Person holding the deed or _____",3:"Slow _____ over time",4:"Highest _____ or spinning toy",5:"_____ of a ripe strawberry"}, cw:{"1A":"FRIED","4A":"CLOCK","6A":"POUND","7A":"COURT","8A":"MOIST","1D":"MIGHT","2D":"TITLE","3D":"WASTE","4D":"POINT","5D":"COLOR"} },
-        { id:10, title:"Low Tide", tag:"Wed · Lv 3", lvl:3, day:"Wednesday", off:9, maxChecks:3, maxHints:2,
-          rows:["ARC##","GIRL#","OCEAN","#HATE","##MET"],
-          a:{1:"Bridge or rainbow _____",4:"_____ heroine of a tale",6:"Deep salty _____ on the coast",8:"Strong opposite of _____",9:"Shook _____ for the first time"},
-          d:{1:"Many _____ in the past",2:"Decadent, like dark _____",3:"_____ layer at the top of milk",5:"Missing the _____ bus",7:"What remains after _____"}, cw:{"1A":"SWEEP","4A":"YOUNG","6A":"WATER","8A":"ADORE","9A":"HANDS","1D":"YEARS","2D":"FUDGE","3D":"SWEET","5D":"EARLY","7D":"TAXES"} },
-        { id:11, title:"Rainy Mood", tag:"Thu · Lv 4", lvl:4, day:"Thursday", off:10, maxChecks:3, maxHints:2,
-          rows:["ANGRY","CURE#","TRAIT","#SIGH","PENNY"],
-          a:{1:"Flushed with _____ clouds, mood-wise",5:"Fix for a complaint, or preserve _____",6:"Inherited from your _____",8:"Audible _____ of relief",9:"Wishing-well _____ toss"},
-          d:{1:"Part of a _____ bill",2:"Hospital _____ mainstay",3:"Streak in cut _____",4:"Stretch on the _____",7:"_____ possessive, to Shakespeare"}, cw:{"1A":"STORM","5A":"MEATS","6A":"GENES","8A":"SOUND","9A":"COINS","1D":"STAGE","2D":"WARDS","3D":"WOODS","4D":"CROWN","7D":"OLDEN"} },
-        { id:12, title:"Studio Desk", tag:"Fri · Lv 5", lvl:5, day:"Friday", off:11, maxChecks:3, maxHints:2,
-          rows:["##TAB","#FACE","PASTE","ARTS#","WEE##"],
-          a:{1:"Keep it open for the _____",4:"Meet head-on, or _____ front",5:"_____ from the clipboard",6:"Liberal _____ major",7:"_____-sized, in Scotland"},
-          d:{1:"Knack for picking good _____",2:"Statute entries, or curtain _____",3:"_____ architect",4:"Rider's _____",5:"Velvet _____ rival on a cat"}, cw:{"1A":"DRINK","4A":"CLOCK","5A":"STICK","6A":"STUDY","7A":"SMALL","1D":"STYLE","2D":"PLAYS","3D":"HONEY","4D":"TRAIN","5D":"GLOVE"} },
-        { id:13, title:"Daily Note", tag:"Sat · Lv 6", lvl:6, day:"Saturday", off:12, maxChecks:3, maxHints:2,
-          rows:["TIP##","ORES#","TODAY","#NAME","##LET"],
-          a:{1:"Slight tilt, or _____ on the check",4:"Raw seams beneath the _____",6:"_____ issue stamped on the masthead",8:"_____ line at the end of a piece",9:"Do-over _____ in tennis"},
-          d:{1:"Wee one, or _____ tally",2:"_____ flat, or pump at the gym",3:"_____ crank driver, or sustain bar",5:"Dead ringer, totally _____",7:"_____ so"}, cw:{"1A":"EXTRA","4A":"MINES","6A":"DAILY","8A":"TITLE","9A":"SERVE","1D":"QUICK","2D":"PRESS","3D":"BIKES","5D":"MATCH","7D":"STILL"} },
-        { id:14, title:"Stagecraft", tag:"Sun · Lv 7", lvl:7, day:"Sunday", off:13, maxChecks:3, maxHints:2,
-          rows:["#FUR#","MONEY","ALIVE","PIOUS","#ONE#"],
-          a:{1:"Fine _____ that needs no loom",4:"Backbone of a bid; idiomatically _____",6:"Still showing a steady _____",7:"Given to _____ observance",8:"_____ digit before two"},
-          d:{1:"Tall _____ volume of loose leaves",2:"_____ pact, or set combine",3:"Skits, songs, and spotlight _____",4:"Projection on flat _____",5:"_____ carried"}, cw:{"1A":"COATS","4A":"TALKS","6A":"PULSE","7A":"FAITH","8A":"FIRST","1D":"BOUND","2D":"JOINT","3D":"STAGE","4D":"PAPER","5D":"VOTES"} }
+        { id:15, title:"Beta Test #15", tag:"Beta #15", lvl:4, day:"Wednesday", off:0, maxChecks:3, maxHints:2,
+          rows:["#MET#","BOARD","ANGER","RELAY","#YET#"],
+          a:{1:"Had a _____ with",4:"Surface for writing with _____",6:"Strong feeling like _____",7:"Pass along, like a _____",8:"Meaning up _____ now"},
+          d:{1:"What you earn for _____",2:"Bird famed for keen _____",3:"Reward handed out like _____",4:"Place serving a cold _____",5:"Free from any _____"},
+          cw:{"1A":"VISIT","4A":"CHALK","6A":"WRATH","7A":"BATON","8A":"UNTIL","1D":"LABOR","2D":"SIGHT","3D":"CANDY","4D":"DRINK","5D":"WATER"} }
       ];
 
       function buildPuzzle(raw) {
