@@ -55,8 +55,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.data.PuzzleCatalog
 import com.example.data.online.FeedUiState
 import com.example.data.online.OnlineGameResult
+import com.example.game.GridleScorer
 import com.example.ui.components.formatTimer
 import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.LocalGridleColors
@@ -66,6 +68,7 @@ import kotlin.math.roundToInt
 private data class LeaderboardRow(
     val userId: String,
     val playerName: String,
+    val totalScore: Int,
     val wins: Int,
     val played: Int,
     val winPct: Int,
@@ -76,6 +79,18 @@ private data class LeaderboardRow(
     val bestSolvedCells: Int = 0,
     val totalCells: Int = 0
 )
+
+private fun scoreForResult(result: OnlineGameResult): Int {
+    val puzzle = PuzzleCatalog.getPuzzleById(result.puzzleId.toInt())
+    return GridleScorer.calculateLeaderboardScore(
+        difficultyLevel = puzzle.difficultyLevel,
+        status = result.status,
+        elapsedSeconds = result.elapsedSeconds.toInt(),
+        checksUsed = result.checksUsed.toInt(),
+        solvedCells = result.solvedCells.toInt(),
+        zenMode = result.zenMode
+    )
+}
 
 private fun buildLeaderboard(
     items: List<OnlineGameResult>,
@@ -89,17 +104,16 @@ private fun buildLeaderboard(
                 val latestName = results.maxByOrNull { it.createdAt?.seconds ?: 0L }
                     ?.playerName?.ifBlank { "Player" } ?: "Player"
                 val best = results.sortedWith(
-                    compareBy<OnlineGameResult>(
-                        { if (it.status == "WON") 0 else 1 },
-                        { it.checksUsed },
-                        { it.elapsedSeconds },
-                        { -it.solvedCells }
-                    )
+                    compareByDescending<OnlineGameResult> { scoreForResult(it) }
+                        .thenBy { if (it.status == "WON") 0 else 1 }
+                        .thenBy { it.checksUsed }
+                        .thenBy { it.elapsedSeconds }
                 ).first()
                 val won = best.status == "WON"
                 LeaderboardRow(
                     userId = uid,
                     playerName = latestName,
+                    totalScore = scoreForResult(best),
                     wins = if (won) 1 else 0,
                     played = results.size,
                     winPct = if (won) 100 else 0,
@@ -112,10 +126,10 @@ private fun buildLeaderboard(
                 )
             }
             .sortedWith(
-                compareByDescending<LeaderboardRow> { it.wins }
+                compareByDescending<LeaderboardRow> { it.totalScore }
+                    .thenByDescending { it.wins }
                     .thenBy { it.avgChecks ?: Double.MAX_VALUE }
                     .thenBy { it.bestTimeSeconds ?: Int.MAX_VALUE }
-                    .thenByDescending { it.bestSolvedCells }
             )
     }
 
@@ -124,12 +138,18 @@ private fun buildLeaderboard(
         .map { (uid, results) ->
             val latestName = results.maxByOrNull { it.createdAt?.seconds ?: 0L }
                 ?.playerName?.ifBlank { "Player" } ?: "Player"
+            // Sum each player's BEST score per puzzle so replaying doesn't inflate totals
+            val bestPerPuzzle = results.groupBy { it.puzzleId.toInt() }
+                .values
+                .map { group -> group.maxOf { scoreForResult(it) } }
+            val totalScore = bestPerPuzzle.sum()
             val winResults = results.filter { it.status == "WON" }
             val played = results.size
             val wins = winResults.size
             LeaderboardRow(
                 userId = uid,
                 playerName = latestName,
+                totalScore = totalScore,
                 wins = wins,
                 played = played,
                 winPct = if (played == 0) 0 else ((wins * 100.0) / played).roundToInt(),
@@ -139,8 +159,8 @@ private fun buildLeaderboard(
             )
         }
         .sortedWith(
-            compareByDescending<LeaderboardRow> { it.wins }
-                .thenByDescending { it.winPct }
+            compareByDescending<LeaderboardRow> { it.totalScore }
+                .thenByDescending { it.wins }
                 .thenBy { it.avgChecks ?: Double.MAX_VALUE }
                 .thenBy { it.avgTimeSeconds ?: Double.MAX_VALUE }
         )
@@ -493,7 +513,7 @@ private fun LeaderboardCard(
                         }
                     }
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     if (isSinglePuzzle) {
                         MiniStatChip(
                             label = if (row.wins > 0) "Solved" else "Cells",
@@ -502,7 +522,7 @@ private fun LeaderboardCard(
                         MiniStatChip("Wrong", "${row.avgChecks?.roundToInt() ?: 0}")
                         MiniStatChip("Time", row.bestTimeSeconds?.let(::formatTimer) ?: "—")
                     } else {
-                        MiniStatChip("Win %", "${row.winPct}%")
+                        MiniStatChip("Wins", "${row.wins}")
                         MiniStatChip(
                             "Avg Wrong",
                             row.avgChecks?.let { String.format("%.1f", it) } ?: "—"
@@ -512,21 +532,19 @@ private fun LeaderboardCard(
                 }
             }
 
-            if (!isSinglePuzzle) {
-                Column(horizontalAlignment = Alignment.End) {
-                    Text(
-                        text = "${row.wins}",
-                        fontFamily = JetBrainsMonoFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        style = MaterialTheme.typography.titleLarge,
-                        color = gridleColors.wordleGreen
-                    )
-                    Text(
-                        text = if (row.wins == 1) "win" else "wins",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = gridleColors.mutedInk
-                    )
-                }
+            Column(horizontalAlignment = Alignment.End) {
+                Text(
+                    text = "${row.totalScore}",
+                    fontFamily = JetBrainsMonoFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = gridleColors.wordleGreen
+                )
+                Text(
+                    text = "pts",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = gridleColors.mutedInk
+                )
             }
         }
     }
@@ -639,11 +657,11 @@ private fun FeedResultCard(
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
+                MiniStatChip("Score", "${scoreForResult(result)}")
                 MiniStatChip("Time", formatTimer(result.elapsedSeconds.toInt()))
-                MiniStatChip("Checks", result.checksUsed.toString())
-                MiniStatChip("Cells", "${result.solvedCells}/${result.totalCells}")
+                MiniStatChip("Wrong", result.checksUsed.toString())
             }
         }
     }

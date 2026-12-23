@@ -73,6 +73,8 @@ import com.example.data.model.PuzzleClue
 import com.example.data.model.PuzzleDefinition
 import com.example.data.model.PuzzleStatus
 import com.example.data.model.WordGuess
+import com.example.game.ClueSolveTiming
+import com.example.game.GridleScorer
 import com.example.data.online.OnlinePostState
 import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.LocalGridleColors
@@ -539,6 +541,28 @@ private fun StatBadge(value: String, label: String) {
 }
 
 @Composable
+private fun ScoreLine(label: String, value: String) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Text(
+            text = value,
+            fontFamily = JetBrainsMonoFontFamily,
+            fontWeight = FontWeight.Bold,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+    }
+}
+
+@Composable
 fun ResultDialog(
     puzzle: PuzzleDefinition,
     playerName: String,
@@ -549,6 +573,7 @@ fun ResultDialog(
     isZen: Boolean,
     streak: Int,
     lockedCells: Set<CellKey>,
+    clueTimings: Map<String, ClueSolveTiming> = emptyMap(),
     onlinePostState: OnlinePostState,
     onRetryPost: () -> Unit,
     onSignInClick: () -> Unit,
@@ -731,6 +756,93 @@ fun ResultDialog(
                     )
                     StatBadge("$solvedCells/${puzzle.whiteCells.size}", "Cells")
                     StatBadge(streak.toString(), "Streak")
+                }
+
+                val score = remember(puzzle.id, status, elapsedSeconds, checksUsed, solvedCells, isZen, streak, clueTimings) {
+                    GridleScorer.calculateForPuzzle(
+                        puzzle = puzzle,
+                        status = status,
+                        elapsedSeconds = elapsedSeconds,
+                        checksUsed = checksUsed,
+                        solvedCells = solvedCells,
+                        isZen = isZen,
+                        streak = streak,
+                        clueTimings = clueTimings
+                    )
+                }
+
+                // Highlighted Score & Grade card
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = gridleColors.wordleGreenSoft.copy(alpha = if (won) 1f else 0.35f),
+                    border = BorderStroke(
+                        1.dp,
+                        if (won) gridleColors.wordleGreen.copy(alpha = 0.4f)
+                        else MaterialTheme.colorScheme.outlineVariant
+                    ),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                        verticalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column {
+                                Text(
+                                    text = if (score.isPartial) "PROGRESS POINTS" else "GRIDLE SCORE",
+                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                    color = gridleColors.mutedInk
+                                )
+                                Text(
+                                    text = "${score.totalScore} pts",
+                                    fontFamily = JetBrainsMonoFontFamily,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 24.sp,
+                                    color = if (won) gridleColors.wordleGreen else MaterialTheme.colorScheme.onSurface
+                                )
+                            }
+                            if (!score.isPartial) {
+                                Surface(
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = gridleColors.wordleGreen
+                                ) {
+                                    Text(
+                                        text = score.grade,
+                                        fontFamily = JetBrainsMonoFontFamily,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        fontSize = 18.sp,
+                                        color = gridleColors.onFeedback,
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                                    )
+                                }
+                            }
+                        }
+
+                        if (!score.isPartial) {
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+                            ScoreLine("Base (Lv ${puzzle.difficultyLevel} · ${String.format("%.1f", score.diffMultiplier)}×)", "+${score.baseScore}")
+                            if (score.speedBonus > 0) {
+                                ScoreLine("Time speed bonus", "+${score.speedBonus}")
+                            }
+                            ScoreLine(
+                                if (checksUsed == 0 && !isZen) "Flawless accuracy bonus" else "Wrong checks ($checksUsed)",
+                                if (score.accuracyDelta >= 0) "+${score.accuracyDelta}" else "${score.accuracyDelta}"
+                            )
+                            if (score.hasPerClueData && score.clueBonus > 0) {
+                                ScoreLine("Clues (${score.clueCleanCount} clean · speed)", "+${score.clueBonus}")
+                            }
+                            if (score.streakBonus > 0) {
+                                ScoreLine("Streak bonus ($streak×)", "+${score.streakBonus}")
+                            }
+                            if (isZen) {
+                                ScoreLine("Zen mode modifier", "×0.75")
+                            }
+                        }
+                    }
                 }
 
                 Spacer(modifier = Modifier.height(2.dp))

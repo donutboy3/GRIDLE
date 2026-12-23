@@ -20,6 +20,7 @@ import com.example.data.online.FeedUiState
 import com.example.data.online.OnlineGameResult
 import com.example.data.online.OnlinePostState
 import com.example.data.online.OnlineRepository
+import com.example.game.ClueSolveTiming
 import com.example.game.WordleEvaluator
 import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlinx.coroutines.CancellationException
@@ -81,6 +82,8 @@ data class GameUiState(
     val checksUsed: Int = 0,
     val hintsUsed: Int = 0,
     val elapsedSeconds: Int = 0,
+    val clueSolveTimings: Map<String, ClueSolveTiming> = emptyMap(),
+    val lastClueSolvedAtSeconds: Int = 0,
     val status: PuzzleStatus = PuzzleStatus.IN_PROGRESS,
     val isZenSession: Boolean = false,
     val prefs: AppPreferencesEntity = AppPreferencesEntity(),
@@ -235,6 +238,8 @@ class GameViewModel(
                     checksUsed = saved.checksUsed,
                     hintsUsed = saved.hintsUsed,
                     elapsedSeconds = saved.elapsedSeconds,
+                    clueSolveTimings = emptyMap(),
+                    lastClueSolvedAtSeconds = saved.elapsedSeconds,
                     status = saved.status,
                     isZenSession = saved.isZenSession,
                     selectedCell = initialCell,
@@ -257,6 +262,8 @@ class GameViewModel(
                     checksUsed = 0,
                     hintsUsed = 0,
                     elapsedSeconds = 0,
+                    clueSolveTimings = emptyMap(),
+                    lastClueSolvedAtSeconds = 0,
                     status = PuzzleStatus.IN_PROGRESS,
                     isZenSession = prefs.zenMode,
                     selectedCell = firstClue.cells.first(),
@@ -569,12 +576,35 @@ class GameViewModel(
             state.activeDirection
         }
 
+        // Record solve timing for any clue that just finished locking in
+        val updatedTimings = state.clueSolveTimings.toMutableMap()
+        var latestSolvedAt = state.lastClueSolvedAtSeconds
+        for (c in state.puzzle.clues) {
+            if (c.wordKey !in updatedTimings && c.cells.all { it in updatedLocked }) {
+                val wrongOnClue = updatedHistories[c.wordKey].orEmpty()
+                    .count { g -> g.feedback.any { it != LetterFeedback.CORRECT } }
+                val duration = (state.elapsedSeconds - latestSolvedAt).coerceAtLeast(0)
+                updatedTimings[c.wordKey] = ClueSolveTiming(
+                    wordKey = c.wordKey,
+                    length = c.length,
+                    solvedAtSeconds = state.elapsedSeconds,
+                    clueDurationSeconds = duration,
+                    wrongAttempts = wrongOnClue
+                )
+            }
+        }
+        if (updatedTimings.size > state.clueSolveTimings.size) {
+            latestSolvedAt = state.elapsedSeconds
+        }
+
         _uiState.update {
             it.copy(
                 gridLetters = updatedLetters,
                 lockedCells = updatedLocked,
                 wordHistories = updatedHistories,
                 checksUsed = newChecks,
+                clueSolveTimings = updatedTimings,
+                lastClueSolvedAtSeconds = latestSolvedAt,
                 status = newStatus,
                 lastResultSolvedCells = updatedLocked.size,
                 selectedCell = null,
@@ -716,6 +746,8 @@ class GameViewModel(
                     checksUsed = 0,
                     hintsUsed = 0,
                     elapsedSeconds = 0,
+                    clueSolveTimings = emptyMap(),
+                    lastClueSolvedAtSeconds = 0,
                     status = PuzzleStatus.IN_PROGRESS,
                     isZenSession = it.prefs.zenMode,
                     onlinePostState = OnlinePostState.Idle,

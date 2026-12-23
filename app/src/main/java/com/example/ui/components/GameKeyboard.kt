@@ -57,10 +57,10 @@ fun GameKeyboard(
 
     Column(
         modifier = modifier
-            .fillMaxWidth()
-            .widthIn(max = 560.dp)
+            .fillMaxWidth(0.95f)
+            .widthIn(max = 532.dp)
             .padding(horizontal = 4.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(5.5.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         // Row 1
@@ -83,7 +83,7 @@ fun GameKeyboard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp),
+                .padding(horizontal = 15.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             ROW_2.forEach { ch ->
@@ -117,8 +117,8 @@ fun GameKeyboard(
             Box(
                 modifier = Modifier
                     .weight(1.65f)
-                    .height(50.dp)
-                    .clip(RoundedCornerShape(7.dp))
+                    .height(47.5.dp)
+                    .clip(RoundedCornerShape(6.5.dp))
                     .background(checkBg)
                     .clickable(
                         enabled = enabled,
@@ -134,8 +134,8 @@ fun GameKeyboard(
                     text = stringResource(R.string.label_check),
                     fontFamily = PlusJakartaSansFontFamily,
                     fontWeight = FontWeight.ExtraBold,
-                    fontSize = 11.sp,
-                    letterSpacing = 0.6.sp,
+                    fontSize = 10.5.sp,
+                    letterSpacing = 0.5.sp,
                     color = checkFg
                 )
             }
@@ -154,8 +154,8 @@ fun GameKeyboard(
             Box(
                 modifier = Modifier
                     .weight(1.45f)
-                    .height(50.dp)
-                    .clip(RoundedCornerShape(7.dp))
+                    .height(47.5.dp)
+                    .clip(RoundedCornerShape(6.5.dp))
                     .background(gridleColors.keyBg)
                     .clickable(
                         enabled = enabled,
@@ -171,7 +171,7 @@ fun GameKeyboard(
                     imageVector = Icons.AutoMirrored.Rounded.Backspace,
                     contentDescription = null,
                     tint = gridleColors.onKey,
-                    modifier = Modifier.size(20.dp)
+                    modifier = Modifier.size(19.dp)
                 )
             }
         }
@@ -204,8 +204,8 @@ private fun LetterKey(
 
     Box(
         modifier = modifier
-            .height(50.dp)
-            .clip(RoundedCornerShape(7.dp))
+            .height(47.5.dp)
+            .clip(RoundedCornerShape(6.5.dp))
             .background(bg)
             .clickable(
                 enabled = enabled,
@@ -220,7 +220,7 @@ private fun LetterKey(
             text = letter.toString(),
             fontFamily = PlusJakartaSansFontFamily,
             fontWeight = FontWeight.Bold,
-            fontSize = 15.sp,
+            fontSize = 14.sp,
             color = fg
         )
     }

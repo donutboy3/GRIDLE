@@ -420,26 +420,26 @@
 
     /* On-screen keyboard */
     .keyboard {
-      width: 100%;
-      max-width: 480px;
+      width: 95%;
+      max-width: 456px;
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 5.7px;
       padding-bottom: 4px;
     }
     .kb-row {
       display: flex;
-      gap: 5px;
+      gap: 4.75px;
       justify-content: center;
     }
     .kb-key {
       flex: 1;
-      height: 48px;
+      height: 45.6px;
       min-width: 0;
-      border-radius: 7px;
+      border-radius: 6.6px;
       background: var(--key-bg);
       color: var(--key-ink);
-      font-size: 14px;
+      font-size: 13.3px;
       font-weight: 800;
       display: inline-flex;
       align-items: center;
@@ -447,7 +447,7 @@
       transition: transform 0.06s, background 0.15s, opacity 0.15s;
     }
     .kb-key:active:not(:disabled) { transform: scale(0.94); }
-    .kb-key.wide { flex: 1.65; font-size: 12px; letter-spacing: 0.03em; }
+    .kb-key.wide { flex: 1.65; font-size: 11.4px; letter-spacing: 0.03em; }
     .kb-key.CORRECT { background: var(--green); color: #fff; }
     .kb-key.PRESENT { background: var(--yellow); color: #fff; }
     .kb-key.ABSENT { background: var(--absent); color: #fff; }
@@ -652,6 +652,21 @@
     }
     .cloud-badge.ok { background: var(--green-soft); color: var(--green); }
     .cloud-badge.warn { background: rgba(193, 73, 73, 0.14); color: var(--warning); }
+    .score-box {
+      width: 100%; border-radius: 14px; padding: 11px 14px;
+      background: var(--green-soft); border: 1px solid rgba(83, 141, 78, 0.4);
+      display: flex; flex-direction: column; gap: 5px; text-align: left;
+    }
+    .score-box.partial { background: var(--surface-elevated); border-color: var(--outline-soft); }
+    .score-head { display: flex; justify-content: space-between; align-items: center; }
+    .score-val { font-family: 'JetBrains Mono', monospace; font-size: 24px; font-weight: 800; color: var(--green); }
+    .score-box.partial .score-val { color: var(--ink); }
+    .score-grade {
+      padding: 4px 11px; border-radius: 9px; background: var(--green); color: #fff;
+      font-family: 'JetBrains Mono', monospace; font-size: 18px; font-weight: 800;
+    }
+    .score-line { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
+    .score-line b { font-family: 'JetBrains Mono', monospace; color: var(--ink); }
     .hidden { display: none !important; }
   </style>
 </head>
@@ -925,6 +940,8 @@
       let histories = {};
       let checksUsed = 0;
       let elapsedSeconds = 0;
+      let clueTimings = {};
+      let lastClueSolvedAt = 0;
       let status = "IN_PROGRESS";
       let isZenSession = !!store.zen;
       let lastSolvedCells = 0;
@@ -976,6 +993,8 @@
           checksUsed,
           hintsUsed: 0,
           elapsedSeconds,
+          clueTimings: { ...clueTimings },
+          lastClueSolvedAt,
           status,
           isZenSession,
           completedAt: completedAt ?? (status !== "IN_PROGRESS" ? (prev.completedAt || Date.now()) : 0),
@@ -995,6 +1014,8 @@
           histories = JSON.parse(JSON.stringify(saved.histories || {}));
           checksUsed = saved.checksUsed || 0;
           elapsedSeconds = saved.elapsedSeconds || 0;
+          clueTimings = { ...(saved.clueTimings || {}) };
+          lastClueSolvedAt = saved.lastClueSolvedAt ?? saved.elapsedSeconds ?? 0;
           status = saved.status || "IN_PROGRESS";
           isZenSession = !!saved.isZenSession;
           lastSolvedCells = saved.lastSolvedCells ?? locked.size;
@@ -1006,6 +1027,8 @@
           histories = {};
           checksUsed = 0;
           elapsedSeconds = 0;
+          clueTimings = {};
+          lastClueSolvedAt = 0;
           status = "IN_PROGRESS";
           isZenSession = !!store.zen;
           lastSolvedCells = 0;
@@ -1174,6 +1197,23 @@
         });
         histories[clue.wordKey] = [...(histories[clue.wordKey] || []), { guess, fb }];
 
+        // Track solve timing for any clue that just finished locking in
+        let newlySolved = false;
+        for (const c of currentPuzzle.clues) {
+          if (!clueTimings[c.wordKey] && c.cells.every(k => locked.has(k))) {
+            const wrongOnClue = (histories[c.wordKey] || []).filter(h => h.fb.some(f => f !== "CORRECT")).length;
+            clueTimings[c.wordKey] = {
+              wordKey: c.wordKey,
+              length: c.cells.length,
+              solvedAtSeconds: elapsedSeconds,
+              clueDurationSeconds: Math.max(0, elapsedSeconds - lastClueSolvedAt),
+              wrongAttempts: wrongOnClue
+            };
+            newlySolved = true;
+          }
+        }
+        if (newlySolved) lastClueSolvedAt = elapsedSeconds;
+
         const isWrong = fb.some(f => f !== "CORRECT");
         if (isWrong) checksUsed++;
 
@@ -1315,6 +1355,57 @@
         openModal("welcome");
       }
 
+      // Gridle Scoring System (exact mirror of Android GridleScorer.kt)
+      function diffMultiplier(lvl) { return 1 + (Math.max(1, Math.min(7, lvl)) - 1) * 0.2; }
+      function totalParSeconds(lvl) { return 90 + (Math.max(1, Math.min(7, lvl)) - 1) * 30; }
+      function clueParSeconds(len, lvl) { return len * (6 + Math.max(1, Math.min(7, lvl))); }
+
+      function calculateScore({ lvl, status: st, elapsed, checks, solvedCells, isZen, streak = 0, timings = null }) {
+        const dm = diffMultiplier(lvl);
+        const zm = isZen ? 0.75 : 1.0;
+        const safeE = Math.max(0, elapsed || 0);
+        const safeC = Math.max(0, checks || 0);
+        if (st !== "WON") {
+          const partial = Math.round(Math.max(0, solvedCells || 0) * 15 * dm * zm);
+          return { total: partial, grade: "—", diffMult: dm, base: partial, speed: 0, accuracy: 0, clueBonus: 0, clueClean: 0, streakBonus: 0, zenMult: zm, isPartial: true, hasClues: false };
+        }
+        const base = Math.round(1000 * dm);
+        const par = totalParSeconds(lvl);
+        const speed = safeE <= par
+          ? Math.round(400 * ((par - safeE) / par) * dm)
+          : safeE <= par * 2
+            ? Math.round(120 * ((par * 2 - safeE) / par) * dm)
+            : 0;
+        const accuracy = (safeC === 0 && !isZen)
+          ? Math.round(300 * dm)
+          : -safeC * (isZen ? 150 : 200);
+        let clueAcc = 0, clueSpd = 0, clueClean = 0;
+        const entries = timings ? Object.values(timings) : [];
+        for (const t of entries) {
+          const len = t.length || 4;
+          const w = (len / 4) * dm;
+          if (t.wrongAttempts === 0) { clueClean++; clueAcc += Math.round(80 * w); }
+          else { clueAcc += Math.round(35 * w); }
+          const cPar = clueParSeconds(len, lvl);
+          const ratio = Math.max(0, Math.min(1, (cPar - Math.max(0, t.clueDurationSeconds || 0)) / cPar));
+          clueSpd += Math.round(40 * ratio * w);
+        }
+        const clueBonus = clueAcc + clueSpd;
+        const streakBonus = Math.min(10, Math.max(0, streak)) * 25;
+        const total = Math.max(100, Math.round((base + speed + accuracy + clueBonus + streakBonus) * zm));
+        const r = total / Math.max(1, base);
+        const grade = r >= 1.65 ? "S+" : r >= 1.40 ? "S" : r >= 1.15 ? "A" : r >= 0.90 ? "B" : "C";
+        return { total, grade, diffMult: dm, base, speed, accuracy, clueBonus, clueClean, streakBonus, zenMult: zm, isPartial: false, hasClues: entries.length > 0 };
+      }
+
+      function scoreForFeedResult(r) {
+        const p = PUZZLES.find(x => x.id === Number(r.puzzleId)) || PUZZLES[0];
+        return calculateScore({
+          lvl: p.lvl, status: r.status, elapsed: r.elapsedSeconds,
+          checks: r.checksUsed, solvedCells: r.solvedCells, isZen: !!r.zenMode
+        }).total;
+      }
+
       function buildLeaderboardData(puzzleIdFilter) {
         const map = new Map();
         const source = puzzleIdFilter != null
@@ -1330,23 +1421,30 @@
           const playerName = (latest && latest.playerName) || "Player";
           if (puzzleIdFilter != null) {
             const best = [...list].sort((a, b) =>
+              (scoreForFeedResult(b) - scoreForFeedResult(a)) ||
               ((a.status === "WON" ? 0 : 1) - (b.status === "WON" ? 0 : 1)) ||
               (a.checksUsed - b.checksUsed) ||
-              (a.elapsedSeconds - b.elapsedSeconds) ||
-              (b.solvedCells - a.solvedCells)
+              (a.elapsedSeconds - b.elapsedSeconds)
             )[0];
             const won = best.status === "WON";
             rows.push({
-              userId: uid, playerName, wins: won ? 1 : 0, played: list.length,
+              userId: uid, playerName, totalScore: scoreForFeedResult(best), wins: won ? 1 : 0, played: list.length,
               winPct: won ? 100 : 0, avgChecks: best.checksUsed, bestTime: best.elapsedSeconds,
               avgTime: best.elapsedSeconds, bestSolved: best.solvedCells, totalCells: best.totalCells
             });
           } else {
+            // Sum each player's BEST score per puzzle so replaying can't inflate totals
+            const byPuzzle = new Map();
+            for (const r of list) {
+              const sc = scoreForFeedResult(r);
+              if (!byPuzzle.has(r.puzzleId) || sc > byPuzzle.get(r.puzzleId)) byPuzzle.set(r.puzzleId, sc);
+            }
+            const totalScore = [...byPuzzle.values()].reduce((s, v) => s + v, 0);
             const winsList = list.filter(x => x.status === "WON");
             const wins = winsList.length;
             const played = list.length;
             rows.push({
-              userId: uid, playerName, wins, played,
+              userId: uid, playerName, totalScore, wins, played,
               winPct: played ? Math.round((wins / played) * 100) : 0,
               avgChecks: wins ? winsList.reduce((s, x) => s + x.checksUsed, 0) / wins : null,
               bestTime: wins ? Math.min(...winsList.map(x => x.elapsedSeconds)) : null,
@@ -1355,11 +1453,10 @@
           }
         }
         return rows.sort((a, b) =>
+          (b.totalScore - a.totalScore) ||
           (b.wins - a.wins) ||
-          (b.winPct - a.winPct) ||
           ((a.avgChecks ?? 1e9) - (b.avgChecks ?? 1e9)) ||
-          ((a.avgTime ?? 1e9) - (b.avgTime ?? 1e9)) ||
-          ((b.bestSolved ?? 0) - (a.bestSolved ?? 0))
+          ((a.avgTime ?? 1e9) - (b.avgTime ?? 1e9))
         );
       }
 
@@ -1674,6 +1771,31 @@
           else if (onlinePostState === "FAILED") postBadge = `<div class="cloud-badge warn">Post failed · <button id="res-retry-post" style="text-decoration:underline;font-weight:800">Retry</button></div>`;
           else if (!cloudUser) postBadge = `<div class="cloud-badge">Playing as "anonymous" · <button id="res-signin" style="color:var(--green);font-weight:800;text-decoration:underline">Sign in</button></div>`;
 
+          const sc = calculateScore({
+            lvl: currentPuzzle.lvl, status, elapsed: elapsedSeconds,
+            checks: checksUsed, solvedCells: lastSolvedCells,
+            isZen: isZenSession, streak: st.streak, timings: clueTimings
+          });
+          const scoreBoxHtml = `
+            <div class="score-box ${sc.isPartial ? "partial" : ""}">
+              <div class="score-head">
+                <div>
+                  <div style="font-size:10px;font-weight:800;color:var(--muted)">${sc.isPartial ? "PROGRESS POINTS" : "GRIDLE SCORE"}</div>
+                  <div class="score-val">${sc.total} pts</div>
+                </div>
+                ${sc.isPartial ? "" : `<div class="score-grade">${sc.grade}</div>`}
+              </div>
+              ${sc.isPartial ? "" : `
+                <div class="divider"></div>
+                <div class="score-line"><span>Base (Lv ${currentPuzzle.lvl} · ${sc.diffMult.toFixed(1)}×)</span><b>+${sc.base}</b></div>
+                ${sc.speed > 0 ? `<div class="score-line"><span>Time speed bonus</span><b>+${sc.speed}</b></div>` : ""}
+                <div class="score-line"><span>${checksUsed === 0 && !isZenSession ? "Flawless accuracy bonus" : `Wrong checks (${checksUsed})`}</span><b>${sc.accuracy >= 0 ? `+${sc.accuracy}` : sc.accuracy}</b></div>
+                ${sc.hasClues && sc.clueBonus > 0 ? `<div class="score-line"><span>Clues (${sc.clueClean} clean · speed)</span><b>+${sc.clueBonus}</b></div>` : ""}
+                ${sc.streakBonus > 0 ? `<div class="score-line"><span>Streak bonus (${st.streak}×)</span><b>+${sc.streakBonus}</b></div>` : ""}
+                ${isZenSession ? `<div class="score-line"><span>Zen mode modifier</span><b>×0.75</b></div>` : ""}
+              `}
+            </div>`;
+
           modalRoot.innerHTML = `
             <div class="overlay" data-bg="1">
               <div class="card" style="text-align:center">
@@ -1687,6 +1809,7 @@
                   <div><div class="stat-num">${lastSolvedCells}/${currentPuzzle.whiteCells.length}</div><div class="stat-lbl">Cells</div></div>
                   <div><div class="stat-num">${st.streak}</div><div class="stat-lbl">Streak</div></div>
                 </div>
+                ${scoreBoxHtml}
                 <div class="btn-row">
                   <button class="btn primary" id="res-lb">Leaderboard</button>
                   <button class="btn outline" id="res-share">Share</button>
@@ -1756,7 +1879,7 @@
                     ? `<span class="mini-chip">${row.wins ? "Solved" : "Cells"} <b>${row.wins ? "✓" : `${row.bestSolved}/${row.totalCells}`}</b></span>
                        <span class="mini-chip">Wrong <b>${row.avgChecks}</b></span>
                        <span class="mini-chip">Time <b>${formatTimer(row.bestTime || 0)}</b></span>`
-                    : `<span class="mini-chip">Win <b>${row.winPct}%</b></span>
+                    : `<span class="mini-chip">Wins <b>${row.wins}</b></span>
                        <span class="mini-chip">Avg Wrong <b>${row.avgChecks != null ? row.avgChecks.toFixed(1) : "—"}</b></span>
                        <span class="mini-chip">Best <b>${row.bestTime != null ? formatTimer(row.bestTime) : "—"}</b></span>`;
                   return `<div class="lb-card ${mine ? "mine" : ""}">
@@ -1768,7 +1891,7 @@
                       </div>
                       <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:4px">${chips}</div>
                     </div>
-                    ${lbFilterCurrent ? "" : `<div style="text-align:right"><div style="font-family:'JetBrains Mono',monospace;font-size:20px;font-weight:800;color:var(--green)">${row.wins}</div><div style="font-size:10px;color:var(--muted);font-weight:700">${row.wins === 1 ? "win" : "wins"}</div></div>`}
+                    <div style="text-align:right"><div style="font-family:'JetBrains Mono',monospace;font-size:18px;font-weight:800;color:var(--green)">${row.totalScore}</div><div style="font-size:10px;color:var(--muted);font-weight:700">pts</div></div>
                   </div>`;
                 }).join("");
               }
@@ -1796,9 +1919,9 @@
                       <span>${formatRelTime(r.createdMs)}</span>
                     </div>
                     <div style="display:flex;gap:6px;flex-wrap:wrap">
+                      <span class="mini-chip">Score <b>${scoreForFeedResult(r)}</b></span>
                       <span class="mini-chip">Time <b>${formatTimer(r.elapsedSeconds)}</b></span>
                       <span class="mini-chip">Wrong <b>${r.checksUsed}</b></span>
-                      <span class="mini-chip">Cells <b>${r.solvedCells}/${r.totalCells}</b></span>
                     </div>
                   </div>`;
                 }).join("");
@@ -2150,6 +2273,7 @@
               elapsedSeconds: Number(x.elapsedSeconds || 0),
               solvedCells: Number(x.solvedCells || 0),
               totalCells: Number(x.totalCells || 0),
+              zenMode: !!x.zenMode,
               createdMs: x.createdAt && x.createdAt.toMillis ? x.createdAt.toMillis() : Date.now()
             };
           }).sort((a, b) => b.createdMs - a.createdMs).slice(0, 200);

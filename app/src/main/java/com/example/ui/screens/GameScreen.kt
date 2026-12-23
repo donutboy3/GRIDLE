@@ -643,6 +643,7 @@ fun GameScreen(
             isZen = state.isZenSession,
             streak = state.stats.currentStreak,
             lockedCells = state.lockedCells,
+            clueTimings = state.clueSolveTimings,
             onlinePostState = state.onlinePostState,
             onRetryPost = onRetryPost,
             onSignInClick = onSignIn,
