@@ -865,10 +865,6 @@
     .score-head { display: flex; justify-content: space-between; align-items: center; }
     .score-val { font-family: 'JetBrains Mono', monospace; font-size: 24px; font-weight: 800; color: var(--green); }
     .score-box.partial .score-val { color: var(--ink); }
-    .score-grade {
-      padding: 4px 11px; border-radius: 9px; background: var(--green); color: #fff;
-      font-family: 'JetBrains Mono', monospace; font-size: 18px; font-weight: 800;
-    }
     .score-line { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
     .score-line b { font-family: 'JetBrains Mono', monospace; color: var(--ink); }
     .hidden { display: none !important; }
@@ -972,11 +968,11 @@
       const TIER_COLOR = { 1: "#538D4E", 2: "#4F9A6E", 3: "#7FA35C", 4: "#D18A27", 5: "#D17D38", 6: "#C85B40", 7: "#C14949" };
 
       const RAW_PUZZLES = [
-        { id:15, title:"Beta Test #15", tag:"Beta #15", lvl:4, day:"Wednesday", off:0, maxChecks:3, maxHints:2,
-          rows:["#MET#","BOARD","ANGER","RELAY","#YET#"],
-          a:{1:"Had a _____ with",4:"Surface for writing with _____",6:"Strong feeling like _____",7:"Pass along, like a _____",8:"Meaning up _____ now"},
-          d:{1:"What you earn for _____",2:"Bird famed for keen _____",3:"Reward handed out like _____",4:"Place serving a cold _____",5:"Free from any _____"},
-          cw:{"1A":"VISIT","4A":"CHALK","6A":"WRATH","7A":"BATON","8A":"UNTIL","1D":"LABOR","2D":"SIGHT","3D":"CANDY","4D":"DRINK","5D":"WATER"} }
+        { id:16, title:"Beta Test #16", tag:"Beta #16", lvl:4, day:"Wednesday", off:0, maxChecks:3, maxHints:2,
+          rows:["##POT","FLAME","LINEN","EVENT","EEL##"],
+          a:{1:"Deep pan used to boil _____",4:"Glowing part of a lit _____",6:"Freshly washed _____ for the bed",7:"Planned gathering, like a _____",8:"Slippery fish shaped like a _____"},
+          d:{1:"Flat _____ section catching sunlight",2:"Early sign of a coming _____",3:"Fabric shelter pitched in the _____",4:"Run away fast from _____",5:"Broadcast shown with zero _____"},
+          cw:{"1A":"PASTA","4A":"MATCH","6A":"SHEET","7A":"PARTY","8A":"SNAKE","1D":"SOLAR","2D":"STORM","3D":"WOODS","4D":"PERIL","5D":"DELAY"} }
       ];
 
       function buildPuzzle(raw) {
@@ -1637,6 +1633,7 @@
             puzzleTitle: currentPuzzle.title,
             status: finalStatus,
             checksUsed,
+            hintsUsed: getUnlockedWordleCount(),
             elapsedSeconds,
             solvedCells: solvedCellsCount,
             totalCells: currentPuzzle.whiteCells.length,
@@ -1693,18 +1690,22 @@
       }
 
       // Gridle Scoring System (exact mirror of Android GridleScorer.kt)
+      const WORDLE_CLUE_PENALTY = 100;
       function diffMultiplier(lvl) { return 1 + (Math.max(1, Math.min(7, lvl)) - 1) * 0.2; }
       function totalParSeconds(lvl) { return 90 + (Math.max(1, Math.min(7, lvl)) - 1) * 30; }
       function clueParSeconds(len, lvl) { return len * (6 + Math.max(1, Math.min(7, lvl))); }
 
-      function calculateScore({ lvl, status: st, elapsed, checks, solvedCells, isZen, streak = 0, timings = null }) {
+      function calculateScore({ lvl, status: st, elapsed, checks, solvedCells, isZen, wordlesUsed = 0, streak = 0, timings = null }) {
         const dm = diffMultiplier(lvl);
         const zm = isZen ? 0.75 : 1.0;
         const safeE = Math.max(0, elapsed || 0);
         const safeC = Math.max(0, checks || 0);
+        const safeW = Math.max(0, wordlesUsed || 0);
+        const wordlePenalty = -safeW * WORDLE_CLUE_PENALTY;
         if (st !== "WON") {
-          const partial = Math.round(Math.max(0, solvedCells || 0) * 15 * dm * zm);
-          return { total: partial, grade: "—", diffMult: dm, base: partial, speed: 0, accuracy: 0, clueBonus: 0, clueClean: 0, streakBonus: 0, zenMult: zm, isPartial: true, hasClues: false };
+          const basePartial = Math.round(Math.max(0, solvedCells || 0) * 15 * dm);
+          const partial = Math.max(0, Math.round((basePartial + wordlePenalty) * zm));
+          return { total: partial, diffMult: dm, base: basePartial, speed: 0, accuracy: 0, wordlePenalty, wordlesUsed: safeW, clueBonus: 0, clueClean: 0, streakBonus: 0, zenMult: zm, isPartial: true, hasClues: false };
         }
         const base = Math.round(1000 * dm);
         const par = totalParSeconds(lvl);
@@ -1729,17 +1730,16 @@
         }
         const clueBonus = clueAcc + clueSpd;
         const streakBonus = Math.min(10, Math.max(0, streak)) * 25;
-        const total = Math.max(100, Math.round((base + speed + accuracy + clueBonus + streakBonus) * zm));
-        const r = total / Math.max(1, base);
-        const grade = r >= 1.65 ? "S+" : r >= 1.40 ? "S" : r >= 1.15 ? "A" : r >= 0.90 ? "B" : "C";
-        return { total, grade, diffMult: dm, base, speed, accuracy, clueBonus, clueClean, streakBonus, zenMult: zm, isPartial: false, hasClues: entries.length > 0 };
+        const total = Math.max(0, Math.round((base + speed + accuracy + clueBonus + streakBonus + wordlePenalty) * zm));
+        return { total, diffMult: dm, base, speed, accuracy, wordlePenalty, wordlesUsed: safeW, clueBonus, clueClean, streakBonus, zenMult: zm, isPartial: false, hasClues: entries.length > 0 };
       }
 
       function scoreForFeedResult(r) {
         const p = PUZZLES.find(x => x.id === Number(r.puzzleId)) || PUZZLES[0];
         return calculateScore({
           lvl: p.lvl, status: r.status, elapsed: r.elapsedSeconds,
-          checks: r.checksUsed, solvedCells: r.solvedCells, isZen: !!r.zenMode
+          checks: r.checksUsed, solvedCells: r.solvedCells, isZen: !!r.zenMode,
+          wordlesUsed: Number(r.hintsUsed || 0)
         }).total;
       }
 
@@ -1797,8 +1797,8 @@
             const won = best.status === "WON";
             rows.push({
               userId: uid, playerName, totalScore: scoreForFeedResult(best), wins: won ? 1 : 0, played: list.length,
-              winPct: won ? 100 : 0, avgChecks: best.checksUsed, bestTime: best.elapsedSeconds,
-              avgTime: best.elapsedSeconds, bestSolved: best.solvedCells, totalCells: best.totalCells
+              winPct: won ? 100 : 0, avgChecks: best.checksUsed, avgWordles: Number(best.hintsUsed || 0),
+              bestTime: best.elapsedSeconds, avgTime: best.elapsedSeconds, bestSolved: best.solvedCells, totalCells: best.totalCells
             });
           } else {
             // Sum each player's BEST score per puzzle so replaying can't inflate totals
@@ -1815,6 +1815,7 @@
               userId: uid, playerName, totalScore, wins, played,
               winPct: played ? Math.round((wins / played) * 100) : 0,
               avgChecks: wins ? winsList.reduce((s, x) => s + x.checksUsed, 0) / wins : null,
+              avgWordles: wins ? winsList.reduce((s, x) => s + Number(x.hintsUsed || 0), 0) / wins : null,
               bestTime: wins ? Math.min(...winsList.map(x => x.elapsedSeconds)) : null,
               avgTime: wins ? winsList.reduce((s, x) => s + x.elapsedSeconds, 0) / wins : null
             });
@@ -2194,7 +2195,7 @@
             <div class="overlay" data-bg="1">
               <div class="card">
                 <div class="card-header"><h2>How to Play</h2><button class="icon-btn" data-close="1">✕</button></div>
-                <p>Every clue in the <strong>5×5 Mini Crossword</strong> is missing a key 5-letter word (<strong>_____</strong>). Tap <strong>Wordle</strong> on any clue to solve a standard 6-try Wordle and reveal that missing word right inside the clue! You can also solve crossing letters directly. Correct checks are free; only wrong checks are tracked with no limit.</p>
+                <p>Every clue in the <strong>5×5 Mini Crossword</strong> is missing a key 5-letter word (<strong>_____</strong>). Tap <strong>Wordle</strong> on any clue to solve a standard 6-try Wordle and reveal that missing word right inside the clue! Every Wordle answer used deducts <strong>100 points</strong> from your score, so solving directly earns more. Correct checks are free; only wrong checks are tracked with no limit.</p>
                 <div class="divider"></div>
                 <p><strong style="color:var(--green)">Green:</strong> Locked right into the grid — solves crossing clues too!</p>
                 <p><strong style="color:var(--yellow)">Yellow:</strong> Letter belongs somewhere else in that word.</p>
@@ -2243,7 +2244,8 @@
           const sc = calculateScore({
             lvl: currentPuzzle.lvl, status, elapsed: elapsedSeconds,
             checks: checksUsed, solvedCells: lastSolvedCells,
-            isZen: isZenSession, streak: st.streak, timings: clueTimings
+            isZen: isZenSession, wordlesUsed: getUnlockedWordleCount(),
+            streak: st.streak, timings: clueTimings
           });
           const scoreBoxHtml = `
             <div class="score-box ${sc.isPartial ? "partial" : ""}">
@@ -2252,13 +2254,18 @@
                   <div style="font-size:10px;font-weight:800;color:var(--muted)">${sc.isPartial ? "PROGRESS POINTS" : "GRIDLE SCORE"}</div>
                   <div class="score-val">${sc.total} pts</div>
                 </div>
-                ${sc.isPartial ? "" : `<div class="score-grade">${sc.grade}</div>`}
               </div>
-              ${sc.isPartial ? "" : `
+              ${sc.isPartial ? (sc.wordlesUsed > 0 ? `
+                <div class="divider"></div>
+                <div class="score-line"><span>Solved cells (${lastSolvedCells})</span><b>+${sc.base}</b></div>
+                <div class="score-line"><span>Wordle clues (${sc.wordlesUsed})</span><b>${sc.wordlePenalty}</b></div>
+                ${isZenSession ? `<div class="score-line"><span>Zen mode modifier</span><b>×0.75</b></div>` : ""}
+              ` : "") : `
                 <div class="divider"></div>
                 <div class="score-line"><span>Base (Lv ${currentPuzzle.lvl} · ${sc.diffMult.toFixed(1)}×)</span><b>+${sc.base}</b></div>
                 ${sc.speed > 0 ? `<div class="score-line"><span>Time speed bonus</span><b>+${sc.speed}</b></div>` : ""}
                 <div class="score-line"><span>${checksUsed === 0 && !isZenSession ? "Flawless accuracy bonus" : `Wrong checks (${checksUsed})`}</span><b>${sc.accuracy >= 0 ? `+${sc.accuracy}` : sc.accuracy}</b></div>
+                ${sc.wordlesUsed > 0 ? `<div class="score-line"><span>Wordle clues (${sc.wordlesUsed})</span><b>${sc.wordlePenalty}</b></div>` : ""}
                 ${sc.hasClues && sc.clueBonus > 0 ? `<div class="score-line"><span>Clues (${sc.clueClean} clean · speed)</span><b>+${sc.clueBonus}</b></div>` : ""}
                 ${sc.streakBonus > 0 ? `<div class="score-line"><span>Streak bonus (${st.streak}×)</span><b>+${sc.streakBonus}</b></div>` : ""}
                 ${isZenSession ? `<div class="score-line"><span>Zen mode modifier</span><b>×0.75</b></div>` : ""}
@@ -2364,9 +2371,11 @@
                   const chips = pFilter != null
                     ? `<span class="mini-chip">${row.wins ? "Solved" : "Cells"} <b>${row.wins ? "✓" : `${row.bestSolved}/${row.totalCells}`}</b></span>
                        <span class="mini-chip">Wrong <b>${row.avgChecks}</b></span>
+                       <span class="mini-chip">Wordles <b>${row.avgWordles ?? 0}</b></span>
                        <span class="mini-chip">Time <b>${formatTimer(row.bestTime || 0)}</b></span>`
                     : `<span class="mini-chip">Wins <b>${row.wins}</b></span>
                        <span class="mini-chip">Avg Wrong <b>${row.avgChecks != null ? row.avgChecks.toFixed(1) : "—"}</b></span>
+                       <span class="mini-chip">Wordles <b>${row.avgWordles != null ? row.avgWordles.toFixed(1) : "—"}</b></span>
                        <span class="mini-chip">Best <b>${row.bestTime != null ? formatTimer(row.bestTime) : "—"}</b></span>`;
                   return `<div class="lb-card ${mine ? "mine" : ""}">
                     <div class="lb-rank ${rCls}">#${rank}</div>
@@ -2408,6 +2417,7 @@
                       <span class="mini-chip">Score <b>${scoreForFeedResult(r)}</b></span>
                       <span class="mini-chip">Time <b>${formatTimer(r.elapsedSeconds)}</b></span>
                       <span class="mini-chip">Wrong <b>${r.checksUsed}</b></span>
+                      <span class="mini-chip">Wordles <b>${Number(r.hintsUsed || 0)}</b></span>
                     </div>
                   </div>`;
                 }).join("");
@@ -2771,7 +2781,7 @@
           puzzleTitle: String(data.puzzleTitle || "Gridle").slice(0, 40),
           status: ["WON", "GAVE_UP", "LOST"].includes(data.status) ? data.status : "LOST",
           checksUsed: Math.max(0, Math.min(500, Math.trunc(data.checksUsed))),
-          hintsUsed: 0,
+          hintsUsed: Math.max(0, Math.min(50, Math.trunc(data.hintsUsed || 0))),
           elapsedSeconds: Math.max(0, Math.min(86400, Math.trunc(data.elapsedSeconds))),
           solvedCells: Math.max(0, Math.min(totalCells, Math.trunc(data.solvedCells))),
           totalCells,
@@ -2794,6 +2804,7 @@
               puzzleTitle: x.puzzleTitle || "",
               status: x.status || "LOST",
               checksUsed: Number(x.checksUsed || 0),
+              hintsUsed: Number(x.hintsUsed || 0),
               elapsedSeconds: Number(x.elapsedSeconds || 0),
               solvedCells: Number(x.solvedCells || 0),
               totalCells: Number(x.totalCells || 0),

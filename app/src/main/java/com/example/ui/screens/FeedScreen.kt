@@ -79,7 +79,8 @@ private data class LeaderboardRow(
     val avgTimeSeconds: Double?,
     val latestPuzzleStatus: String? = null,
     val bestSolvedCells: Int = 0,
-    val totalCells: Int = 0
+    val totalCells: Int = 0,
+    val avgWordles: Double? = null
 )
 
 private fun scoreForResult(result: OnlineGameResult): Int {
@@ -90,7 +91,8 @@ private fun scoreForResult(result: OnlineGameResult): Int {
         elapsedSeconds = result.elapsedSeconds.toInt(),
         checksUsed = result.checksUsed.toInt(),
         solvedCells = result.solvedCells.toInt(),
-        zenMode = result.zenMode
+        zenMode = result.zenMode,
+        wordlesUsed = result.hintsUsed.toInt()
     )
 }
 
@@ -124,7 +126,8 @@ private fun buildLeaderboard(
                     avgTimeSeconds = best.elapsedSeconds.toDouble(),
                     latestPuzzleStatus = best.status,
                     bestSolvedCells = best.solvedCells.toInt(),
-                    totalCells = best.totalCells.toInt()
+                    totalCells = best.totalCells.toInt(),
+                    avgWordles = best.hintsUsed.toDouble()
                 )
             }
             .sortedWith(
@@ -157,7 +160,8 @@ private fun buildLeaderboard(
                 winPct = if (played == 0) 0 else ((wins * 100.0) / played).roundToInt(),
                 avgChecks = if (winResults.isEmpty()) null else winResults.map { it.checksUsed }.average(),
                 bestTimeSeconds = winResults.minOfOrNull { it.elapsedSeconds.toInt() },
-                avgTimeSeconds = if (winResults.isEmpty()) null else winResults.map { it.elapsedSeconds }.average()
+                avgTimeSeconds = if (winResults.isEmpty()) null else winResults.map { it.elapsedSeconds }.average(),
+                avgWordles = if (winResults.isEmpty()) null else winResults.map { it.hintsUsed }.average()
             )
         }
         .sortedWith(
@@ -599,19 +603,27 @@ private fun LeaderboardCard(
                         }
                     }
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
                     if (isSinglePuzzle) {
                         MiniStatChip(
                             label = if (row.wins > 0) "Solved" else "Cells",
                             value = if (row.wins > 0) "✓" else "${row.bestSolvedCells}/${row.totalCells}"
                         )
                         MiniStatChip("Wrong", "${row.avgChecks?.roundToInt() ?: 0}")
+                        MiniStatChip("Wordles", "${row.avgWordles?.roundToInt() ?: 0}")
                         MiniStatChip("Time", row.bestTimeSeconds?.let(::formatTimer) ?: "—")
                     } else {
                         MiniStatChip("Wins", "${row.wins}")
                         MiniStatChip(
                             "Avg Wrong",
                             row.avgChecks?.let { String.format("%.1f", it) } ?: "—"
+                        )
+                        MiniStatChip(
+                            "Wordles",
+                            row.avgWordles?.let { String.format("%.1f", it) } ?: "—"
                         )
                         MiniStatChip("Best", row.bestTimeSeconds?.let(::formatTimer) ?: "—")
                     }
@@ -742,12 +754,15 @@ private fun FeedResultCard(
             }
 
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 MiniStatChip("Score", "${scoreForResult(result)}")
                 MiniStatChip("Time", formatTimer(result.elapsedSeconds.toInt()))
                 MiniStatChip("Wrong", result.checksUsed.toString())
+                MiniStatChip("Wordles", result.hintsUsed.toString())
             }
         }
     }

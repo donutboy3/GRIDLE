@@ -744,6 +744,7 @@ fun GameScreen(
             streak = state.stats.currentStreak,
             lockedCells = state.lockedCells,
             clueTimings = state.clueSolveTimings,
+            wordlesUsed = state.unlockedWordleCount,
             onlinePostState = state.onlinePostState,
             onRetryPost = onRetryPost,
             onSignInClick = onSignIn,

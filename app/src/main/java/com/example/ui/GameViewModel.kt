@@ -729,7 +729,7 @@ class GameViewModel(
                 puzzle = state.puzzle,
                 status = status,
                 checksUsed = state.checksUsed,
-                hintsUsed = 0,
+                hintsUsed = state.unlockedWordleCount,
                 elapsedSeconds = state.elapsedSeconds,
                 solvedCells = solvedCellsCount,
                 zenMode = state.isZenSession

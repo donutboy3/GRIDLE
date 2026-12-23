@@ -125,7 +125,7 @@ fun HowToPlayDialog(onDismiss: () -> Unit) {
                 }
 
                 Text(
-                    text = "Every clue in the 5×5 Mini Crossword is missing a key 5-letter word (_____). Tap Wordle on any clue to solve a standard 6-try Wordle and reveal that missing word right inside the clue! You can also solve crossing letters directly. Correct checks are free; only wrong checks are tracked with no limit.",
+                    text = "Every clue in the 5×5 Mini Crossword is missing a key 5-letter word (_____). Tap Wordle on any clue to solve a standard 6-try Wordle and reveal that missing word right inside the clue! Every Wordle answer used deducts 100 points from your score, so solving directly earns more. Correct checks are free; only wrong checks are tracked with no limit.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -577,6 +577,7 @@ fun ResultDialog(
     streak: Int,
     lockedCells: Set<CellKey>,
     clueTimings: Map<String, ClueSolveTiming> = emptyMap(),
+    wordlesUsed: Int = 0,
     onlinePostState: OnlinePostState,
     onRetryPost: () -> Unit,
     onSignInClick: () -> Unit,
@@ -761,7 +762,7 @@ fun ResultDialog(
                     StatBadge(streak.toString(), "Streak")
                 }
 
-                val score = remember(puzzle.id, status, elapsedSeconds, checksUsed, solvedCells, isZen, streak, clueTimings) {
+                val score = remember(puzzle.id, status, elapsedSeconds, checksUsed, solvedCells, isZen, streak, clueTimings, wordlesUsed) {
                     GridleScorer.calculateForPuzzle(
                         puzzle = puzzle,
                         status = status,
@@ -770,11 +771,12 @@ fun ResultDialog(
                         solvedCells = solvedCells,
                         isZen = isZen,
                         streak = streak,
-                        clueTimings = clueTimings
+                        clueTimings = clueTimings,
+                        wordlesUsed = wordlesUsed
                     )
                 }
 
-                // Highlighted Score & Grade card
+                // Highlighted Score card
                 Surface(
                     shape = RoundedCornerShape(14.dp),
                     color = gridleColors.wordleGreenSoft.copy(alpha = if (won) 1f else 0.35f),
@@ -789,40 +791,19 @@ fun ResultDialog(
                         modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
                         verticalArrangement = Arrangement.spacedBy(5.dp)
                     ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column {
-                                Text(
-                                    text = if (score.isPartial) "PROGRESS POINTS" else "GRIDLE SCORE",
-                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                    color = gridleColors.mutedInk
-                                )
-                                Text(
-                                    text = "${score.totalScore} pts",
-                                    fontFamily = JetBrainsMonoFontFamily,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 24.sp,
-                                    color = if (won) gridleColors.wordleGreen else MaterialTheme.colorScheme.onSurface
-                                )
-                            }
-                            if (!score.isPartial) {
-                                Surface(
-                                    shape = RoundedCornerShape(10.dp),
-                                    color = gridleColors.wordleGreen
-                                ) {
-                                    Text(
-                                        text = score.grade,
-                                        fontFamily = JetBrainsMonoFontFamily,
-                                        fontWeight = FontWeight.ExtraBold,
-                                        fontSize = 18.sp,
-                                        color = gridleColors.onFeedback,
-                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                                    )
-                                }
-                            }
+                        Column {
+                            Text(
+                                text = if (score.isPartial) "PROGRESS POINTS" else "GRIDLE SCORE",
+                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                color = gridleColors.mutedInk
+                            )
+                            Text(
+                                text = "${score.totalScore} pts",
+                                fontFamily = JetBrainsMonoFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 24.sp,
+                                color = if (won) gridleColors.wordleGreen else MaterialTheme.colorScheme.onSurface
+                            )
                         }
 
                         if (!score.isPartial) {
@@ -835,12 +816,22 @@ fun ResultDialog(
                                 if (checksUsed == 0 && !isZen) "Flawless accuracy bonus" else "Wrong checks ($checksUsed)",
                                 if (score.accuracyDelta >= 0) "+${score.accuracyDelta}" else "${score.accuracyDelta}"
                             )
+                            if (score.wordlesUsed > 0) {
+                                ScoreLine("Wordle clues (${score.wordlesUsed})", "${score.wordlePenalty}")
+                            }
                             if (score.hasPerClueData && score.clueBonus > 0) {
                                 ScoreLine("Clues (${score.clueCleanCount} clean · speed)", "+${score.clueBonus}")
                             }
                             if (score.streakBonus > 0) {
                                 ScoreLine("Streak bonus ($streak×)", "+${score.streakBonus}")
                             }
+                            if (isZen) {
+                                ScoreLine("Zen mode modifier", "×0.75")
+                            }
+                        } else if (score.wordlesUsed > 0) {
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+                            ScoreLine("Solved cells ($solvedCells)", "+${score.baseScore}")
+                            ScoreLine("Wordle clues (${score.wordlesUsed})", "${score.wordlePenalty}")
                             if (isZen) {
                                 ScoreLine("Zen mode modifier", "×0.75")
                             }

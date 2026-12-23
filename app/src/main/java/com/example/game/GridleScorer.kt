@@ -22,11 +22,12 @@ data class ClueSolveTiming(
  */
 data class ScoreBreakdown(
     val totalScore: Int,
-    val grade: String,
     val diffMultiplier: Double,
     val baseScore: Int,
     val speedBonus: Int,
     val accuracyDelta: Int, // positive flawless bonus or negative wrong-check penalty
+    val wordlePenalty: Int, // negative points for each Wordle clue answer used
+    val wordlesUsed: Int,
     val clueBonus: Int,     // sum of per-clue difficulty + speed + first-try bonuses
     val clueSpeedBonus: Int,
     val clueCleanCount: Int,
@@ -44,6 +45,9 @@ data class ScoreBreakdown(
  * online Firestore entry produces a fair, deterministic ranking.
  */
 object GridleScorer {
+
+    /** Negative points deducted for every Wordle clue answer used. */
+    const val WORDLE_CLUE_PENALTY = 100
 
     fun difficultyMultiplier(difficultyLevel: Int): Double {
         val clamped = difficultyLevel.coerceIn(1, 7)
@@ -72,7 +76,8 @@ object GridleScorer {
         elapsedSeconds: Int,
         checksUsed: Int,
         solvedCells: Int,
-        zenMode: Boolean
+        zenMode: Boolean,
+        wordlesUsed: Int = 0
     ): Int {
         val puzzleStatus = when (status) {
             "WON" -> PuzzleStatus.WON
@@ -86,6 +91,7 @@ object GridleScorer {
             checksUsed = checksUsed,
             solvedCells = solvedCells,
             isZen = zenMode,
+            wordlesUsed = wordlesUsed,
             streak = 0,
             clueTimings = emptyMap(),
             clues = emptyList()
@@ -100,7 +106,8 @@ object GridleScorer {
         solvedCells: Int,
         isZen: Boolean,
         streak: Int,
-        clueTimings: Map<String, ClueSolveTiming>
+        clueTimings: Map<String, ClueSolveTiming>,
+        wordlesUsed: Int = 0
     ): ScoreBreakdown = calculateBreakdown(
         difficultyLevel = puzzle.difficultyLevel,
         status = status,
@@ -108,6 +115,7 @@ object GridleScorer {
         checksUsed = checksUsed,
         solvedCells = solvedCells,
         isZen = isZen,
+        wordlesUsed = wordlesUsed,
         streak = streak,
         clueTimings = clueTimings,
         clues = puzzle.clues
@@ -120,6 +128,7 @@ object GridleScorer {
         checksUsed: Int,
         solvedCells: Int,
         isZen: Boolean,
+        wordlesUsed: Int,
         streak: Int,
         clueTimings: Map<String, ClueSolveTiming>,
         clues: List<PuzzleClue>
@@ -127,17 +136,21 @@ object GridleScorer {
         val diffMult = difficultyMultiplier(difficultyLevel)
         val safeElapsed = elapsedSeconds.coerceAtLeast(0)
         val safeChecks = checksUsed.coerceAtLeast(0)
+        val safeWordles = wordlesUsed.coerceAtLeast(0)
+        val wordlePenalty = -safeWordles * WORDLE_CLUE_PENALTY
         val zenMult = if (isZen) 0.75 else 1.0
 
         if (status != PuzzleStatus.WON) {
-            val partial = (solvedCells.coerceAtLeast(0) * 15 * diffMult * zenMult).roundToInt()
+            val basePartial = (solvedCells.coerceAtLeast(0) * 15 * diffMult).roundToInt()
+            val partial = max(0, ((basePartial + wordlePenalty) * zenMult).roundToInt())
             return ScoreBreakdown(
                 totalScore = partial,
-                grade = "—",
                 diffMultiplier = diffMult,
-                baseScore = partial,
+                baseScore = basePartial,
                 speedBonus = 0,
                 accuracyDelta = 0,
+                wordlePenalty = wordlePenalty,
+                wordlesUsed = safeWordles,
                 clueBonus = 0,
                 clueSpeedBonus = 0,
                 clueCleanCount = 0,
@@ -194,26 +207,18 @@ object GridleScorer {
         // 5. Consistency streak bonus (+25/day up to +250)
         val streakBonus = (streak.coerceIn(0, 10)) * 25
 
-        val rawSum = baseScore + speedBonus + accuracyDelta + clueBonus + streakBonus
-        val finalScore = max(100, (rawSum * zenMult).roundToInt())
-
-        // Grade relative to puzzle base score (difficulty-fair)
-        val ratio = finalScore.toDouble() / baseScore.coerceAtLeast(1)
-        val grade = when {
-            ratio >= 1.65 -> "S+"
-            ratio >= 1.40 -> "S"
-            ratio >= 1.15 -> "A"
-            ratio >= 0.90 -> "B"
-            else -> "C"
-        }
+        // 6. Negative points for every Wordle clue answer used (-100 each)
+        val rawSum = baseScore + speedBonus + accuracyDelta + clueBonus + streakBonus + wordlePenalty
+        val finalScore = max(0, (rawSum * zenMult).roundToInt())
 
         return ScoreBreakdown(
             totalScore = finalScore,
-            grade = grade,
             diffMultiplier = diffMult,
             baseScore = baseScore,
             speedBonus = speedBonus,
             accuracyDelta = accuracyDelta,
+            wordlePenalty = wordlePenalty,
+            wordlesUsed = safeWordles,
             clueBonus = clueBonus,
             clueSpeedBonus = clueSpeedTotal,
             clueCleanCount = cleanClues,

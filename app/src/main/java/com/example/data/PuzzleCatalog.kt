@@ -22,51 +22,51 @@ object PuzzleCatalog {
     private const val LAUNCH_DAY = 14 // Monday
 
     val puzzles: List<PuzzleDefinition> = listOf(
-        // Beta #15 — Single regenerated test puzzle with essential Wordle clues
-        // A={1:MET, 4:BOARD, 6:ANGER, 7:RELAY, 8:YET} | D={1:MONEY, 2:EAGLE, 3:TREAT, 4:BAR, 5:DRY}
+        // Beta #16 — Single regenerated test puzzle with essential Wordle clues
+        // A={1:POT, 4:FLAME, 6:LINEN, 7:EVENT, 8:EEL} | D={1:PANEL, 2:OMEN, 3:TENT, 4:FLEE, 5:LIVE}
         PuzzleDefinition(
-            id = 15,
-            title = "Beta Test #15",
-            editionTag = "Beta #15",
+            id = 16,
+            title = "Beta Test #16",
+            editionTag = "Beta #16",
             difficulty = "Beta Test",
             difficultyLevel = 4,
             dayOfWeekName = "Wednesday",
             dayOffsetFromLaunch = 0,
             gridRows = listOf(
-                "#MET#",
-                "BOARD",
-                "ANGER",
-                "RELAY",
-                "#YET#"
+                "##POT",
+                "FLAME",
+                "LINEN",
+                "EVENT",
+                "EEL##"
             ),
             maxChecks = 3,
             maxHints = 2,
-            wordleClueWord = "CHALK",
+            wordleClueWord = "MATCH",
             acrossClues = mapOf(
-                1 to "Had a _____ with",
-                4 to "Surface for writing with _____",
-                6 to "Strong feeling like _____",
-                7 to "Pass along, like a _____",
-                8 to "Meaning up _____ now"
+                1 to "Deep pan used to boil _____",
+                4 to "Glowing part of a lit _____",
+                6 to "Freshly washed _____ for the bed",
+                7 to "Planned gathering, like a _____",
+                8 to "Slippery fish shaped like a _____"
             ),
             downClues = mapOf(
-                1 to "What you earn for _____",
-                2 to "Bird famed for keen _____",
-                3 to "Reward handed out like _____",
-                4 to "Place serving a cold _____",
-                5 to "Free from any _____"
+                1 to "Flat _____ section catching sunlight",
+                2 to "Early sign of a coming _____",
+                3 to "Fabric shelter pitched in the _____",
+                4 to "Run away fast from _____",
+                5 to "Broadcast shown with zero _____"
             ),
             clueWordleWords = mapOf(
-                "1A" to "VISIT",
-                "4A" to "CHALK",
-                "6A" to "WRATH",
-                "7A" to "BATON",
-                "8A" to "UNTIL",
-                "1D" to "LABOR",
-                "2D" to "SIGHT",
-                "3D" to "CANDY",
-                "4D" to "DRINK",
-                "5D" to "WATER"
+                "1A" to "PASTA",
+                "4A" to "MATCH",
+                "6A" to "SHEET",
+                "7A" to "PARTY",
+                "8A" to "SNAKE",
+                "1D" to "SOLAR",
+                "2D" to "STORM",
+                "3D" to "WOODS",
+                "4D" to "PERIL",
+                "5D" to "DELAY"
             )
         )
     )
