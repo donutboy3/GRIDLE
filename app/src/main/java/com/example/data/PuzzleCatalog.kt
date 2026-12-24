@@ -22,51 +22,51 @@ object PuzzleCatalog {
     private const val LAUNCH_DAY = 14 // Monday
 
     val puzzles: List<PuzzleDefinition> = listOf(
-        // Beta #21 — Single regenerated test puzzle
-        // A={1:HOP, 4:GAME, 5:ROBIN, 6:UNIT, 7:GET} | D={1:HABIT, 2:OMIT, 3:PEN, 4:GONE, 5:RUG}
+        // Beta #22 — Single regenerated test puzzle
+        // A={1:APE, 4:SPUN, 5:WORLD, 6:IDOL, 7:TAN} | D={1:APRON, 2:PULL, 3:END, 4:SODA, 5:WIT}
         PuzzleDefinition(
-            id = 21,
-            title = "Beta Test #21",
-            editionTag = "Beta #21",
+            id = 22,
+            title = "Beta Test #22",
+            editionTag = "Beta #22",
             difficulty = "Beta Test",
             difficultyLevel = 4,
             dayOfWeekName = "Wednesday",
             dayOffsetFromLaunch = 0,
             gridRows = listOf(
-                "##HOP",
-                "#GAME",
-                "ROBIN",
-                "UNIT#",
-                "GET##"
+                "##APE",
+                "#SPUN",
+                "WORLD",
+                "IDOL#",
+                "TAN##"
             ),
             maxChecks = 3,
             maxHints = 2,
-            wordleClueWord = "SCORE",
+            wordleClueWord = "GLOBE",
             acrossClues = mapOf(
-                1 to "Bounce lightly like a _____",
-                4 to "Playful match with a final _____",
-                5 to "Songbird with a bright red _____",
-                6 to "Single part of a larger _____",
-                7 to "Receive or win a nice _____"
+                1 to "Big tailless cousin of a _____",
+                4 to "Twisted wool thread on a _____",
+                5 to "Every nation across the _____",
+                6 to "Famous pop star and role _____",
+                7 to "Warm bronze glow from the _____"
             ),
             downClues = mapOf(
-                1 to "Regular routine you do _____",
-                2 to "Skip a name on the _____",
-                3 to "Use ink to sign a _____",
-                4 to "Left the room, nowhere _____",
-                5 to "Soft mat laid across a _____"
+                1 to "Cloth tied on by a home _____",
+                2 to "Tug backward on a stuck _____",
+                3 to "Closing credits of a good _____",
+                4 to "Fizzy sweet drink sold at a _____",
+                5 to "Sharp timing and clever _____"
             ),
             clueWordleWords = mapOf(
-                "1A" to "BUNNY",
-                "4A" to "SCORE",
-                "5A" to "CHEST",
-                "6A" to "GROUP",
-                "7A" to "PRIZE",
-                "1D" to "DAILY",
-                "2D" to "CHART",
-                "3D" to "CHECK",
-                "4D" to "FOUND",
-                "5D" to "FLOOR"
+                "1A" to "CHIMP",
+                "4A" to "WHEEL",
+                "5A" to "GLOBE",
+                "6A" to "MODEL",
+                "7A" to "BEACH",
+                "1D" to "BAKER",
+                "2D" to "LATCH",
+                "3D" to "MOVIE",
+                "4D" to "STAND",
+                "5D" to "HUMOR"
             )
         )
     )

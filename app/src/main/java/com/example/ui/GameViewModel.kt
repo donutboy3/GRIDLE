@@ -891,6 +891,21 @@ class GameViewModel(
         }
         val targetWord = state.puzzle.wordleWordForClue(clueKey) ?: return false
         val guessStr = w.currentGuess.uppercase()
+        if (!com.example.game.WordleDictionary.isValidWord(guessStr, targetWord)) {
+            val shaken = w.copy(shakeCounter = w.shakeCounter + 1)
+            _uiState.update {
+                it.copy(
+                    wordleState = shaken,
+                    clueWordles = it.clueWordles + (clueKey to shaken),
+                    toastEvent = ToastEvent(
+                        id = ++toastSeq,
+                        message = "Not in word list",
+                        isWarning = true
+                    )
+                )
+            }
+            return false
+        }
         val feedback = WordleEvaluator.evaluateGuess(guessStr, targetWord)
         val newGuesses = w.guesses + WordGuess(guessStr, feedback)
         val solved = feedback.all { it == LetterFeedback.CORRECT }

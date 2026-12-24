@@ -150,17 +150,24 @@ fun GameScreen(
             lockedCells = state.lockedCells,
             totalScore = score
         )
-        val intent = Intent(Intent.ACTION_SEND).apply {
-            if (imageUri != null) {
-                type = "image/png"
-                putExtra(Intent.EXTRA_STREAM, imageUri)
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            } else {
-                type = "text/plain"
-            }
-            putExtra(Intent.EXTRA_TEXT, text)
+        val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+        if (imageUri != null) {
+            val clip = android.content.ClipData.newUri(context.contentResolver, "CrossCheck", imageUri)
+            clipboard.setPrimaryClip(clip)
+            android.widget.Toast.makeText(
+                context,
+                "Screenshot copied! Paste in text or email",
+                android.widget.Toast.LENGTH_SHORT
+            ).show()
+        } else {
+            val clip = android.content.ClipData.newPlainText("CrossCheck", text)
+            clipboard.setPrimaryClip(clip)
+            android.widget.Toast.makeText(
+                context,
+                "Score copied! Paste in text or email",
+                android.widget.Toast.LENGTH_SHORT
+            ).show()
         }
-        context.startActivity(Intent.createChooser(intent, "Share CrossCheck"))
     }
 
     LaunchedEffect(state.toastEvent?.id) {

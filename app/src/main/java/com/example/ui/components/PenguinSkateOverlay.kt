@@ -119,22 +119,29 @@ fun PenguinSkateOverlay(
         }
     }
 
+    val introAlpha = remember(mode, replayKey) { Animatable(0f) }
+
     LaunchedEffect(mode, replayKey) {
-        progress.snapTo(0f)
-        progress.animateTo(
+        introAlpha.snapTo(0f)
+        introAlpha.animateTo(
             targetValue = 1f,
-            animationSpec = tween(durationMillis = durationMs, easing = LinearEasing)
+            animationSpec = tween(durationMillis = 180, easing = LinearEasing)
         )
-        onFinished()
+    }
+
+    LaunchedEffect(mode, replayKey) {
+        while (true) {
+            progress.snapTo(0f)
+            progress.animateTo(
+                targetValue = 1f,
+                animationSpec = tween(durationMillis = durationMs, easing = LinearEasing)
+            )
+        }
     }
 
     val p = progress.value
     val isWin = mode == PenguinAnimationMode.WIN
-    val overlayAlpha = when {
-        p < 0.06f -> (p / 0.06f).coerceIn(0f, 1f)
-        p > 0.92f -> ((1f - p) / 0.08f).coerceIn(0f, 1f)
-        else -> 1f
-    }
+    val overlayAlpha = introAlpha.value.coerceIn(0f, 1f)
 
     val goalPop = isWin && p >= 0.52f && p <= 0.96f
     val bannerText = when {
@@ -248,7 +255,7 @@ fun PenguinSkateOverlay(
                 horizontalArrangement = Arrangement.Center
             ) {
                 Text(
-                    text = if (isWin) "Skip to Score" else "Skip to Stats",
+                    text = if (isWin) "Tap for Score" else "Tap for Stats",
                     style = MaterialTheme.typography.labelLarge,
                     color = InkOutline
                 )

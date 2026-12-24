@@ -67,6 +67,7 @@ internal fun FirebaseAuth.authStateFlow(): Flow<FirebaseUser?> = callbackFlow {
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        com.example.game.WordleDictionary.ensureLoaded(applicationContext)
         enableEdgeToEdge()
         setContent {
             GridleAppRoot()
