@@ -593,11 +593,13 @@ fun ResultDialog(
     onNextPuzzle: () -> Unit,
     onPlayAgain: () -> Unit,
     onReviewBoard: () -> Unit,
-    onReplayAnimation: () -> Unit = {}
+    onReplayAnimation: () -> Unit = {},
+    mascotIndex: Int = puzzle.id
 ) {
     val gridleColors = LocalGridleColors.current
     val won = status == PuzzleStatus.WON
     val gaveUp = status == PuzzleStatus.GAVE_UP
+    val activeMascot = GriddleMascotLineup.rotated(mascotIndex)
 
     Dialog(onDismissRequest = onReviewBoard) {
         Surface(
@@ -640,35 +642,24 @@ fun ResultDialog(
                             }
                         }
                     }
-                    Surface(
-                        shape = CircleShape,
-                        color = NewsprintCanvas,
-                        border = BorderStroke(
-                            width = 2.5.dp,
-                            color = when {
-                                won -> gridleColors.wordleGreen
-                                gaveUp -> gridleColors.hintGold
-                                else -> MaterialTheme.colorScheme.outline
-                            }
-                        ),
-                        shadowElevation = 4.dp,
-                        modifier = Modifier.size(72.dp)
-                    ) {
-                        Image(
-                            painter = painterResource(id = R.drawable.img_crosscheck_penguin_1798055988067),
-                            contentDescription = "CrossCheck hockey penguin mascot",
-                            contentScale = ContentScale.Fit,
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(3.dp)
-                        )
-                    }
+                    GriddleMascotBadge(
+                        mascot = activeMascot,
+                        mood = if (won) GriddleMascotMood.HAPPY else GriddleMascotMood.SAD,
+                        size = 76.dp,
+                        borderColor = when {
+                            won -> gridleColors.wordleGreen
+                            gaveUp -> gridleColors.hintGold
+                            else -> MaterialTheme.colorScheme.outline
+                        },
+                        borderWidth = 2.5.dp,
+                        shadowElevation = 4.dp
+                    )
                 }
                 TextButton(
                     onClick = onReplayAnimation,
                     modifier = Modifier
                         .minimumInteractiveComponentSize()
-                        .testTag("result_replay_skate_button")
+                        .testTag("result_replay_dance_button")
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Replay,
@@ -678,7 +669,7 @@ fun ResultDialog(
                     )
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
-                        text = if (won) "Replay Goal Skate" else "Replay Skate",
+                        text = if (won) "Replay Dance (Next Mascot)" else "Replay Defeat (Next Mascot)",
                         style = MaterialTheme.typography.labelMedium,
                         color = if (won) gridleColors.wordleGreen else gridleColors.mutedInk
                     )

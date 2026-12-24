@@ -511,21 +511,12 @@ private fun EmptyLeaderboardState(scopeLabel: String) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Surface(
-            shape = CircleShape,
-            color = NewsprintCanvas,
-            border = BorderStroke(2.dp, gridleColors.wordleGreen.copy(alpha = 0.35f)),
-            modifier = Modifier.size(96.dp)
-        ) {
-            Image(
-                painter = painterResource(id = R.drawable.img_crosscheck_penguin_1798055988067),
-                contentDescription = "CrossCheck hockey penguin mascot",
-                contentScale = ContentScale.Fit,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(4.dp)
-            )
-        }
+        com.example.ui.components.RotatingGriddleLineupBadge(
+            size = 96.dp,
+            borderColor = gridleColors.wordleGreen.copy(alpha = 0.35f),
+            borderWidth = 2.dp,
+            shadowElevation = 2.dp
+        )
         Spacer(modifier = Modifier.height(12.dp))
         Text(
             text = "No games for $scopeLabel yet",

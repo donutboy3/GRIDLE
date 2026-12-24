@@ -141,7 +141,7 @@ object WordleEvaluator {
             else -> if (checksUsed == 1) "1 check" else "$checksUsed checks"
         }
         val sb = StringBuilder()
-        sb.appendLine("CrossCheck #${puzzle.id} · ${puzzle.title}")
+        sb.appendLine("Gridle #${puzzle.id} · ${puzzle.title}")
         sb.appendLine("$scoreStr · $timeStr")
         sb.appendLine()
         for (r in 0 until puzzle.size) {

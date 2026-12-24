@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#F7F6F2" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <meta name="apple-mobile-web-app-title" content="CrossCheck" />
-  <title>CrossCheck — Daily Wordle × Mini Crossword</title>
+  <meta name="apple-mobile-web-app-title" content="Gridle" />
+  <title>Gridle — Daily Wordle × Mini Crossword</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700&family=Playfair+Display:wght@700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
@@ -946,7 +946,7 @@
         <svg viewBox="0 0 24 24"><path d="M6 9H4a2 2 0 0 1-2-2V5h4M18 9h2a2 2 0 0 0 2-2V5h-4M6 5h12v5a6 6 0 0 1-12 0V5zM9 21h6M12 16v5"/></svg>
       </button>
       <div class="masthead" id="masthead" title="Account &amp; settings">
-        <div class="brand">CrossCheck</div>
+        <div class="brand">Gridle</div>
         <div class="subbrand" id="subbrand">anonymous · Loading…</div>
       </div>
       <button class="icon-btn" id="btn-stats" title="Statistics" aria-label="Open statistics">
@@ -1035,11 +1035,11 @@
       const TIER_COLOR = { 1: "#538D4E", 2: "#4F9A6E", 3: "#7FA35C", 4: "#D18A27", 5: "#D17D38", 6: "#C85B40", 7: "#C14949" };
 
       const RAW_PUZZLES = [
-        { id:22, title:"Beta Test #22", tag:"Beta #22", lvl:4, day:"Wednesday", off:0, maxChecks:3, maxHints:2,
-          rows:["##APE","#SPUN","WORLD","IDOL#","TAN##"],
-          a:{1:"Big tailless cousin of a _____",4:"Twisted wool thread on a _____",5:"Every nation across the _____",6:"Famous pop star and role _____",7:"Warm bronze glow from the _____"},
-          d:{1:"Cloth tied on by a home _____",2:"Tug backward on a stuck _____",3:"Closing credits of a good _____",4:"Fizzy sweet drink sold at a _____",5:"Sharp timing and clever _____"},
-          cw:{"1A":"CHIMP","4A":"WHEEL","5A":"GLOBE","6A":"MODEL","7A":"BEACH","1D":"BAKER","2D":"LATCH","3D":"MOVIE","4D":"STAND","5D":"HUMOR"} }
+        { id:23, title:"Beta Test #23", tag:"Beta #23", lvl:4, day:"Wednesday", off:0, maxChecks:3, maxHints:2,
+          rows:["##TEA","#SOAR","ROAST","ELSE#","DOT##"],
+          a:{1:"Hot brewed leaf _____ in a mug",4:"Rise high like a graceful _____",5:"Slow-cook dinner on a hot _____",6:"Something _____ on the menu",7:"Tiny round mark like a _____"},
+          d:{1:"Crispy warm bread topped with _____",2:"Gentle calm without a _____",3:"Painted work inside a bright _____",4:"Performed alone on a quiet _____",5:"Bright ruby hue of an _____"},
+          cw:{"1A":"DRINK","4A":"CRANE","5A":"STOVE","6A":"EXTRA","7A":"SPECK","1D":"JELLY","2D":"WORRY","3D":"FRAME","4D":"STAGE","5D":"APPLE"} }
       ];
 
       function buildPuzzle(raw) {
@@ -1648,7 +1648,7 @@
 
         if (allSolved) {
           postResultOnline(lastSolvedCells, "WON");
-          toast("Brilliant — CrossCheck solved!");
+          toast("Brilliant — Gridle solved!");
           setTimeout(() => playPenguinAnimation("WIN", () => openModal("result")), 550);
         } else if (outOfChecks) {
           postResultOnline(lastSolvedCells, "LOST");
@@ -1931,6 +1931,212 @@
         return `#${currentPuzzle.id}\n${sc.total} pts`;
       }
 
+      // Rotating lineup of 6 anthropomorphic griddle foods
+      const GRIDDLE_MASCOTS = [
+        { id:"pancake", name:"Stacky", label:"Buttermilk Pancake", accent:"#D18A27", bg:"#FFF6E6", faceY:0 },
+        { id:"bacon",   name:"Sizzle", label:"Crispy Bacon",       accent:"#C44D42", bg:"#FFEFEA", faceY:-2 },
+        { id:"egg",     name:"Sunny",  label:"Sunny-Side Egg",     accent:"#E5A11A", bg:"#FFFBE8", faceY:3 },
+        { id:"cheese",  name:"Melty",  label:"Grilled Cheese",     accent:"#C98A24", bg:"#FFF5DF", faceY:2 },
+        { id:"burger",  name:"Flippy", label:"Smash Burger",       accent:"#538D4E", bg:"#F1F7EE", faceY:-8 },
+        { id:"hash",    name:"Crisp",  label:"Hash Brown",         accent:"#B97B2A", bg:"#FFF3E0", faceY:-2 }
+      ];
+      let mascotReplayOffset = 0;
+      let rotatingBadgeTimer = 0;
+      let rotatingBadgeIdx = 0;
+      const mascotUrlCache = {};
+      function getGriddleMascot(idx) {
+        const n = GRIDDLE_MASCOTS.length;
+        return GRIDDLE_MASCOTS[((idx % n) + n) % n];
+      }
+      function activeResultMascotIdx() {
+        return currentPuzzle.id + mascotReplayOffset;
+      }
+
+      function drawGriddleRR(ctx, x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+        ctx.lineTo(x + w, y + h - r);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+        ctx.lineTo(x + r, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+        ctx.lineTo(x, y + r);
+        ctx.quadraticCurveTo(x, y, x + r, y);
+        ctx.closePath();
+      }
+
+      function drawGriddleFood(ctx, mascot, cx, cy, scale, mood, phase, alpha = 1) {
+        const happy = mood === "happy";
+        const sad = mood === "sad";
+        const hopY = happy ? -Math.abs(Math.sin(phase)) * 8 : sad ? Math.sin(phase * 0.6) * 1.5 + 4 : 0;
+        const tilt = happy ? Math.sin(phase * 0.8) * 7 : sad ? Math.sin(phase * 0.45) * 4 + 5 : 0;
+        const legSwing = happy ? Math.sin(phase * 1.4) * 7 : 0;
+        const armDeg = happy ? -52 + Math.sin(phase * 1.6) * 18 : sad ? 54 + Math.sin(phase * 0.5) * 4 : -12;
+        const footDrop = sad ? 29 : 33;
+
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.translate(cx, cy + hopY * scale);
+        ctx.scale(scale, scale);
+        ctx.translate(0, 12); ctx.rotate(tilt * Math.PI / 180); ctx.translate(0, -12);
+        ctx.lineCap = "round"; ctx.lineJoin = "round";
+
+        // Limbs
+        ctx.strokeStyle = "#231F1C"; ctx.fillStyle = "#231F1C"; ctx.lineWidth = 4.2;
+        ctx.beginPath(); ctx.moveTo(-11, 18); ctx.lineTo(-13 - legSwing * 0.4, footDrop); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(11, 18); ctx.lineTo(13 + legSwing * 0.4, footDrop); ctx.stroke();
+        ctx.beginPath(); ctx.ellipse(-14 - legSwing * 0.4, footDrop, 5, 3, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(14 + legSwing * 0.4, footDrop, 5, 3, 0, 0, Math.PI * 2); ctx.fill();
+
+        // Arms
+        [-1, 1].forEach(dir => {
+          ctx.save();
+          ctx.translate(dir * 24, 0);
+          ctx.rotate((dir * -armDeg) * Math.PI / 180);
+          ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(dir * 11, -4, dir * 14, -13); ctx.stroke();
+          ctx.beginPath(); ctx.arc(dir * 14, -13, 3.6, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        });
+
+        ctx.strokeStyle = "#231F1C"; ctx.lineWidth = 2.6;
+        if (mascot.id === "pancake") {
+          ctx.fillStyle = "#C77F2C";
+          ctx.beginPath(); ctx.ellipse(0, 15, 29, 10, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.beginPath(); ctx.ellipse(0, 6, 28, 11, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#E8A84D";
+          ctx.beginPath(); ctx.ellipse(0, 1.5, 28, 10.5, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.ellipse(0, 6, 28, 11, 0, 0, Math.PI * 2); ctx.stroke();
+          ctx.fillStyle = "#C77F2C";
+          ctx.beginPath(); ctx.ellipse(0, -3, 27, 13, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#E8A84D";
+          ctx.beginPath(); ctx.ellipse(0, -7.5, 27, 12.5, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#7E3C12";
+          ctx.beginPath(); ctx.moveTo(-21, -12);
+          ctx.quadraticCurveTo(-18, 0, -14, -4); ctx.quadraticCurveTo(-10, -8, -6, -6);
+          ctx.quadraticCurveTo(-2, 5, 2, -6); ctx.quadraticCurveTo(8, -10, 12, -1);
+          ctx.quadraticCurveTo(17, 2, 20, -12); ctx.quadraticCurveTo(0, -23, -21, -12);
+          ctx.closePath(); ctx.fill();
+          ctx.beginPath(); ctx.ellipse(0, -7.5, 27, 12.5, 0, 0, Math.PI * 2); ctx.stroke();
+          ctx.save(); ctx.translate(0, -22); ctx.rotate(-8 * Math.PI / 180);
+          ctx.fillStyle = "#FFE57F"; drawGriddleRR(ctx, -9, -6, 18, 11, 3); ctx.fill(); ctx.lineWidth = 2.2; ctx.stroke();
+          ctx.restore();
+        } else if (mascot.id === "bacon") {
+          ctx.beginPath();
+          ctx.moveTo(-18, -31); ctx.bezierCurveTo(-26, -18, -12, -6, -20, 8);
+          ctx.bezierCurveTo(-26, 18, -19, 26, -12, 27); ctx.lineTo(16, 27);
+          ctx.bezierCurveTo(10, 16, 26, 6, 18, -8); ctx.bezierCurveTo(12, -19, 24, -24, 14, -31);
+          ctx.closePath();
+          ctx.fillStyle = "#C94B41"; ctx.fill();
+          ctx.save(); ctx.strokeStyle = "rgba(249,221,210,0.85)"; ctx.lineWidth = 5.5;
+          ctx.beginPath(); ctx.moveTo(-8, -28); ctx.bezierCurveTo(-14, -16, -2, -4, -9, 10); ctx.bezierCurveTo(-12, 17, -9, 22, -7, 24); ctx.stroke();
+          ctx.strokeStyle = "rgba(249,221,210,0.72)"; ctx.lineWidth = 4.5;
+          ctx.beginPath(); ctx.moveTo(6, -28); ctx.bezierCurveTo(0, -16, 12, -4, 5, 10); ctx.bezierCurveTo(2, 17, 5, 22, 7, 24); ctx.stroke();
+          ctx.restore();
+          ctx.strokeStyle = "#231F1C"; ctx.lineWidth = 2.8; ctx.stroke();
+        } else if (mascot.id === "egg") {
+          ctx.beginPath();
+          ctx.moveTo(-26, -10); ctx.bezierCurveTo(-33, -24, -12, -33, 2, -29);
+          ctx.bezierCurveTo(18, -33, 34, -20, 28, -4); ctx.bezierCurveTo(34, 12, 20, 29, 2, 26);
+          ctx.bezierCurveTo(-18, 30, -35, 16, -29, 2); ctx.closePath();
+          ctx.fillStyle = "#FFFEF7"; ctx.fill(); ctx.stroke();
+          ctx.fillStyle = "#F8BC24"; ctx.beginPath(); ctx.arc(0, 1, 17.5, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "rgba(255,222,115,0.8)"; ctx.beginPath(); ctx.arc(-6, -6, 5, 0, Math.PI * 2); ctx.fill();
+          ctx.lineWidth = 2.3; ctx.beginPath(); ctx.arc(0, 1, 17.5, 0, Math.PI * 2); ctx.stroke();
+        } else if (mascot.id === "cheese") {
+          ctx.fillStyle = "#9F5B21"; ctx.beginPath(); ctx.moveTo(-28, 21); ctx.lineTo(29, 21); ctx.lineTo(2, -28); ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = "#FFCB3B"; ctx.beginPath(); ctx.moveTo(-29, 20); ctx.lineTo(29, 20); ctx.lineTo(26, 14);
+          ctx.quadraticCurveTo(14, 28, 6, 17); ctx.quadraticCurveTo(-2, 30, -10, 18); ctx.quadraticCurveTo(-18, 28, -25, 14);
+          ctx.closePath(); ctx.fill(); ctx.lineWidth = 2.2; ctx.stroke();
+          ctx.fillStyle = "#E2A854"; ctx.beginPath(); ctx.moveTo(-25, 17); ctx.lineTo(26, 17); ctx.lineTo(0, -26); ctx.closePath(); ctx.fill(); ctx.lineWidth = 2.6; ctx.stroke();
+          ctx.strokeStyle = "rgba(159,91,33,0.45)";
+          ctx.beginPath(); ctx.moveTo(-9, -7); ctx.lineTo(9, -7); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(-14, -15); ctx.lineTo(10, -15); ctx.stroke();
+        } else if (mascot.id === "burger") {
+          ctx.fillStyle = "#D99543"; drawGriddleRR(ctx, -26, 12, 52, 12, 6); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = "#6B3E26"; drawGriddleRR(ctx, -28, 5, 56, 10, 5); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = "#FFCB3B"; ctx.beginPath(); ctx.moveTo(-24, 4); ctx.lineTo(24, 4); ctx.lineTo(14, 13); ctx.lineTo(-2, 6); ctx.lineTo(-14, 12); ctx.closePath(); ctx.fill(); ctx.lineWidth = 2; ctx.stroke();
+          ctx.fillStyle = "#5AA052"; ctx.beginPath(); ctx.moveTo(-27, 3); ctx.quadraticCurveTo(-20, -3, -12, 3); ctx.quadraticCurveTo(-5, -3, 2, 3);
+          ctx.quadraticCurveTo(10, -3, 18, 3); ctx.quadraticCurveTo(24, -2, 27, 3); ctx.lineTo(27, 6); ctx.lineTo(-27, 6); ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = "#D99543"; ctx.beginPath(); ctx.ellipse(0, 1, 27, 28, 0, Math.PI, Math.PI * 2); ctx.closePath(); ctx.fill(); ctx.lineWidth = 2.6; ctx.stroke();
+          ctx.fillStyle = "#FFF4DC";
+          [[-12,-17],[0,-21],[13,-16],[-5,-12],[8,-12]].forEach(([x,y]) => { ctx.beginPath(); ctx.ellipse(x, y, 2.4, 1.3, 0, 0, Math.PI * 2); ctx.fill(); });
+        } else {
+          ctx.fillStyle = "#DFA044"; drawGriddleRR(ctx, -25, -26, 50, 50, 12); ctx.fill();
+          ctx.fillStyle = "rgba(174,110,34,0.55)";
+          [[-16,-17],[-4,-20],[10,-16],[-18,12],[-6,16],[12,13],[16,-5],[-17,0]].forEach(([x,y],i) => {
+            drawGriddleRR(ctx, x, y, i % 2 === 0 ? 6 : 4.5, 3, 1.5); ctx.fill();
+          });
+          ctx.strokeStyle = "#231F1C"; ctx.lineWidth = 2.8; drawGriddleRR(ctx, -25, -26, 50, 50, 12); ctx.stroke();
+        }
+
+        // Face
+        const yO = mascot.faceY;
+        ctx.strokeStyle = "#231F1C"; ctx.fillStyle = "#231F1C";
+        if (happy) {
+          ctx.fillStyle = "rgba(242,139,130,0.6)";
+          ctx.beginPath(); ctx.ellipse(-12.5, yO + 4.2, 3.5, 2.2, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.ellipse(12.5, yO + 4.2, 3.5, 2.2, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.lineWidth = 2.6;
+          ctx.beginPath(); ctx.arc(-7.5, yO - 2.5, 4, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
+          ctx.beginPath(); ctx.arc(7.5, yO - 2.5, 4, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
+          ctx.fillStyle = "#7D241E"; ctx.lineWidth = 2.2;
+          ctx.beginPath(); ctx.moveTo(-7, yO + 3); ctx.quadraticCurveTo(0, yO + 12, 7, yO + 3); ctx.closePath(); ctx.fill(); ctx.stroke();
+        } else if (sad) {
+          ctx.lineWidth = 2.3;
+          ctx.beginPath(); ctx.moveTo(-12, yO - 7); ctx.lineTo(-4, yO - 10); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(12, yO - 7); ctx.lineTo(4, yO - 10); ctx.stroke();
+          ctx.beginPath(); ctx.arc(-7.5, yO - 2, 2.7, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(7.5, yO - 2, 2.7, 0, Math.PI * 2); ctx.fill();
+          const drop = ((phase * 0.55) % 1) * 8;
+          ctx.fillStyle = "#55B0ED"; ctx.beginPath(); ctx.arc(10, yO + 2 + drop, 2.4, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(0, yO + 9.5, 6.5, Math.PI * 1.12, Math.PI * 1.88); ctx.stroke();
+        } else {
+          ctx.fillStyle = "rgba(242,139,130,0.42)";
+          ctx.beginPath(); ctx.ellipse(-12.2, yO + 4.5, 3.2, 2, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.ellipse(12.2, yO + 4.5, 3.2, 2, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#231F1C";
+          ctx.beginPath(); ctx.arc(-7.5, yO - 2.5, 2.9, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(7.5, yO - 2.5, 2.9, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#FFFFFF";
+          ctx.beginPath(); ctx.arc(-6.6, yO - 3.6, 1, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(8.4, yO - 3.6, 1, 0, Math.PI * 2); ctx.fill();
+          ctx.lineWidth = 2.3;
+          ctx.beginPath(); ctx.arc(0, yO + 2.5, 6, Math.PI * 0.12, Math.PI * 0.88); ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      function mascotBadgeDataUrl(idx, mood = "happy") {
+        const m = getGriddleMascot(idx);
+        const key = `${m.id}_${mood}`;
+        if (mascotUrlCache[key]) return mascotUrlCache[key];
+        const c = document.createElement("canvas");
+        c.width = 180; c.height = 180;
+        const ctx = c.getContext("2d");
+        ctx.fillStyle = m.bg;
+        ctx.beginPath(); ctx.arc(90, 90, 90, 0, Math.PI * 2); ctx.fill();
+        drawGriddleFood(ctx, m, 90, 98, 1.85, mood, 0, 1);
+        const url = c.toDataURL("image/png");
+        mascotUrlCache[key] = url;
+        return url;
+      }
+
+      function startRotatingMascotBadge(imgId) {
+        if (rotatingBadgeTimer) { clearInterval(rotatingBadgeTimer); rotatingBadgeTimer = 0; }
+        const apply = () => {
+          const el = document.getElementById(imgId);
+          if (!el) { clearInterval(rotatingBadgeTimer); rotatingBadgeTimer = 0; return; }
+          const m = getGriddleMascot(rotatingBadgeIdx);
+          el.src = mascotBadgeDataUrl(rotatingBadgeIdx, "happy");
+          el.alt = `${m.name} the ${m.label} Gridle mascot`;
+        };
+        apply();
+        rotatingBadgeTimer = setInterval(() => {
+          rotatingBadgeIdx = (rotatingBadgeIdx + 1) % GRIDDLE_MASCOTS.length;
+          apply();
+        }, 2200);
+      }
+
       async function renderShareCardBlob() {
         const st = computeStats();
         const sc = calculateScore({
@@ -1981,32 +2187,18 @@
           }
         }
 
-        // Circular penguin mascot overlaid directly over top of the 5x5 tiles
+        // Circular rotating Gridle food mascot overlaid directly over top of the 5x5 tiles
+        const mascotObj = getGriddleMascot(activeResultMascotIdx());
         const cx = W / 2, cy = sy + span / 2, rad = 112;
         ctx.fillStyle = "rgba(0,0,0,0.18)";
         ctx.beginPath(); ctx.arc(cx, cy + 6, rad + 10, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = "#FFFFFF";
         ctx.beginPath(); ctx.arc(cx, cy, rad + 10, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = "#F7F6F2";
+        ctx.fillStyle = mascotObj.bg;
         ctx.beginPath(); ctx.arc(cx, cy, rad, 0, Math.PI * 2); ctx.fill();
+        drawGriddleFood(ctx, mascotObj, cx, cy + 10, 2.35, status === "WON" ? "happy" : "sad", 0, 1);
 
-        await new Promise(resolve => {
-          const img = new Image();
-          img.onload = () => {
-            ctx.save();
-            ctx.beginPath(); ctx.arc(cx, cy, rad - 2, 0, Math.PI * 2); ctx.clip();
-            const pad = 10, inner = (rad - pad) * 2;
-            const scale = Math.min(inner / img.width, inner / img.height);
-            const dw = img.width * scale, dh = img.height * scale;
-            ctx.drawImage(img, cx - dw / 2, cy - dh / 2, dw, dh);
-            ctx.restore();
-            resolve();
-          };
-          img.onerror = resolve;
-          img.src = "./mascot.jpg";
-        });
-
-        ctx.strokeStyle = status === "WON" ? "#538D4E" : "#787C7E";
+        ctx.strokeStyle = status === "WON" ? "#538D4E" : status === "GAVE_UP" ? "#D18A27" : "#787C7E";
         ctx.lineWidth = 6;
         ctx.beginPath(); ctx.arc(cx, cy, rad + 10, 0, Math.PI * 2); ctx.stroke();
 
@@ -2291,19 +2483,22 @@
         stopPenguinAnimation();
         const isWin = mode === "WIN";
         const dur = 3000;
+        const mIdx = activeResultMascotIdx();
+        const featured = getGriddleMascot(mIdx);
+        const leftBuddy = getGriddleMascot(mIdx + 1);
+        const rightBuddy = getGriddleMascot(mIdx + 2);
+
         penguinRoot.innerHTML = `
-          <div class="penguin-overlay ${isWin ? "" : "loss"}" id="pg-overlay" role="status" aria-label="${isWin ? "CrossCheck penguin skating and shooting the solved puzzle into the net" : "Sad CrossCheck penguin skating slowly on the ice"}">
+          <div class="penguin-overlay ${isWin ? "" : "loss"}" id="pg-overlay" style="background:${isWin ? "rgba(255,248,236,0.92)" : "rgba(223,229,234,0.92)"}" role="status" aria-label="${isWin ? `${featured.name} the ${featured.label} dancing on a griddle` : `${featured.name} the ${featured.label} looking sad and defeated on the griddle`}">
             <canvas id="pg-canvas"></canvas>
             <div style="position:relative;z-index:2;text-align:center">
-              <div class="penguin-banner ${isWin ? "" : "loss"}" id="pg-banner">${isWin ? "Taking the shot…" : "Better luck next shift…"}</div>
-              <div class="penguin-sub" id="pg-sub" style="display:none">CrossCheck solved!</div>
+              <div class="penguin-banner ${isWin ? "goal" : "loss"}" id="pg-banner">${isWin ? "Gridle Solved!" : "Better luck next batch…"}</div>
+              <div class="penguin-sub" id="pg-sub">${isWin ? `${featured.name} & crew are sizzling!` : `${featured.name} feels burnt out…`}</div>
             </div>
             <button class="penguin-skip" id="pg-skip">${isWin ? "Tap for Score ▸" : "Tap for Stats ▸"}</button>
           </div>`;
         const overlay = document.getElementById("pg-overlay");
         const canvas = document.getElementById("pg-canvas");
-        const banner = document.getElementById("pg-banner");
-        const sub = document.getElementById("pg-sub");
         const ctx = canvas.getContext("2d");
 
         let finished = false;
@@ -2316,229 +2511,22 @@
         overlay.onclick = finish;
         document.getElementById("pg-skip").onclick = (e) => { e.stopPropagation(); finish(); };
 
-        const palette = ["#538D4E", "#C9B458", "#5FA8E6", "#FFFFFF", "#C94F4F"];
-        const confetti = Array.from({ length: 44 }, (_, i) => ({
-          angle: (-155 + (i * 29 % 130)) * Math.PI / 180,
-          speed: 0.55 + ((i * 37) % 100) / 115,
+        const palette = ["#538D4E", "#E0A526", "#EC6B56", "#FFFFFF", "#81B64C"];
+        const confetti = Array.from({ length: 42 }, (_, i) => ({
+          angle: (-165 + (i * 31 % 150)) * Math.PI / 180,
+          speed: 0.50 + ((i * 37) % 100) / 115,
           color: palette[i % palette.length],
           size: 7 + (i % 5) * 2.2,
           spin: (i % 2 === 0 ? 1 : -1) * (2.5 + (i % 4) * 1.4),
-          drift: ((i * 19 % 100) / 100 - 0.5) * 2 * (i / 44)
+          drift: ((i * 19 % 100) / 100 - 0.5) * 2 * (i / 42)
         }));
-
-        const lerp = (a, b, t) => a + (b - a) * t;
-        const clamp01 = v => Math.max(0, Math.min(1, v));
-
-        function drawRR(x, y, w, h, r) {
-          ctx.beginPath();
-          ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y);
-          ctx.quadraticCurveTo(x + w, y, x + w, y + r);
-          ctx.lineTo(x + w, y + h - r);
-          ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
-          ctx.lineTo(x + r, y + h);
-          ctx.quadraticCurveTo(x, y + h, x, y + h - r);
-          ctx.lineTo(x, y + r);
-          ctx.quadraticCurveTo(x, y, x + r, y);
-          ctx.closePath();
-        }
-
-        function drawRink(W, H, alpha) {
-          const la = (isWin ? 0.22 : 0.15) * alpha;
-          const cy = H * 0.56;
-          ctx.strokeStyle = `rgba(201,79,79,${la})`; ctx.lineWidth = 4;
-          ctx.beginPath(); ctx.moveTo(0, cy); ctx.lineTo(W, cy); ctx.stroke();
-          ctx.strokeStyle = `rgba(62,120,178,${la})`; ctx.lineWidth = 3.5;
-          ctx.beginPath(); ctx.moveTo(0, cy - H * 0.19); ctx.lineTo(W, cy - H * 0.19); ctx.stroke();
-          ctx.beginPath(); ctx.moveTo(0, cy + H * 0.19); ctx.lineTo(W, cy + H * 0.19); ctx.stroke();
-          ctx.beginPath(); ctx.arc(W * 0.5, cy, Math.min(W, H) * 0.19, 0, Math.PI * 2); ctx.stroke();
-          ctx.fillStyle = `rgba(201,79,79,${la * 1.4})`;
-          ctx.beginPath(); ctx.arc(W * 0.5, cy, 7, 0, Math.PI * 2); ctx.fill();
-        }
-
-        function drawTrail(W, H, p, alpha) {
-          ctx.save();
-          ctx.strokeStyle = isWin ? `rgba(255,255,255,${alpha})` : `rgba(181,199,214,${alpha})`;
-          ctx.lineWidth = 3.5; ctx.lineCap = "round"; ctx.beginPath();
-          for (let i = 0; i <= 24; i++) {
-            const sp = Math.max(0, p - (1 - i / 24) * 0.14);
-            let x, y;
-            if (isWin) {
-              const t = clamp01(sp / 0.36);
-              const ang = t * Math.PI * 1.85;
-              x = W * 0.42 - Math.cos(ang) * W * 0.28;
-              y = H * 0.56 + Math.sin(ang) * H * 0.16 + 34;
-            } else {
-              const th = sp * Math.PI * 2 + Math.PI * 0.15;
-              x = W * 0.5 + Math.sin(th) * W * 0.28;
-              y = H * 0.57 + Math.sin(th * 2) * H * 0.13 + 36;
-            }
-            if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-          }
-          ctx.stroke(); ctx.restore();
-        }
-
-        function drawNet(cx, cy, s, bulge, shakeX, lightOn) {
-          ctx.save(); ctx.translate(cx + shakeX, cy); ctx.scale(s, s);
-          ctx.fillStyle = "rgba(181,205,217,0.55)";
-          ctx.beginPath(); ctx.ellipse(8, 52, 44, 10, 0, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = "rgba(255,255,255,0.68)";
-          ctx.beginPath(); ctx.moveTo(-26, -38); ctx.lineTo(24 + bulge * 0.3, -30);
-          ctx.quadraticCurveTo(42 + bulge, 10, 26 + bulge * 0.4, 48); ctx.lineTo(-26, 48); ctx.closePath(); ctx.fill();
-          ctx.strokeStyle = "rgba(138,148,158,0.58)"; ctx.lineWidth = 1.6;
-          for (let i = 0; i <= 4; i++) {
-            const y = -30 + i * 18;
-            ctx.beginPath(); ctx.moveTo(-24, y); ctx.lineTo(28 + bulge * 0.5, y + 3); ctx.stroke();
-          }
-          for (let i = 0; i <= 3; i++) {
-            const x = -14 + i * 13;
-            ctx.beginPath(); ctx.moveTo(x, -34 + i * 2); ctx.lineTo(x + bulge * 0.25, 48); ctx.stroke();
-          }
-          ctx.strokeStyle = "#C94F4F"; ctx.lineWidth = 7; ctx.lineCap = "round"; ctx.lineJoin = "round";
-          ctx.beginPath(); ctx.moveTo(26, 48); ctx.lineTo(-26, 48); ctx.lineTo(-26, -38); ctx.lineTo(24, -30); ctx.stroke();
-          ctx.strokeStyle = "#D93F3F"; ctx.lineWidth = 7.5;
-          ctx.beginPath(); ctx.moveTo(-26, -40); ctx.lineTo(-26, 50); ctx.stroke();
-          if (lightOn) {
-            ctx.fillStyle = "rgba(255,66,66,0.36)";
-            ctx.beginPath(); ctx.arc(-2, -48, 24, 0, Math.PI * 2); ctx.fill();
-          }
-          ctx.fillStyle = "#1A1A1A"; drawRR(-10, -42, 16, 7, 3); ctx.fill();
-          ctx.fillStyle = lightOn ? "#FF3B3B" : "#9C3030";
-          ctx.beginPath(); ctx.arc(-2, -48, 7, 0, Math.PI * 2); ctx.fill();
-          ctx.restore();
-        }
-
-        function drawMiniPuzzle(cx, cy, sz, rotDeg) {
-          ctx.save(); ctx.translate(cx, cy); ctx.rotate(rotDeg * Math.PI / 180);
-          const half = sz / 2, cell = sz / 5;
-          ctx.fillStyle = "#1A1A1A"; drawRR(-half - 2, -half - 2, sz + 4, sz + 4, 6); ctx.fill();
-          const blacks = new Set(["0,0","0,1","1,0","3,4","4,3","4,4"]);
-          for (let r = 0; r < 5; r++) for (let c = 0; c < 5; c++) {
-            ctx.fillStyle = blacks.has(`${r},${c}`) ? "#1A1A1A" : ((r + c) % 3 === 0 ? "#C9B458" : "#538D4E");
-            ctx.fillRect(-half + c * cell + 0.8, -half + r * cell + 0.8, cell - 1.6, cell - 1.6);
-          }
-          ctx.restore();
-        }
-
-        function drawStick(px, py, angleDeg) {
-          ctx.save(); ctx.translate(px, py); ctx.rotate(angleDeg * Math.PI / 180);
-          ctx.lineCap = "round";
-          ctx.strokeStyle = "#1A1A1A"; ctx.lineWidth = 8.5;
-          ctx.beginPath(); ctx.moveTo(-12, -2); ctx.lineTo(42, 26); ctx.stroke();
-          ctx.strokeStyle = "#C48F52"; ctx.lineWidth = 5;
-          ctx.beginPath(); ctx.moveTo(-12, -2); ctx.lineTo(42, 26); ctx.stroke();
-          ctx.strokeStyle = "#232528"; ctx.lineWidth = 7;
-          ctx.beginPath(); ctx.moveTo(42, 26); ctx.lineTo(56, 18); ctx.stroke();
-          ctx.restore();
-        }
-
-        function drawCloud(cx, cy, s, p) {
-          ctx.save(); ctx.translate(cx, cy); ctx.scale(s, s);
-          ctx.strokeStyle = "rgba(89,176,236,0.68)"; ctx.lineWidth = 2.2; ctx.lineCap = "round";
-          for (let i = -1; i <= 1; i++) {
-            const dy = ((p * 9 + (i + 1) * 0.35) % 1) * 20;
-            ctx.beginPath(); ctx.moveTo(i * 10, 10 + dy); ctx.lineTo(i * 10 - 2, 17 + dy); ctx.stroke();
-          }
-          ctx.fillStyle = "#7B8996";
-          ctx.beginPath(); ctx.arc(-12, 1, 11, 0, Math.PI * 2); ctx.fill();
-          ctx.beginPath(); ctx.arc(13, 2, 10, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = "#9AA7B2";
-          ctx.beginPath(); ctx.arc(0, -4, 13, 0, Math.PI * 2); ctx.fill();
-          drawRR(-20, -2, 40, 13, 6); ctx.fill();
-          ctx.restore();
-        }
-
-        function drawSkate(x, y) {
-          ctx.fillStyle = "#1A1A1A"; drawRR(x - 9, y - 6, 18, 11, 4); ctx.fill();
-          ctx.strokeStyle = "#D7DEE5"; ctx.lineWidth = 3; ctx.lineCap = "round";
-          ctx.beginPath(); ctx.moveTo(x - 10, y + 8); ctx.lineTo(x + 12, y + 8); ctx.stroke();
-        }
-
-        function drawPenguin(cx, cy, s, facingRight, leanDeg, stride, stickDeg, celebrate, sad) {
-          ctx.save(); ctx.translate(cx, cy); ctx.scale(facingRight ? s : -s, s);
-          ctx.fillStyle = "rgba(179,199,214,0.55)";
-          ctx.beginPath(); ctx.ellipse(0, 40, 30, 6.5, 0, 0, Math.PI * 2); ctx.fill();
-          ctx.rotate(leanDeg * Math.PI / 180);
-          const sw = Math.sin(stride) * (sad ? 4 : 9);
-          drawSkate(-11 + sw, 33); drawSkate(11 - sw, 33);
-          if (sad) drawStick(-6, 14, 148);
-
-          // Back flipper
-          ctx.save(); ctx.translate(-18, -2); ctx.rotate((celebrate ? -132 : sad ? 28 : -25) * Math.PI / 180);
-          ctx.fillStyle = "#538D4E"; ctx.strokeStyle = "#1A1A1A"; ctx.lineWidth = 2.2;
-          ctx.beginPath(); ctx.ellipse(-2, 10, 8, 14, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-          ctx.fillStyle = "#C9B458"; ctx.beginPath(); ctx.arc(-2, 23, 7, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-          ctx.restore();
-
-          // Body + Green/Gold sweater
-          ctx.fillStyle = "#22252A"; ctx.beginPath(); ctx.ellipse(0, 8, 24, 26, 0, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = "#538D4E"; drawRR(-25, -15, 50, 40, 20); ctx.fill();
-          ctx.fillStyle = "#C9B458"; drawRR(-22, -13, 44, 8, 4); ctx.fill();
-          for (let i = 0; i < 8; i++) {
-            ctx.fillStyle = i % 2 === 0 ? "#FDFCF8" : "#1A1A1A";
-            ctx.fillRect(-20 + i * 5, 16, 5, 5);
-          }
-          ctx.fillStyle = "#FDFCF8"; ctx.strokeStyle = "#538D4E"; ctx.lineWidth = 2;
-          ctx.beginPath(); ctx.moveTo(-8, -4); ctx.lineTo(8, -4); ctx.lineTo(8, 6); ctx.lineTo(0, 12); ctx.lineTo(-8, 6); ctx.closePath(); ctx.fill(); ctx.stroke();
-          ctx.strokeStyle = "#1A1A1A"; ctx.lineWidth = 2.6; drawRR(-25, -15, 50, 40, 20); ctx.stroke();
-
-          // Head
-          ctx.save(); ctx.translate(0, -18); ctx.rotate((sad ? 16 : celebrate ? -8 : 0) * Math.PI / 180);
-          ctx.fillStyle = "#22252A"; ctx.beginPath(); ctx.arc(0, -13, 22, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = "#FDFCF8"; ctx.beginPath(); ctx.ellipse(0, -12, 15, 13.5, 0, 0, Math.PI * 2); ctx.fill();
-          // Vintage charcoal helmet
-          ctx.fillStyle = "#474A50"; ctx.beginPath(); ctx.arc(0, -20, 24, Math.PI, 0, false); ctx.closePath(); ctx.fill();
-          ctx.fillStyle = "#303338"; drawRR(-24, -23, 48, 7, 3); ctx.fill();
-          ctx.fillStyle = "#1A1A1A"; ctx.fillRect(-12, -22, 7, 3); ctx.fillRect(5, -22, 7, 3);
-          ctx.strokeStyle = "#1A1A1A"; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.arc(0, -20, 24, Math.PI, 0, false); ctx.stroke();
-
-          // Eyes
-          if (celebrate) {
-            ctx.strokeStyle = "#1A1A1A"; ctx.lineWidth = 2.4; ctx.lineCap = "round";
-            ctx.beginPath(); ctx.arc(-7, -11, 4, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
-            ctx.beginPath(); ctx.arc(8, -11, 4, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
-          } else if (sad) {
-            ctx.fillStyle = "#1A1A1A";
-            ctx.beginPath(); ctx.arc(-6, -11, 2.8, 0, Math.PI * 2); ctx.fill();
-            ctx.beginPath(); ctx.arc(8, -11, 2.8, 0, Math.PI * 2); ctx.fill();
-            ctx.strokeStyle = "#1A1A1A"; ctx.lineWidth = 2.2; ctx.lineCap = "round";
-            ctx.beginPath(); ctx.moveTo(-10, -15); ctx.lineTo(-3, -18); ctx.stroke();
-            ctx.beginPath(); ctx.moveTo(12, -15); ctx.lineTo(5, -18); ctx.stroke();
-            ctx.fillStyle = "#59B0EC"; ctx.beginPath(); ctx.arc(11, -5, 2.6, 0, Math.PI * 2); ctx.fill();
-          } else {
-            ctx.fillStyle = "#1A1A1A";
-            ctx.beginPath(); ctx.arc(-6, -12, 3.1, 0, Math.PI * 2); ctx.fill();
-            ctx.beginPath(); ctx.arc(8, -12, 3.1, 0, Math.PI * 2); ctx.fill();
-            ctx.fillStyle = "#FFFFFF";
-            ctx.beginPath(); ctx.arc(-5, -13.2, 1.1, 0, Math.PI * 2); ctx.fill();
-            ctx.beginPath(); ctx.arc(9, -13.2, 1.1, 0, Math.PI * 2); ctx.fill();
-          }
-
-          // Beak
-          ctx.fillStyle = "#EFA52B"; ctx.strokeStyle = "#1A1A1A"; ctx.lineWidth = 2; ctx.lineJoin = "round";
-          ctx.beginPath();
-          if (sad) {
-            ctx.moveTo(-5, -4); ctx.quadraticCurveTo(2, -9, 9, -3); ctx.quadraticCurveTo(2, -5, -5, -4);
-          } else {
-            ctx.moveTo(-5, -7); ctx.quadraticCurveTo(3, -11, 11, -6); ctx.quadraticCurveTo(3, 0, -5, -7);
-          }
-          ctx.closePath(); ctx.fill(); ctx.stroke();
-          ctx.restore();
-
-          if (!sad) drawStick(14, 8, stickDeg);
-          // Front flipper
-          ctx.save(); ctx.translate(16, -2); ctx.rotate((celebrate ? -128 : sad ? 35 : 18) * Math.PI / 180);
-          ctx.fillStyle = "#538D4E"; ctx.strokeStyle = "#1A1A1A"; ctx.lineWidth = 2.2;
-          ctx.beginPath(); ctx.ellipse(2, 10, 8, 14, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-          ctx.fillStyle = "#C9B458"; ctx.beginPath(); ctx.arc(2, 23, 7, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-          ctx.restore();
-          ctx.restore();
-        }
 
         const t0 = performance.now();
         function frame(now) {
           if (finished) return;
           const elapsed = now - t0;
           const p = (elapsed % dur) / dur;
+          const alpha = Math.min(1, elapsed / 180);
           const dpr = window.devicePixelRatio || 1;
           const W = window.innerWidth, H = window.innerHeight;
           if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) {
@@ -2546,113 +2534,75 @@
           }
           ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
           ctx.clearRect(0, 0, W, H);
-          const alpha = Math.min(1, elapsed / 180);
           overlay.style.opacity = String(alpha);
-          drawRink(W, H, alpha);
 
-          const pScale = Math.max(0.84, Math.min(1.42, Math.min(W, H) / 390));
-          const nScale = Math.max(0.82, Math.min(1.5, Math.min(W, H) / 430));
+          const cx = W * 0.5;
+          const griddleY = H * 0.61;
+          const bScale = Math.max(0.86, Math.min(1.52, Math.min(W, H) / 360));
+          const panW = Math.min(W * 0.86, 520), panH = 38;
+
+          // Cast-iron griddle
+          if (isWin) {
+            const pulse = 0.16 + Math.sin(p * Math.PI * 6) * 0.06;
+            ctx.fillStyle = `rgba(255,140,43,${pulse * alpha})`;
+            ctx.beginPath(); ctx.ellipse(cx, griddleY + panH * 0.72, panW * 0.48, 17, 0, 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.fillStyle = "#42464B";
+          drawGriddleRR(ctx, cx - panW / 2 - 28, griddleY + 6, 34, 14, 7); ctx.fill();
+          drawGriddleRR(ctx, cx + panW / 2 - 6, griddleY + 6, 34, 14, 7); ctx.fill();
+          ctx.fillStyle = "#2B2D30";
+          drawGriddleRR(ctx, cx - panW / 2, griddleY, panW, panH, 18); ctx.fill();
+          ctx.fillStyle = isWin ? "#4C5057" : "#3E444A";
+          drawGriddleRR(ctx, cx - panW / 2 + 12, griddleY + 5, panW - 24, 10, 5); ctx.fill();
+          ctx.fillStyle = `rgba(0,0,0,${0.12 * alpha})`;
+          ctx.beginPath(); ctx.ellipse(cx, griddleY + panH + 16, panW * 0.46, 8, 0, 0, Math.PI * 2); ctx.fill();
 
           if (isWin) {
-            if (p < 0.38) { banner.textContent = "Taking the shot…"; banner.className = "penguin-banner"; sub.style.display = "none"; }
-            else if (p < 0.52) { banner.textContent = "Wind up!"; banner.className = "penguin-banner"; sub.style.display = "none"; }
-            else { banner.textContent = "GOAL!"; banner.className = "penguin-banner goal"; sub.style.display = "block"; }
+            const ph = p * Math.PI * 6;
+            ctx.fillStyle = `rgba(224,165,38,${0.14 * alpha})`;
+            ctx.beginPath(); ctx.arc(cx, griddleY - 58 * bScale, Math.min(W, H) * 0.36, 0, Math.PI * 2); ctx.fill();
+            drawGriddleFood(ctx, leftBuddy, cx - 108 * bScale, griddleY - 46 * bScale, 0.88 * bScale, "happy", ph + 1.2, alpha);
+            drawGriddleFood(ctx, rightBuddy, cx + 108 * bScale, griddleY - 46 * bScale, 0.88 * bScale, "happy", ph + 2.4, alpha);
+            const gx = Math.sin(p * Math.PI * 4) * 20 * bScale;
+            drawGriddleFood(ctx, featured, cx + gx, griddleY - 56 * bScale, 1.48 * bScale, "happy", ph, alpha);
 
-            const netX = W * 0.80, netY = H * 0.45;
-            const shootX = W * 0.30, shootY = H * 0.58;
-            let px, py, right = true, stickDeg = -18, cel = false, lean = 0, bob = 0;
-            const stride = p * 28;
-            if (p < 0.36) {
-              const t = p / 0.36, ang = t * Math.PI * 1.85;
-              const bx = W * 0.42 - Math.cos(ang) * W * 0.28;
-              const by = H * 0.56 + Math.sin(ang) * H * 0.16;
-              const bl = clamp01((t - 0.65) / 0.35), e = bl * bl * (3 - 2 * bl);
-              px = lerp(bx, shootX, e); py = lerp(by, shootY, e);
-              right = t < 0.65 ? Math.sin(ang) >= -0.15 : true;
-              lean = (right ? 9 : -9) * (1 - e * 0.4);
-              bob = -Math.abs(Math.sin(stride)) * 7;
-              stickDeg = -16 + Math.sin(stride) * 6;
-            } else if (p < 0.50) {
-              const t = (p - 0.36) / 0.14; px = shootX; py = shootY; right = true;
-              if (t < 0.62) { const wt = t / 0.62; lean = lerp(4, -13, wt); stickDeg = lerp(-16, -92, wt); bob = wt * 4; }
-              else { const ft = (t - 0.62) / 0.38; lean = lerp(-13, 18, ft); stickDeg = lerp(-92, 38, ft); bob = -ft * 5; }
-            } else if (p < 0.66) {
-              const t = (p - 0.50) / 0.16; px = lerp(shootX, W * 0.36, t); py = lerp(shootY, H * 0.57, t);
-              lean = lerp(18, 0, t); stickDeg = lerp(38, -12, t); bob = -Math.sin(t * Math.PI) * 10; cel = t > 0.35;
-            } else {
-              const t = (p - 0.66) / 0.34, arc = t * Math.PI * 1.4;
-              px = lerp(W * 0.36, W * 0.50, Math.min(1, t * 1.5)) + Math.sin(arc) * W * 0.16;
-              py = H * 0.58 - Math.sin(arc * 2) * H * 0.05;
-              right = Math.cos(arc) >= 0; lean = Math.sin(arc * 2) * 6;
-              bob = -Math.abs(Math.sin(t * 20)) * 16; stickDeg = -110 + Math.sin(t * 18) * 14; cel = true;
-            }
+            [-0.85, -0.35, 0.35, 0.85].forEach((f, i) => {
+              const t = (p + i * 0.25) % 1;
+              const sx = cx + f * 128 * bScale, sy = griddleY - 12 * bScale - t * 90;
+              const sway = Math.sin(t * Math.PI * 3 + i) * 9;
+              ctx.strokeStyle = `rgba(255,255,255,${0.45 * (1 - t) * alpha})`;
+              ctx.lineWidth = 4.5; ctx.lineCap = "round";
+              ctx.beginPath(); ctx.moveTo(sx, sy); ctx.quadraticCurveTo(sx + sway, sy - 18, sx - sway * 0.5, sy - 34); ctx.stroke();
+            });
 
-            if (p < 0.42 || p > 0.66) drawTrail(W, H, p, 0.48 * alpha);
-
-            const pStartX = shootX + 46 * pScale, pStartY = shootY + 26 * pScale;
-            const pTgtX = netX + 4 * nScale, pTgtY = netY + 6 * nScale;
-            let puzX, puzY, puzRot, puzS;
-            if (p < 0.45) {
-              puzX = px + (right ? 44 : -44) * pScale; puzY = py + 28 * pScale; puzRot = Math.sin(stride) * 8; puzS = 0.92;
-            } else if (p < 0.56) {
-              const ft = clamp01((p - 0.45) / 0.11), e = 1 - (1 - ft) * (1 - ft);
-              puzX = lerp(pStartX, pTgtX, e); puzY = lerp(pStartY, pTgtY, e) + Math.sin(ft * Math.PI) * (-H * 0.09);
-              puzRot = ft * 540; puzS = lerp(0.95, 0.72, e);
-              ctx.save(); ctx.lineCap = "round";
-              ctx.strokeStyle = "rgba(201,180,88,0.72)"; ctx.lineWidth = 10 * pScale;
-              ctx.beginPath(); ctx.moveTo(pStartX, pStartY); ctx.lineTo(puzX, puzY); ctx.stroke();
-              ctx.strokeStyle = "rgba(255,255,255,0.78)"; ctx.lineWidth = 5 * pScale;
-              ctx.beginPath(); ctx.moveTo(lerp(pStartX, puzX, 0.4), lerp(pStartY, puzY, 0.4)); ctx.lineTo(puzX, puzY); ctx.stroke();
-              ctx.restore();
-            } else {
-              const sT = clamp01((p - 0.56) / 0.08), bn = Math.sin(sT * Math.PI) * 14 * (1 - sT);
-              puzX = pTgtX + 8 * nScale; puzY = pTgtY + 10 * nScale - bn; puzRot = 12; puzS = 0.68;
-            }
-
-            const iw = clamp01((p - 0.54) / 0.18);
-            const shake = (p >= 0.54 && p <= 0.72) ? Math.sin(iw * 26) * (1 - iw) * 14 : 0;
-            const light = p >= 0.54 && (Math.floor(p * 18) % 2 === 0);
-            drawNet(netX, netY, nScale, p >= 0.54 ? (1 - iw * 0.5) * 16 : 0, shake, light);
-
-            if (p >= 0.44 && p <= 0.58) {
-              const st = (p - 0.44) / 0.14;
-              ctx.fillStyle = `rgba(255,255,255,${(1 - st) * 0.9})`;
-              for (let i = 0; i < 8; i++) {
-                const a = (-30 - i * 16) * Math.PI / 180, d = (20 + st * 68) * pScale;
-                ctx.beginPath(); ctx.arc(shootX + 34 * pScale + Math.cos(a) * d, shootY + 30 * pScale + Math.sin(a) * d, Math.max(1, (4.5 - st * 2) * pScale), 0, Math.PI * 2); ctx.fill();
+            confetti.forEach(c => {
+              const burst = 1 - Math.pow(1 - p, 3);
+              const dist = burst * Math.min(W, H) * 0.62 * c.speed;
+              const px = cx + Math.cos(c.angle) * dist + c.drift * W * 0.30 * p;
+              const py = griddleY - 90 * bScale + Math.sin(c.angle) * dist * 0.85 + p * p * H * 0.56;
+              if (py < H + 20) {
+                ctx.save(); ctx.translate(px, py); ctx.rotate(p * Math.PI * 2 * c.spin);
+                ctx.globalAlpha = Math.max(0, (1 - p * 0.68) * alpha);
+                ctx.fillStyle = c.color; ctx.fillRect(-c.size / 2, -c.size * 0.32, c.size, c.size * 0.64);
+                ctx.restore();
               }
-            }
-            drawMiniPuzzle(puzX, puzY, 42 * pScale * puzS, puzRot);
-            drawPenguin(px, py + bob, pScale, right, lean, stride, stickDeg, cel, false);
-
-            if (p >= 0.54) {
-              const ct = clamp01((p - 0.54) / 0.46), burst = 1 - Math.pow(1 - ct, 3);
-              confetti.forEach(c => {
-                const dist = burst * Math.min(W, H) * 0.65 * c.speed;
-                const cx = lerp(netX, W * 0.5, ct * 0.35) + Math.cos(c.angle) * dist + c.drift * W * 0.35 * ct;
-                const cy = netY + Math.sin(c.angle) * dist * 0.7 + ct * ct * H * 0.55;
-                if (cy < H + 20) {
-                  ctx.save(); ctx.translate(cx, cy); ctx.rotate(ct * 2 * Math.PI * c.spin);
-                  ctx.globalAlpha = Math.max(0, (1 - ct * 0.65) * alpha);
-                  ctx.fillStyle = c.color; ctx.fillRect(-c.size / 2, -c.size * 0.3, c.size, c.size * 0.6);
-                  ctx.restore();
-                }
-              });
-            }
+            });
           } else {
-            const th = p * Math.PI * 2 + Math.PI * 0.15;
-            const px = W * 0.5 + Math.sin(th) * W * 0.28;
-            const py = H * 0.57 + Math.sin(th * 2) * H * 0.13;
-            const right = Math.cos(th) >= 0;
-            for (let i = 0; i < 26; i++) {
-              const sx = ((i * 73) % 100) / 100 * W + Math.sin(p * 5 + i) * 14;
-              const sy = (((i * 41) / 100 + p * (0.45 + (i % 4) * 0.08)) % 1) * H;
-              ctx.fillStyle = "rgba(255,255,255,0.75)";
-              ctx.beginPath(); ctx.arc(sx, sy, 2.5 + (i % 3) * 1.3, 0, Math.PI * 2); ctx.fill();
-            }
-            drawTrail(W, H, p, 0.38 * alpha);
-            drawCloud(px, py - 84 * pScale + Math.sin(p * 8) * 3, pScale, p);
-            drawPenguin(px, py + Math.sin(p * 10) * 4, pScale, right, (right ? 6 : -6) + Math.sin(p * 12) * 3.5, p * 9, 42, false, true);
+            const ph = p * Math.PI * 2;
+            const cyCloud = griddleY - 142 * bScale + Math.sin(ph) * 4;
+            [-1, 0, 1].forEach(i => {
+              const d = ((p * 2 + (i + 1) * 0.33) % 1) * 24 * bScale;
+              ctx.strokeStyle = `rgba(106,174,224,${0.65 * alpha})`; ctx.lineWidth = 2.6 * bScale; ctx.lineCap = "round";
+              ctx.beginPath(); ctx.moveTo(cx + i * 16 * bScale, cyCloud + 14 * bScale + d); ctx.lineTo(cx + (i * 16 - 2) * bScale, cyCloud + 22 * bScale + d); ctx.stroke();
+            });
+            ctx.fillStyle = `rgba(123,133,143,${0.9 * alpha})`;
+            ctx.beginPath(); ctx.arc(cx - 18 * bScale, cyCloud + 2 * bScale, 15 * bScale, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(cx + 18 * bScale, cyCloud + 3 * bScale, 14 * bScale, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = `rgba(153,163,173,${0.95 * alpha})`;
+            ctx.beginPath(); ctx.arc(cx, cyCloud - 5 * bScale, 18 * bScale, 0, Math.PI * 2); ctx.fill();
+            drawGriddleRR(ctx, cx - 28 * bScale, cyCloud - 2 * bScale, 56 * bScale, 17 * bScale, 8 * bScale); ctx.fill();
+
+            drawGriddleFood(ctx, featured, cx, griddleY - 44 * bScale, 1.42 * bScale, "sad", ph, alpha);
           }
 
           activePenguinRaf = requestAnimationFrame(frame);
@@ -2672,14 +2622,15 @@
           modalRoot.innerHTML = `
             <div class="overlay full-canvas">
               <div class="card" style="text-align:center">
-                <img class="mascot-avatar" src="./mascot.jpg" alt="CrossCheck hockey penguin mascot" />
-                <h2 style="font-size:34px">CrossCheck</h2>
+                <img class="mascot-avatar" id="welcome-mascot-img" src="" alt="Rotating Gridle food mascot" />
+                <h2 style="font-size:34px">Gridle</h2>
                 <div class="tile-logo">
-                  <span style="background:var(--green)">C</span>
-                  <span style="background:var(--yellow)">H</span>
-                  <span style="background:var(--outline);color:var(--ink)">E</span>
-                  <span style="background:var(--green)">C</span>
-                  <span style="background:var(--yellow)">K</span>
+                  <span style="background:var(--green)">G</span>
+                  <span style="background:var(--yellow)">R</span>
+                  <span style="background:var(--outline);color:var(--ink)">I</span>
+                  <span style="background:var(--green)">D</span>
+                  <span style="background:var(--yellow)">L</span>
+                  <span style="background:var(--green)">E</span>
                 </div>
                 <p>Sign in with Google to claim your player name, climb the live leaderboard, and post scores automatically.</p>
                 ${authError ? `<div class="cloud-badge warn" style="width:100%;text-align:center;line-height:1.35">${escHtml(authError)}</div>` : ""}
@@ -2688,6 +2639,7 @@
                 <p style="font-size:11px">Anonymous players share the name "anonymous" locally. Sign in with Google to join the leaderboard.</p>
               </div>
             </div>`;
+          startRotatingMascotBadge("welcome-mascot-img");
           document.getElementById("welcome-google").onclick = triggerGoogleSignIn;
           document.getElementById("welcome-anon").onclick = () => {
             store.playAsAnonymous = true;
@@ -2789,7 +2741,7 @@
             <div class="score-box ${sc.isPartial ? "partial" : ""}">
               <div class="score-head">
                 <div>
-                  <div style="font-size:10px;font-weight:800;color:var(--muted)">${sc.isPartial ? "PROGRESS POINTS" : "CROSSCHECK SCORE"}</div>
+                  <div style="font-size:10px;font-weight:800;color:var(--muted)">${sc.isPartial ? "PROGRESS POINTS" : "GRIDLE SCORE"}</div>
                   <div class="score-val">${sc.total} pts</div>
                 </div>
               </div>
@@ -2816,9 +2768,9 @@
               <div class="card" style="text-align:center">
                 <div class="result-grid-wrap">
                   <div class="result-grid">${sqHtml}</div>
-                  <img class="mascot-overlay ${overlayCls}" src="./mascot.jpg" alt="CrossCheck hockey penguin mascot" />
+                  <img class="mascot-overlay ${overlayCls}" src="${mascotBadgeDataUrl(activeResultMascotIdx(), status === "WON" ? "happy" : "sad")}" alt="${escHtml(getGriddleMascot(activeResultMascotIdx()).name)} the ${escHtml(getGriddleMascot(activeResultMascotIdx()).label)} Gridle mascot" />
                 </div>
-                <button class="replay-skate-btn ${status === "WON" ? "" : "loss"}" id="res-replay-skate">↻ ${status === "WON" ? "Replay Goal Skate" : "Replay Skate"}</button>
+                <button class="replay-skate-btn ${status === "WON" ? "" : "loss"}" id="res-replay-skate">↻ ${status === "WON" ? "Replay Dance (Next Mascot)" : "Replay Defeat (Next Mascot)"}</button>
                 <h2 style="font-size:30px;color:${color}">${title}</h2>
                 <p>${escHtml(displayPlayerName())} · ${currentPuzzle.day} (Lv ${currentPuzzle.lvl}) · ${escHtml(currentPuzzle.title)}</p>
                 ${postBadge}
@@ -2841,6 +2793,7 @@
             </div>`;
           const replayBtn = document.getElementById("res-replay-skate");
           if (replayBtn) replayBtn.onclick = () => {
+            mascotReplayOffset = (mascotReplayOffset + 1) % GRIDDLE_MASCOTS.length;
             const m = status === "WON" ? "WIN" : "LOSS";
             closeModal();
             playPenguinAnimation(m, () => openModal("result"));
@@ -2862,7 +2815,7 @@
                 } catch (_) {}
               }
               if (blob && navigator.canShare) {
-                const file = new File([blob], `crosscheck-${currentPuzzle.id}.png`, { type: "image/png" });
+                const file = new File([blob], `gridle-${currentPuzzle.id}.png`, { type: "image/png" });
                 if (navigator.canShare({ files: [file] })) {
                   await navigator.share({ files: [file], text: txt });
                   return;
@@ -2871,7 +2824,7 @@
               if (blob) {
                 const url = URL.createObjectURL(blob);
                 const a = document.createElement("a");
-                a.href = url; a.download = `crosscheck-${currentPuzzle.id}.png`; a.click();
+                a.href = url; a.download = `gridle-${currentPuzzle.id}.png`; a.click();
                 setTimeout(() => URL.revokeObjectURL(url), 1000);
               }
               await navigator.clipboard.writeText(txt);
@@ -2938,7 +2891,7 @@
               const pFilter = (lbFilterCurrent && curPuzzleInWeek) ? currentPuzzle.id : null;
               const rows = buildLeaderboardData(weekSource, pFilter);
               if (!rows.length) {
-                inner = `<div style="text-align:center;padding:18px 12px"><img class="mascot-avatar md" src="./mascot.jpg" alt="CrossCheck hockey penguin mascot" /><p>No games for ${escHtml(activeTab.label)} yet. Finish a puzzle or tap Give Up to claim #1!</p></div>`;
+                inner = `<div style="text-align:center;padding:18px 12px"><img class="mascot-avatar md" src="${mascotBadgeDataUrl(currentPuzzle.id, "happy")}" alt="Gridle food mascot" /><p>No games for ${escHtml(activeTab.label)} yet. Finish a puzzle or tap Give Up to claim #1!</p></div>`;
               } else {
                 inner = rows.map((row, idx) => {
                   const rank = idx + 1;
@@ -3354,7 +3307,7 @@
           userId: uid,
           playerName: cleanName.length >= 2 ? cleanName : "Player",
           puzzleId: Math.max(1, Math.min(100, Math.trunc(data.puzzleId))),
-          puzzleTitle: String(data.puzzleTitle || "CrossCheck").slice(0, 40),
+          puzzleTitle: String(data.puzzleTitle || "Gridle").slice(0, 40),
           status: ["WON", "GAVE_UP", "LOST"].includes(data.status) ? data.status : "LOST",
           checksUsed: Math.max(0, Math.min(500, Math.trunc(data.checksUsed))),
           hintsUsed: Math.max(0, Math.min(50, Math.trunc(data.hintsUsed || 0))),

@@ -22,6 +22,6 @@ dependencyResolutionManagement {
   }
 }
 
-rootProject.name = "CrossCheck"
+rootProject.name = "Gridle"
 
 include(":app")

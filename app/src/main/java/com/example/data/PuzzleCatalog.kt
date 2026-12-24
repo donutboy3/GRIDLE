@@ -22,51 +22,51 @@ object PuzzleCatalog {
     private const val LAUNCH_DAY = 14 // Monday
 
     val puzzles: List<PuzzleDefinition> = listOf(
-        // Beta #22 — Single regenerated test puzzle
-        // A={1:APE, 4:SPUN, 5:WORLD, 6:IDOL, 7:TAN} | D={1:APRON, 2:PULL, 3:END, 4:SODA, 5:WIT}
+        // Beta #23 — Single regenerated test puzzle
+        // A={1:TEA, 4:SOAR, 5:ROAST, 6:ELSE, 7:DOT} | D={1:TOAST, 2:EASE, 3:ART, 4:SOLO, 5:RED}
         PuzzleDefinition(
-            id = 22,
-            title = "Beta Test #22",
-            editionTag = "Beta #22",
+            id = 23,
+            title = "Beta Test #23",
+            editionTag = "Beta #23",
             difficulty = "Beta Test",
             difficultyLevel = 4,
             dayOfWeekName = "Wednesday",
             dayOffsetFromLaunch = 0,
             gridRows = listOf(
-                "##APE",
-                "#SPUN",
-                "WORLD",
-                "IDOL#",
-                "TAN##"
+                "##TEA",
+                "#SOAR",
+                "ROAST",
+                "ELSE#",
+                "DOT##"
             ),
             maxChecks = 3,
             maxHints = 2,
-            wordleClueWord = "GLOBE",
+            wordleClueWord = "JELLY",
             acrossClues = mapOf(
-                1 to "Big tailless cousin of a _____",
-                4 to "Twisted wool thread on a _____",
-                5 to "Every nation across the _____",
-                6 to "Famous pop star and role _____",
-                7 to "Warm bronze glow from the _____"
+                1 to "Hot brewed leaf _____ in a mug",
+                4 to "Rise high like a graceful _____",
+                5 to "Slow-cook dinner on a hot _____",
+                6 to "Something _____ on the menu",
+                7 to "Tiny round mark like a _____"
             ),
             downClues = mapOf(
-                1 to "Cloth tied on by a home _____",
-                2 to "Tug backward on a stuck _____",
-                3 to "Closing credits of a good _____",
-                4 to "Fizzy sweet drink sold at a _____",
-                5 to "Sharp timing and clever _____"
+                1 to "Crispy warm bread topped with _____",
+                2 to "Gentle calm without a _____",
+                3 to "Painted work inside a bright _____",
+                4 to "Performed alone on a quiet _____",
+                5 to "Bright ruby hue of an _____"
             ),
             clueWordleWords = mapOf(
-                "1A" to "CHIMP",
-                "4A" to "WHEEL",
-                "5A" to "GLOBE",
-                "6A" to "MODEL",
-                "7A" to "BEACH",
-                "1D" to "BAKER",
-                "2D" to "LATCH",
-                "3D" to "MOVIE",
-                "4D" to "STAND",
-                "5D" to "HUMOR"
+                "1A" to "DRINK",
+                "4A" to "CRANE",
+                "5A" to "STOVE",
+                "6A" to "EXTRA",
+                "7A" to "SPECK",
+                "1D" to "JELLY",
+                "2D" to "WORRY",
+                "3D" to "FRAME",
+                "4D" to "STAGE",
+                "5D" to "APPLE"
             )
         )
     )

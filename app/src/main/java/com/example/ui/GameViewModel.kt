@@ -25,7 +25,7 @@ import com.example.data.online.OnlinePostState
 import com.example.data.online.OnlineRepository
 import com.example.game.ClueSolveTiming
 import com.example.game.WordleEvaluator
-import com.example.ui.components.PenguinAnimationMode
+import com.example.ui.components.GriddleAnimationMode
 import com.google.firebase.firestore.FirebaseFirestoreException
 import org.json.JSONArray
 import org.json.JSONObject
@@ -107,7 +107,7 @@ data class GameUiState(
     val clueWordles: Map<String, WordleState> = emptyMap(),
     val activeWordleClueKey: String? = null,
     val showWordleRecapDialog: Boolean = false,
-    val penguinAnimationMode: PenguinAnimationMode? = null,
+    val penguinAnimationMode: GriddleAnimationMode? = null,
     val penguinAnimationSeq: Int = 0
 ) {
     val activeClue: PuzzleClue?
@@ -608,7 +608,7 @@ class GameViewModel(
 
         val wordSolvedNow = clue.cells.all { it in updatedLocked }
         val toastMsg = when {
-            allSolved -> "Brilliant — CrossCheck solved!"
+            allSolved -> "Brilliant — Gridle solved!"
             outOfChecks -> if (isAnonymous) "Out of checks — sign in to post!" else "Out of checks — stats posted!"
             wordSolvedNow -> "${clue.wordKey} locked in!"
             else -> null
@@ -670,7 +670,7 @@ class GameViewModel(
 
         if (newStatus != PuzzleStatus.IN_PROGRESS) {
             postCurrentResultOnline(solvedCellsCount = updatedLocked.size, status = newStatus)
-            val animMode = if (newStatus == PuzzleStatus.WON) PenguinAnimationMode.WIN else PenguinAnimationMode.LOSS
+            val animMode = if (newStatus == PuzzleStatus.WON) GriddleAnimationMode.WIN else GriddleAnimationMode.LOSS
             viewModelScope.launch {
                 delay(650L)
                 _uiState.update {
@@ -704,7 +704,7 @@ class GameViewModel(
                 lastResultSolvedCells = solvedBeforeGiveUp,
                 showGiveUpDialog = false,
                 showResultDialog = false,
-                penguinAnimationMode = PenguinAnimationMode.LOSS,
+                penguinAnimationMode = GriddleAnimationMode.LOSS,
                 penguinAnimationSeq = it.penguinAnimationSeq + 1,
                 toastEvent = ToastEvent(
                     id = ++toastSeq,
@@ -1108,9 +1108,9 @@ class GameViewModel(
             else state.copy(
                 showResultDialog = false,
                 penguinAnimationMode = if (state.status == PuzzleStatus.WON) {
-                    PenguinAnimationMode.WIN
+                    GriddleAnimationMode.WIN
                 } else {
-                    PenguinAnimationMode.LOSS
+                    GriddleAnimationMode.LOSS
                 },
                 penguinAnimationSeq = state.penguinAnimationSeq + 1
             )

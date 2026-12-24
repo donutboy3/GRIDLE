@@ -261,22 +261,12 @@ fun AuthScreen(
                             .height(132.dp)
                             .padding(bottom = 36.dp)
                     )
-                    Surface(
-                        shape = CircleShape,
-                        color = NewsprintCanvas,
-                        border = BorderStroke(3.dp, MaterialTheme.colorScheme.surface),
-                        shadowElevation = 4.dp,
-                        modifier = Modifier.size(96.dp)
-                    ) {
-                        Image(
-                            painter = painterResource(id = R.drawable.img_crosscheck_penguin_1798055988067),
-                            contentDescription = "CrossCheck hockey penguin mascot",
-                            contentScale = ContentScale.Fit,
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(4.dp)
-                        )
-                    }
+                    com.example.ui.components.RotatingGriddleLineupBadge(
+                        size = 96.dp,
+                        borderColor = MaterialTheme.colorScheme.surface,
+                        borderWidth = 3.dp,
+                        shadowElevation = 4.dp
+                    )
                 }
 
                 Column(
@@ -295,13 +285,14 @@ fun AuthScreen(
                     )
 
                     // Mini preview tiles accent
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                         listOf(
-                            'C' to gridleColors.wordleGreen,
-                            'H' to gridleColors.wordleYellow,
-                            'E' to gridleColors.tileBorder,
-                            'C' to gridleColors.wordleGreen,
-                            'K' to gridleColors.wordleYellow
+                            'G' to gridleColors.wordleGreen,
+                            'R' to gridleColors.wordleYellow,
+                            'I' to gridleColors.tileBorder,
+                            'D' to gridleColors.wordleGreen,
+                            'L' to gridleColors.wordleYellow,
+                            'E' to gridleColors.wordleGreen
                         ).forEach { (ch, bg) ->
                             Box(
                                 modifier = Modifier
@@ -455,21 +446,12 @@ fun PlayerNameScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                Surface(
-                    shape = CircleShape,
-                    color = NewsprintCanvas,
-                    border = BorderStroke(2.dp, gridleColors.wordleGreen.copy(alpha = 0.35f)),
-                    modifier = Modifier.size(76.dp)
-                ) {
-                    Image(
-                        painter = painterResource(id = R.drawable.img_crosscheck_penguin_1798055988067),
-                        contentDescription = "CrossCheck hockey penguin mascot",
-                        contentScale = ContentScale.Fit,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(3.dp)
-                    )
-                }
+                com.example.ui.components.RotatingGriddleLineupBadge(
+                    size = 76.dp,
+                    borderColor = gridleColors.wordleGreen.copy(alpha = 0.35f),
+                    borderWidth = 2.dp,
+                    shadowElevation = 2.dp
+                )
 
                 Text(
                     text = "Enter Your Player Name",

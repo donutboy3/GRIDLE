@@ -65,7 +65,8 @@ import com.example.ui.components.CrosswordGrid
 import com.example.ui.components.GameKeyboard
 import com.example.ui.components.GiveUpConfirmDialog
 import com.example.ui.components.HowToPlayDialog
-import com.example.ui.components.PenguinSkateOverlay
+import com.example.ui.components.GriddleMascotLineup
+import com.example.ui.components.GriddleMascotOverlay
 import com.example.ui.components.ResultDialog
 import com.example.ui.components.SettingsDialog
 import com.example.ui.components.StatsDialog
@@ -143,16 +144,18 @@ fun GameScreen(
             wordlesUsed = state.unlockedWordleCount
         ).totalScore
         val text = "#${state.puzzle.id}\n$score pts"
+        val activeMascot = GriddleMascotLineup.rotated(state.puzzle.id + state.penguinAnimationSeq)
         val imageUri = com.example.game.ShareCardGenerator.createShareImageUri(
             context = context,
             puzzle = state.puzzle,
             status = state.status,
             lockedCells = state.lockedCells,
-            totalScore = score
+            totalScore = score,
+            mascot = activeMascot
         )
         val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
         if (imageUri != null) {
-            val clip = android.content.ClipData.newUri(context.contentResolver, "CrossCheck", imageUri)
+            val clip = android.content.ClipData.newUri(context.contentResolver, "Gridle", imageUri)
             clipboard.setPrimaryClip(clip)
             android.widget.Toast.makeText(
                 context,
@@ -160,7 +163,7 @@ fun GameScreen(
                 android.widget.Toast.LENGTH_SHORT
             ).show()
         } else {
-            val clip = android.content.ClipData.newPlainText("CrossCheck", text)
+            val clip = android.content.ClipData.newPlainText("Gridle", text)
             clipboard.setPrimaryClip(clip)
             android.widget.Toast.makeText(
                 context,
@@ -712,8 +715,9 @@ fun GameScreen(
             }
             val animMode = state.penguinAnimationMode
             if (animMode != null) {
-                PenguinSkateOverlay(
+                GriddleMascotOverlay(
                     mode = animMode,
+                    mascotIndex = state.puzzle.id + state.penguinAnimationSeq,
                     replayKey = state.penguinAnimationSeq,
                     onFinished = onFinishPenguinAnimation
                 )
@@ -795,7 +799,8 @@ fun GameScreen(
             onNextPuzzle = onNextPuzzle,
             onPlayAgain = onResetPuzzle,
             onReviewBoard = onReviewBoard,
-            onReplayAnimation = onReplayPenguinAnimation
+            onReplayAnimation = onReplayPenguinAnimation,
+            mascotIndex = state.puzzle.id + state.penguinAnimationSeq
         )
     }
 
