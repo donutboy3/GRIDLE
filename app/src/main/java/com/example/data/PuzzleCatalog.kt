@@ -6,12 +6,14 @@ import java.util.Calendar
 import java.util.Locale
 
 /**
- * Beta single-puzzle catalog.
- * During beta testing, we keep a single fresh, verified 5×5 Mini Crossword and regenerate
- * a new puzzle (incrementing `id`) on each change so every part of the game can be tested cleanly.
+ * Daily 2-week (14-puzzle) escalating schedule for Gridle.
+ * One puzzle unlocks per day, ramping smoothly from Monday (Lv 1 · Easiest)
+ * through Sunday (Lv 7 · Hardest). Since the catalog length (14) is a multiple
+ * of 7, modulo wrapping keeps every weekday aligned with its difficulty tier.
  *
- * Every clue contains a load-bearing, essential 5-letter Wordle keyword (`_____`) that must be
- * solved or understood to unlock the hint for that crossword answer.
+ * Every clue contains a load-bearing, essential 5-letter Wordle keyword (`_____`)
+ * validated against `res/raw/wordle_words.txt`, with zero overlapping grid words
+ * across all 14 puzzles.
  *
  * Launch epoch: Monday, December 14, 2026 (dayOffset = 0).
  */
@@ -22,16 +24,475 @@ object PuzzleCatalog {
     private const val LAUNCH_DAY = 14 // Monday
 
     val puzzles: List<PuzzleDefinition> = listOf(
-        // Beta #23 — Single regenerated test puzzle
-        // A={1:TEA, 4:SOAR, 5:ROAST, 6:ELSE, 7:DOT} | D={1:TOAST, 2:EASE, 3:ART, 4:SOLO, 5:RED}
+        // #1 (Mon Lv 1 · Easiest, off=0) — A={1:ADD, 4:SPAR, 5:EMPTY, 6:ROLE, 7:AGE} | D={1:APPLE, 2:DATE, 3:DRY, 4:SMOG, 5:ERA}
         PuzzleDefinition(
-            id = 23,
-            title = "Beta Test #23",
-            editionTag = "Beta #23",
-            difficulty = "Beta Test",
-            difficultyLevel = 4,
-            dayOfWeekName = "Wednesday",
+            id = 1,
+            title = "Fresh Start",
+            editionTag = "Mon #1",
+            difficulty = "Easiest",
+            difficultyLevel = 1,
+            dayOfWeekName = "Monday",
             dayOffsetFromLaunch = 0,
+            gridRows = listOf(
+                "##ADD",
+                "#SPAR",
+                "EMPTY",
+                "ROLE#",
+                "AGE##"
+            ),
+            maxChecks = 3,
+            maxHints = 2,
+            wordleClueWord = "CRATE",
+            acrossClues = mapOf(
+                1 to "Put two numbers together to find their _____",
+                4 to "Practice boxing lightly inside a gym _____",
+                5 to "Holding nothing inside a plain _____",
+                6 to "Part an actor plays inside a _____",
+                7 to "Years celebrated at a birthday _____"
+            ),
+            downClues = mapOf(
+                1 to "Crisp orchard fruit tucked inside a lunch _____",
+                2 to "Day printed clearly on a wall _____",
+                3 to "Without any drops of misty _____",
+                4 to "Hazy gray fog drifting over a big _____",
+                5 to "Long stretch of years in an old _____"
+            ),
+            clueWordleWords = mapOf(
+                "1A" to "TOTAL",
+                "4A" to "MATCH",
+                "5A" to "GLASS",
+                "6A" to "MOVIE",
+                "7A" to "PARTY",
+                "1D" to "CRATE",
+                "2D" to "CHART",
+                "3D" to "STEAM",
+                "4D" to "METRO",
+                "5D" to "EPOCH"
+            )
+        ),
+        // #2 (Tue Lv 2 · Easy, off=1) — A={1:ARC, 4:PLEA, 5:PLAIN, 6:EARN, 7:GYM} | D={1:ALARM, 2:REIN, 3:CAN, 4:PLAY, 5:PEG}
+        PuzzleDefinition(
+            id = 2,
+            title = "Morning Pour",
+            editionTag = "Tue #2",
+            difficulty = "Easy",
+            difficultyLevel = 2,
+            dayOfWeekName = "Tuesday",
+            dayOffsetFromLaunch = 1,
+            gridRows = listOf(
+                "##ARC",
+                "#PLEA",
+                "PLAIN",
+                "EARN#",
+                "GYM##"
+            ),
+            maxChecks = 3,
+            maxHints = 2,
+            wordleClueWord = "CLOCK",
+            acrossClues = mapOf(
+                1 to "Curved line drawn like a bright _____",
+                4 to "Heartfelt request made by a worried _____",
+                5 to "Simple bagel without any fancy _____",
+                6 to "Work hard each week to bring home _____",
+                7 to "Indoor place to lift a heavy _____"
+            ),
+            downClues = mapOf(
+                1 to "Loud morning bell beside your soft _____",
+                2 to "Leather strap that guides a brisk _____",
+                3 to "Metal lid that seals a soup _____",
+                4 to "Enjoy a lively board game at a _____",
+                5 to "Tiny wooden hook holding up a _____"
+            ),
+            clueWordleWords = mapOf(
+                "1A" to "SWING",
+                "4A" to "CHILD",
+                "5A" to "CREAM",
+                "6A" to "WAGES",
+                "7A" to "BENCH",
+                "1D" to "CLOCK",
+                "2D" to "HORSE",
+                "3D" to "CHAIN",
+                "4D" to "TABLE",
+                "5D" to "COATS"
+            )
+        ),
+        // #3 (Wed Lv 3 · Gentle, off=2) — A={1:HAS, 4:FORE, 5:PLUME, 6:EASY, 7:APE} | D={1:HOUSE, 2:ARMY, 3:SEE, 4:FLAP, 5:PEA}
+        PuzzleDefinition(
+            id = 3,
+            title = "Breezy Midweek",
+            editionTag = "Wed #3",
+            difficulty = "Gentle",
+            difficultyLevel = 3,
+            dayOfWeekName = "Wednesday",
+            dayOffsetFromLaunch = 2,
+            gridRows = listOf(
+                "##HAS",
+                "#FORE",
+                "PLUME",
+                "EASY#",
+                "APE##"
+            ),
+            maxChecks = 3,
+            maxHints = 2,
+            wordleClueWord = "PORCH",
+            acrossClues = mapOf(
+                1 to "Currently owns a shiny new _____",
+                4 to "Warning shout before swinging a _____",
+                5 to "Tall feather puff rising from a _____",
+                6 to "Simple crossword completed without a _____",
+                7 to "Strong primate swinging through leafy _____"
+            ),
+            downClues = mapOf(
+                1 to "Cozy wooden home with a brick _____",
+                2 to "Marching troop led by a brave _____",
+                3 to "Spot something clearly with sharp _____",
+                4 to "Quickly wave a bird's feathered _____",
+                5 to "Small green seed hiding inside a _____"
+            ),
+            clueWordleWords = mapOf(
+                "1A" to "WATCH",
+                "4A" to "DRIVE",
+                "5A" to "SMOKE",
+                "6A" to "ERROR",
+                "7A" to "TREES",
+                "1D" to "PORCH",
+                "2D" to "MAJOR",
+                "3D" to "SIGHT",
+                "4D" to "WINGS",
+                "5D" to "SHELL"
+            )
+        ),
+        // #4 (Thu Lv 4 · Moderate, off=3) — A={1:SEA, 4:STAR, 5:WHOSE, 6:HINT, 7:ONE} | D={1:STONE, 2:EAST, 3:ARE, 4:SHIN, 5:WHO}
+        PuzzleDefinition(
+            id = 4,
+            title = "Tide & Stone",
+            editionTag = "Thu #4",
+            difficulty = "Moderate",
+            difficultyLevel = 4,
+            dayOfWeekName = "Thursday",
+            dayOffsetFromLaunch = 3,
+            gridRows = listOf(
+                "##SEA",
+                "#STAR",
+                "WHOSE",
+                "HINT#",
+                "ONE##"
+            ),
+            maxChecks = 3,
+            maxHints = 2,
+            wordleClueWord = "TRAIL",
+            acrossClues = mapOf(
+                1 to "Saltwater stretch dotted with a bobbing _____",
+                4 to "Distant bright light twinkling in the _____",
+                5 to "Question of which guest left this _____",
+                6 to "Subtle clue that nudges a stalled _____",
+                7 to "Single candle left standing on a _____"
+            ),
+            downClues = mapOf(
+                1 to "Weathered gray rock along a winding _____",
+                2 to "Direction where sunrise wakes the sleeping _____",
+                3 to "Plural verb linked with what they _____",
+                4 to "Front leg bone guarded by a soccer _____",
+                5 to "Prompt asking which person rang the _____"
+            ),
+            clueWordleWords = mapOf(
+                "1A" to "BUOYS",
+                "4A" to "NIGHT",
+                "5A" to "SCARF",
+                "6A" to "GUESS",
+                "7A" to "SLICE",
+                "1D" to "TRAIL",
+                "2D" to "COAST",
+                "3D" to "SHARE",
+                "4D" to "GUARD",
+                "5D" to "CHIME"
+            )
+        ),
+        // #5 (Fri Lv 5 · Tricky, off=4) — A={1:TWO, 4:ORAL, 5:GRAND, 6:ACID, 7:PAL} | D={1:TRAIL, 2:WAND, 3:OLD, 4:ORCA, 5:GAP}
+        PuzzleDefinition(
+            id = 5,
+            title = "Grand Trail",
+            editionTag = "Fri #5",
+            difficulty = "Tricky",
+            difficultyLevel = 5,
+            dayOfWeekName = "Friday",
+            dayOffsetFromLaunch = 4,
+            gridRows = listOf(
+                "##TWO",
+                "#ORAL",
+                "GRAND",
+                "ACID#",
+                "PAL##"
+            ),
+            maxChecks = 3,
+            maxHints = 2,
+            wordleClueWord = "RIDGE",
+            acrossClues = mapOf(
+                1 to "Pair of socks neatly folded in a _____",
+                4 to "Spoken exam delivered without a _____",
+                5 to "Sweeping staircase fitting a royal _____",
+                6 to "Tangy compound giving citrus its _____",
+                7 to "Trusted sidekick along a tricky _____"
+            ),
+            downClues = mapOf(
+                1 to "Narrow dirt path snaking through a _____",
+                2 to "Slim prop waved before a velvet _____",
+                3 to "Well-worn relic saved from an earlier _____",
+                4 to "Black-and-white swimmer gliding past a _____",
+                5 to "Unexpected pause before the final _____"
+            ),
+            clueWordleWords = mapOf(
+                "1A" to "STACK",
+                "4A" to "SHEET",
+                "5A" to "HOTEL",
+                "6A" to "SHARP",
+                "7A" to "QUEST",
+                "1D" to "RIDGE",
+                "2D" to "MAGIC",
+                "3D" to "WORLD",
+                "4D" to "WHALE",
+                "5D" to "SCENE"
+            )
+        ),
+        // #6 (Sat Lv 6 · Tough, off=5) — A={1:BIT, 4:WADE, 5:TOKEN, 6:AREA, 7:PER} | D={1:BAKER, 2:IDEA, 3:TEN, 4:WORE, 5:TAP}
+        PuzzleDefinition(
+            id = 6,
+            title = "Market Token",
+            editionTag = "Sat #6",
+            difficulty = "Tough",
+            difficultyLevel = 6,
+            dayOfWeekName = "Saturday",
+            dayOffsetFromLaunch = 5,
+            gridRows = listOf(
+                "##BIT",
+                "#WADE",
+                "TOKEN",
+                "AREA#",
+                "PER##"
+            ),
+            maxChecks = 3,
+            maxHints = 2,
+            wordleClueWord = "BREAD",
+            acrossClues = mapOf(
+                1 to "Tiny snippet shaved from a brass _____",
+                4 to "Step slowly through a shallow _____",
+                5 to "Round coin traded at a retro _____",
+                6 to "Measured floor span of a loft _____",
+                7 to "Rate word dividing total price by _____"
+            ),
+            downClues = mapOf(
+                1 to "Artisan pulling rye from a brick _____",
+                2 to "Sudden spark scribbled onto a pocket _____",
+                3 to "Round sum counted on a pair of _____",
+                4 to "Kept on a coat through an autumn _____",
+                5 to "Light knuckle knock upon a thick _____"
+            ),
+            clueWordleWords = mapOf(
+                "1A" to "PIECE",
+                "4A" to "CREEK",
+                "5A" to "BOOTH",
+                "6A" to "SPACE",
+                "7A" to "POUND",
+                "1D" to "BREAD",
+                "2D" to "PAPER",
+                "3D" to "HANDS",
+                "4D" to "CHILL",
+                "5D" to "DOORS"
+            )
+        ),
+        // #7 (Sun Lv 7 · Hardest, off=6) — A={1:CAP, 4:ROBE, 5:VAULT, 6:ACRE, 7:NET} | D={1:COURT, 2:ABLE, 3:PET, 4:RACE, 5:VAN}
+        PuzzleDefinition(
+            id = 7,
+            title = "Sunday Vault",
+            editionTag = "Sun #7",
+            difficulty = "Hardest",
+            difficultyLevel = 7,
+            dayOfWeekName = "Sunday",
+            dayOffsetFromLaunch = 6,
+            gridRows = listOf(
+                "##CAP",
+                "#ROBE",
+                "VAULT",
+                "ACRE#",
+                "NET##"
+            ),
+            maxChecks = 3,
+            maxHints = 2,
+            wordleClueWord = "BENCH",
+            acrossClues = mapOf(
+                1 to "Self-imposed ceiling curbing yearly _____",
+                4 to "Plush lounge wrap hung beside a _____",
+                5 to "Thick steel chamber sealing a priceless _____",
+                6 to "Surveyed parcel bordering a quiet _____",
+                7 to "Final tally once expenses leave the _____"
+            ),
+            downClues = mapOf(
+                1 to "Marble hall where rivals argue their _____",
+                2 to "Steady hand equal to an awkward _____",
+                3 to "Cuddly friend curling by a warm _____",
+                4 to "High-stakes sprint past the final _____",
+                5 to "Roomy hauler loaded for a cross-town _____"
+            ),
+            clueWordleWords = mapOf(
+                "1A" to "SPEND",
+                "4A" to "TOWEL",
+                "5A" to "RELIC",
+                "6A" to "FIELD",
+                "7A" to "GROSS",
+                "1D" to "BENCH",
+                "2D" to "STINT",
+                "3D" to "STOVE",
+                "4D" to "CURVE",
+                "5D" to "CRAFT"
+            )
+        ),
+        // #8 (Mon Lv 1 · Easiest, off=7) — A={1:EVE, 4:FLEA, 5:HABIT, 6:IRON, 7:DEW} | D={1:ELBOW, 2:VEIN, 3:EAT, 4:FARE, 5:HID}
+        PuzzleDefinition(
+            id = 8,
+            title = "Easy Warmup",
+            editionTag = "Mon #8",
+            difficulty = "Easiest",
+            difficultyLevel = 1,
+            dayOfWeekName = "Monday",
+            dayOffsetFromLaunch = 7,
+            gridRows = listOf(
+                "##EVE",
+                "#FLEA",
+                "HABIT",
+                "IRON#",
+                "DEW##"
+            ),
+            maxChecks = 3,
+            maxHints = 2,
+            wordleClueWord = "WRIST",
+            acrossClues = mapOf(
+                1 to "Calm night right before a festive _____",
+                4 to "Tiny jumper riding on a furry _____",
+                5 to "Helpful daily routine you do every _____",
+                6 to "Hot metal tool that presses a crisp _____",
+                7 to "Cool clear drops sitting on morning _____"
+            ),
+            downClues = mapOf(
+                1 to "Bendy joint connecting arm to _____",
+                2 to "Thin blue tube inside a leafy _____",
+                3 to "Take a tasty bite from a warm _____",
+                4 to "Money paid when boarding a city _____",
+                5 to "Tucked away safely inside a secret _____"
+            ),
+            clueWordleWords = mapOf(
+                "1A" to "PARTY",
+                "4A" to "PUPPY",
+                "5A" to "EARLY",
+                "6A" to "SHIRT",
+                "7A" to "GRASS",
+                "1D" to "WRIST",
+                "2D" to "PLANT",
+                "3D" to "LUNCH",
+                "4D" to "TRAIN",
+                "5D" to "CHEST"
+            )
+        ),
+        // #9 (Tue Lv 2 · Easy, off=8) — A={1:HOG, 4:LOVE, 5:PANEL, 6:EVER, 7:PAY} | D={1:HONEY, 2:OVER, 3:GEL, 4:LAVA, 5:PEP}
+        PuzzleDefinition(
+            id = 9,
+            title = "Sweet Drizzle",
+            editionTag = "Tue #9",
+            difficulty = "Easy",
+            difficultyLevel = 2,
+            dayOfWeekName = "Tuesday",
+            dayOffsetFromLaunch = 8,
+            gridRows = listOf(
+                "##HOG",
+                "#LOVE",
+                "PANEL",
+                "EVER#",
+                "PAY##"
+            ),
+            maxChecks = 3,
+            maxHints = 2,
+            wordleClueWord = "COMBS",
+            acrossClues = mapOf(
+                1 to "Chubby farm pig rolling in soft _____",
+                4 to "Warm feeling shared with a close _____",
+                5 to "Flat wooden board bolted onto a _____",
+                6 to "Word meaning at any single _____",
+                7 to "Hand over cash at the corner _____"
+            ),
+            downClues = mapOf(
+                1 to "Golden sweet syrup spun in wax _____",
+                2 to "Sitting directly above a white _____",
+                3 to "Cool wavy paste combed into neat _____",
+                4 to "Bright melted rock pouring down a _____",
+                5 to "Zippy energy boost after a quick _____"
+            ),
+            clueWordleWords = mapOf(
+                "1A" to "MUDDY",
+                "4A" to "HEART",
+                "5A" to "FENCE",
+                "6A" to "TIMES",
+                "7A" to "STORE",
+                "1D" to "COMBS",
+                "2D" to "CLOUD",
+                "3D" to "LOCKS",
+                "4D" to "SLOPE",
+                "5D" to "SNACK"
+            )
+        ),
+        // #10 (Wed Lv 3 · Gentle, off=9) — A={1:FIT, 4:PATH, 5:OUNCE, 6:ARCH, 7:KEY} | D={1:FANCY, 2:ITCH, 3:THE, 4:PURE, 5:OAK}
+        PuzzleDefinition(
+            id = 10,
+            title = "Crisp Measure",
+            editionTag = "Wed #10",
+            difficulty = "Gentle",
+            difficultyLevel = 3,
+            dayOfWeekName = "Wednesday",
+            dayOffsetFromLaunch = 9,
+            gridRows = listOf(
+                "##FIT",
+                "#PATH",
+                "OUNCE",
+                "ARCH#",
+                "KEY##"
+            ),
+            maxChecks = 3,
+            maxHints = 2,
+            wordleClueWord = "EVENT",
+            acrossClues = mapOf(
+                1 to "Feels healthy after a brisk morning _____",
+                4 to "Winding dirt walk winding through a _____",
+                5 to "Small unit measured on a kitchen _____",
+                6 to "Curved stone span above an old _____",
+                7 to "Shiny metal opener turning a front _____"
+            ),
+            downClues = mapOf(
+                1 to "Dressed up smartly for a formal _____",
+                2 to "Small tickle cured with a gentle _____",
+                3 to "Most common starter word before a _____",
+                4 to "Clean and simple like fresh spring _____",
+                5 to "Sturdy shade tree dropping a brown _____"
+            ),
+            clueWordleWords = mapOf(
+                "1A" to "RUNNY",
+                "4A" to "WOODS",
+                "5A" to "SCALE",
+                "6A" to "ENTRY",
+                "7A" to "LOCKS",
+                "1D" to "EVENT",
+                "2D" to "PINCH",
+                "3D" to "NOUNS",
+                "4D" to "WATER",
+                "5D" to "ACORN"
+            )
+        ),
+        // #11 (Thu Lv 4 · Moderate, off=10) — A={1:TEA, 4:SOAR, 5:ROAST, 6:ELSE, 7:DOT} | D={1:TOAST, 2:EASE, 3:ART, 4:SOLO, 5:RED}
+        PuzzleDefinition(
+            id = 11,
+            title = "Griddle Special",
+            editionTag = "Thu #11",
+            difficulty = "Moderate",
+            difficultyLevel = 4,
+            dayOfWeekName = "Thursday",
+            dayOffsetFromLaunch = 10,
             gridRows = listOf(
                 "##TEA",
                 "#SOAR",
@@ -67,6 +528,144 @@ object PuzzleCatalog {
                 "3D" to "FRAME",
                 "4D" to "STAGE",
                 "5D" to "APPLE"
+            )
+        ),
+        // #12 (Fri Lv 5 · Tricky, off=11) — A={1:MOB, 4:ZONE, 5:SINCE, 6:KNEE, 7:ICY} | D={1:MONEY, 2:ONCE, 3:BEE, 4:ZINC, 5:SKI}
+        PuzzleDefinition(
+            id = 12,
+            title = "Midnight Shift",
+            editionTag = "Fri #12",
+            difficulty = "Tricky",
+            difficultyLevel = 5,
+            dayOfWeekName = "Friday",
+            dayOffsetFromLaunch = 11,
+            gridRows = listOf(
+                "##MOB",
+                "#ZONE",
+                "SINCE",
+                "KNEE#",
+                "ICY##"
+            ),
+            maxChecks = 3,
+            maxHints = 2,
+            wordleClueWord = "CLERK",
+            acrossClues = mapOf(
+                1 to "Restless crowd gathered around a glowing _____",
+                4 to "Color-coded district flagged inside a _____",
+                5 to "Time marker stretching past a prior _____",
+                6 to "Pivot hinge cushioned below a running _____",
+                7 to "Glossy coating across a winter _____"
+            ),
+            downClues = mapOf(
+                1 to "Crisp bills counted by a cautious _____",
+                2 to "Fleeting instant never given a _____",
+                3 to "Striped pollinator tending a fragrant _____",
+                4 to "Pale silver element protecting steel from _____",
+                5 to "Curved runner gliding down a powdery _____"
+            ),
+            clueWordleWords = mapOf(
+                "1A" to "PLAZA",
+                "4A" to "METRO",
+                "5A" to "MONTH",
+                "6A" to "JOINT",
+                "7A" to "PORCH",
+                "1D" to "CLERK",
+                "2D" to "TWICE",
+                "3D" to "BLOOM",
+                "4D" to "RUSTY",
+                "5D" to "SLOPE"
+            )
+        ),
+        // #13 (Sat Lv 6 · Tough, off=12) — A={1:OWL, 4:CARE, 5:BAKED, 6:EVEN, 7:DEN} | D={1:OAKEN, 2:WREN, 3:LED, 4:CAVE, 5:BED}
+        PuzzleDefinition(
+            id = 13,
+            title = "Oaken Hearth",
+            editionTag = "Sat #13",
+            difficulty = "Tough",
+            difficultyLevel = 6,
+            dayOfWeekName = "Saturday",
+            dayOffsetFromLaunch = 12,
+            gridRows = listOf(
+                "##OWL",
+                "#CARE",
+                "BAKED",
+                "EVEN#",
+                "DEN##"
+            ),
+            maxChecks = 3,
+            maxHints = 2,
+            wordleClueWord = "WOODS",
+            acrossClues = mapOf(
+                1 to "Silent hunter scanning from a twilight _____",
+                4 to "Watchful tending offered to a fragile _____",
+                5 to "Slow-browned dish lifted from a sizzling _____",
+                6 to "Balanced score showing neither side is _____",
+                7 to "Tucked-away parlor fitted with a snug _____"
+            ),
+            downClues = mapOf(
+                1 to "Dark aged cask shaped from stout _____",
+                2 to "Bouncy songbird perched beside a mossy _____",
+                3 to "Guided others safely down a foggy _____",
+                4 to "Echoing grotto sheltering a quiet _____",
+                5 to "Soft quilt smoothed before a quiet _____"
+            ),
+            clueWordleWords = mapOf(
+                "1A" to "PERCH",
+                "4A" to "PLANT",
+                "5A" to "SHEET",
+                "6A" to "AHEAD",
+                "7A" to "COUCH",
+                "1D" to "WOODS",
+                "2D" to "BRUSH",
+                "3D" to "TRAIL",
+                "4D" to "BROOK",
+                "5D" to "SLEEP"
+            )
+        ),
+        // #14 (Sun Lv 7 · Hardest, off=13) — A={1:PRY, 4:FREE, 5:FLINT, 6:OUST, 7:GEM} | D={1:PRISM, 2:RENT, 3:YET, 4:FLUE, 5:FOG}
+        PuzzleDefinition(
+            id = 14,
+            title = "Sunday Flint",
+            editionTag = "Sun #14",
+            difficulty = "Hardest",
+            difficultyLevel = 7,
+            dayOfWeekName = "Sunday",
+            dayOffsetFromLaunch = 13,
+            gridRows = listOf(
+                "##PRY",
+                "#FREE",
+                "FLINT",
+                "OUST#",
+                "GEM##"
+            ),
+            maxChecks = 3,
+            maxHints = 2,
+            wordleClueWord = "LIGHT",
+            acrossClues = mapOf(
+                1 to "Coax loose a nailed board using a _____",
+                4 to "Unbound promise granting a clear _____",
+                5 to "Hard spark-stone tucked inside a scout _____",
+                6 to "Swiftly remove a rival from their _____",
+                7 to "Faceted treasure sparkling beneath a _____"
+            ),
+            downClues = mapOf(
+                1 to "Beveled glass block splitting bright _____",
+                2 to "Monthly obligation owed toward a corner _____",
+                3 to "Hedge word holding hope against an early _____",
+                4 to "Brick vent drawing smoke off a _____",
+                5 to "Low harbor cloud dimming a brass _____"
+            ),
+            clueWordleWords = mapOf(
+                "1A" to "LEVER",
+                "4A" to "SLATE",
+                "5A" to "POUCH",
+                "6A" to "CHAIR",
+                "7A" to "CROWN",
+                "1D" to "LIGHT",
+                "2D" to "SUITE",
+                "3D" to "DOUBT",
+                "4D" to "STOVE",
+                "5D" to "TORCH"
             )
         )
     )
