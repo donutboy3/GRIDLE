@@ -45,17 +45,17 @@ object PuzzleCatalog {
             wordleClueWord = "CRATE",
             acrossClues = mapOf(
                 1 to "Put two numbers together to find their _____",
-                4 to "Practice boxing lightly inside a gym _____",
-                5 to "Holding nothing inside a plain _____",
-                6 to "Part an actor plays inside a _____",
+                4 to "Practice boxing lightly before a big _____",
+                5 to "Having nothing left inside a clean _____",
+                6 to "Part an actor plays in a _____",
                 7 to "Years celebrated at a birthday _____"
             ),
             downClues = mapOf(
-                1 to "Crisp orchard fruit tucked inside a lunch _____",
-                2 to "Day printed clearly on a wall _____",
-                3 to "Without any drops of misty _____",
-                4 to "Hazy gray fog drifting over a big _____",
-                5 to "Long stretch of years in an old _____"
+                1 to "Crisp orchard fruit packed in a wooden _____",
+                2 to "Specific day shown on a planning _____",
+                3 to "Free of every last drop of _____",
+                4 to "Hazy gray fog hanging over a busy _____",
+                5 to "Long stretch of history kicked off by an _____"
             ),
             clueWordleWords = mapOf(
                 "1A" to "TOTAL",
@@ -65,9 +65,9 @@ object PuzzleCatalog {
                 "7A" to "PARTY",
                 "1D" to "CRATE",
                 "2D" to "CHART",
-                "3D" to "STEAM",
+                "3D" to "WATER",
                 "4D" to "METRO",
-                "5D" to "EPOCH"
+                "5D" to "EVENT"
             )
         ),
         // #2 (Tue Lv 2 · Easy, off=1) — A={1:ARC, 4:PLEA, 5:PLAIN, 6:EARN, 7:GYM} | D={1:ALARM, 2:REIN, 3:CAN, 4:PLAY, 5:PEG}
@@ -90,28 +90,28 @@ object PuzzleCatalog {
             maxHints = 2,
             wordleClueWord = "CLOCK",
             acrossClues = mapOf(
-                1 to "Curved line drawn like a bright _____",
+                1 to "Curved path traced by a playground _____",
                 4 to "Heartfelt request made by a worried _____",
-                5 to "Simple bagel without any fancy _____",
+                5 to "Unadorned, like a simple slice of _____",
                 6 to "Work hard each week to bring home _____",
-                7 to "Indoor place to lift a heavy _____"
+                7 to "Fitness room with racks and a weight _____"
             ),
             downClues = mapOf(
-                1 to "Loud morning bell beside your soft _____",
-                2 to "Leather strap that guides a brisk _____",
-                3 to "Metal lid that seals a soup _____",
-                4 to "Enjoy a lively board game at a _____",
-                5 to "Tiny wooden hook holding up a _____"
+                1 to "Loud buzzer ringing beside a bedside _____",
+                2 to "Leather strap used to steer a galloping _____",
+                3 to "Sealed metal cylinder sitting on a pantry _____",
+                4 to "Enjoy a lively board game around a _____",
+                5 to "Small wooden hook holding up your _____"
             ),
             clueWordleWords = mapOf(
                 "1A" to "SWING",
                 "4A" to "CHILD",
-                "5A" to "CREAM",
+                "5A" to "BREAD",
                 "6A" to "WAGES",
                 "7A" to "BENCH",
                 "1D" to "CLOCK",
                 "2D" to "HORSE",
-                "3D" to "CHAIN",
+                "3D" to "SHELF",
                 "4D" to "TABLE",
                 "5D" to "COATS"
             )
@@ -136,18 +136,18 @@ object PuzzleCatalog {
             maxHints = 2,
             wordleClueWord = "PORCH",
             acrossClues = mapOf(
-                1 to "Currently owns a shiny new _____",
-                4 to "Warning shout before swinging a _____",
-                5 to "Tall feather puff rising from a _____",
-                6 to "Simple crossword completed without a _____",
+                1 to "Owns and wears a shiny _____",
+                4 to "Golf warning shouted before a long _____",
+                5 to "Tall drifting trail of chimney _____",
+                6 to "Simple puzzle solved without a single _____",
                 7 to "Strong primate swinging through leafy _____"
             ),
             downClues = mapOf(
-                1 to "Cozy wooden home with a brick _____",
-                2 to "Marching troop led by a brave _____",
-                3 to "Spot something clearly with sharp _____",
-                4 to "Quickly wave a bird's feathered _____",
-                5 to "Small green seed hiding inside a _____"
+                1 to "Cozy home featuring a front _____",
+                2 to "Large fighting force led by a _____",
+                3 to "Spot something clearly using your _____",
+                4 to "Beat a pair of feathered _____",
+                5 to "Round green veggie rolling on a _____"
             ),
             clueWordleWords = mapOf(
                 "1A" to "WATCH",
@@ -159,7 +159,7 @@ object PuzzleCatalog {
                 "2D" to "MAJOR",
                 "3D" to "SIGHT",
                 "4D" to "WINGS",
-                "5D" to "SHELL"
+                "5D" to "PLATE"
             )
         ),
         // #4 (Thu Lv 4 · Moderate, off=3) — A={1:SEA, 4:STAR, 5:WHOSE, 6:HINT, 7:ONE} | D={1:STONE, 2:EAST, 3:ARE, 4:SHIN, 5:WHO}
@@ -182,18 +182,18 @@ object PuzzleCatalog {
             maxHints = 2,
             wordleClueWord = "TRAIL",
             acrossClues = mapOf(
-                1 to "Saltwater stretch dotted with a bobbing _____",
-                4 to "Distant bright light twinkling in the _____",
-                5 to "Question of which guest left this _____",
-                6 to "Subtle clue that nudges a stalled _____",
-                7 to "Single candle left standing on a _____"
+                1 to "Wide saltwater stretch marked by floating _____",
+                4 to "Bright distant light shining in the _____",
+                5 to "Word asking which guest left this _____",
+                6 to "Subtle nudge helping a stalled _____",
+                7 to "Lonely number counted in a single _____"
             ),
             downClues = mapOf(
-                1 to "Weathered gray rock along a winding _____",
-                2 to "Direction where sunrise wakes the sleeping _____",
-                3 to "Plural verb linked with what they _____",
-                4 to "Front leg bone guarded by a soccer _____",
-                5 to "Prompt asking which person rang the _____"
+                1 to "Weathered gray pebble beside a winding _____",
+                2 to "Direction where dawn lights up the _____",
+                3 to "Form of \"to be\" paired with a plural _____",
+                4 to "Lower front leg protected by a _____",
+                5 to "Word asking which visitor rang the _____"
             ),
             clueWordleWords = mapOf(
                 "1A" to "BUOYS",
@@ -203,7 +203,7 @@ object PuzzleCatalog {
                 "7A" to "SLICE",
                 "1D" to "TRAIL",
                 "2D" to "COAST",
-                "3D" to "SHARE",
+                "3D" to "GROUP",
                 "4D" to "GUARD",
                 "5D" to "CHIME"
             )
@@ -228,27 +228,27 @@ object PuzzleCatalog {
             maxHints = 2,
             wordleClueWord = "RIDGE",
             acrossClues = mapOf(
-                1 to "Pair of socks neatly folded in a _____",
-                4 to "Spoken exam delivered without a _____",
-                5 to "Sweeping staircase fitting a royal _____",
-                6 to "Tangy compound giving citrus its _____",
-                7 to "Trusted sidekick along a tricky _____"
+                1 to "Matching pair of socks folded into a _____",
+                4 to "Spoken test taken without a written _____",
+                5 to "Sweeping lobby befitting a luxury _____",
+                6 to "Sour compound behind a lemon's sharp _____",
+                7 to "Trusted companion throughout a long _____"
             ),
             downClues = mapOf(
-                1 to "Narrow dirt path snaking through a _____",
-                2 to "Slim prop waved before a velvet _____",
-                3 to "Well-worn relic saved from an earlier _____",
-                4 to "Black-and-white swimmer gliding past a _____",
-                5 to "Unexpected pause before the final _____"
+                1 to "Narrow dirt path winding along a high _____",
+                2 to "Slim stick waved before a clever _____",
+                3 to "Worn-down relic from an ancient _____",
+                4 to "Black-and-white swimmer often called a killer _____",
+                5 to "Brief awkward pause before the next _____"
             ),
             clueWordleWords = mapOf(
                 "1A" to "STACK",
                 "4A" to "SHEET",
                 "5A" to "HOTEL",
-                "6A" to "SHARP",
+                "6A" to "PUNCH",
                 "7A" to "QUEST",
                 "1D" to "RIDGE",
-                "2D" to "MAGIC",
+                "2D" to "TRICK",
                 "3D" to "WORLD",
                 "4D" to "WHALE",
                 "5D" to "SCENE"
@@ -274,18 +274,18 @@ object PuzzleCatalog {
             maxHints = 2,
             wordleClueWord = "BREAD",
             acrossClues = mapOf(
-                1 to "Tiny snippet shaved from a brass _____",
-                4 to "Step slowly through a shallow _____",
-                5 to "Round coin traded at a retro _____",
-                6 to "Measured floor span of a loft _____",
-                7 to "Rate word dividing total price by _____"
+                1 to "Tiny shaving chipped off a brass _____",
+                4 to "Walk slowly across a shallow _____",
+                5 to "Round metal coin traded at a fair _____",
+                6 to "Measured floor footprint inside a wide _____",
+                7 to "Rate word placed between price and each _____"
             ),
             downClues = mapOf(
-                1 to "Artisan pulling rye from a brick _____",
-                2 to "Sudden spark scribbled onto a pocket _____",
-                3 to "Round sum counted on a pair of _____",
-                4 to "Kept on a coat through an autumn _____",
-                5 to "Light knuckle knock upon a thick _____"
+                1 to "Craftsperson shaping fresh loaves of warm _____",
+                2 to "Sudden spark sketched quickly on scrap _____",
+                3 to "Exact count across a pair of open _____",
+                4 to "Kept a heavy coat on against the _____",
+                5 to "Light knuckle rap on heavy wooden _____"
             ),
             clueWordleWords = mapOf(
                 "1A" to "PIECE",
@@ -320,30 +320,30 @@ object PuzzleCatalog {
             maxHints = 2,
             wordleClueWord = "BENCH",
             acrossClues = mapOf(
-                1 to "Self-imposed ceiling curbing yearly _____",
-                4 to "Plush lounge wrap hung beside a _____",
-                5 to "Thick steel chamber sealing a priceless _____",
-                6 to "Surveyed parcel bordering a quiet _____",
-                7 to "Final tally once expenses leave the _____"
+                1 to "Self-imposed ceiling limiting how much you _____",
+                4 to "Plush lounge wrap hanging beside a bath _____",
+                5 to "Reinforced chamber guarding a priceless _____",
+                6 to "Surveyed parcel spanning a quiet _____",
+                7 to "Bottom-line profit kept after paying all _____"
             ),
             downClues = mapOf(
-                1 to "Marble hall where rivals argue their _____",
-                2 to "Steady hand equal to an awkward _____",
-                3 to "Cuddly friend curling by a warm _____",
-                4 to "High-stakes sprint past the final _____",
-                5 to "Roomy hauler loaded for a cross-town _____"
+                1 to "Marble chamber watched from the judge's _____",
+                2 to "Skilled enough to handle a demanding _____",
+                3 to "Affectionate companion curling by a warm _____",
+                4 to "High-stakes sprint rounding the final _____",
+                5 to "Roomy hauler packed full for long road _____"
             ),
             clueWordleWords = mapOf(
                 "1A" to "SPEND",
                 "4A" to "TOWEL",
                 "5A" to "RELIC",
                 "6A" to "FIELD",
-                "7A" to "GROSS",
+                "7A" to "COSTS",
                 "1D" to "BENCH",
-                "2D" to "STINT",
+                "2D" to "SHIFT",
                 "3D" to "STOVE",
                 "4D" to "CURVE",
-                "5D" to "CRAFT"
+                "5D" to "TOURS"
             )
         ),
         // #8 (Mon Lv 1 · Easiest, off=7) — A={1:EVE, 4:FLEA, 5:HABIT, 6:IRON, 7:DEW} | D={1:ELBOW, 2:VEIN, 3:EAT, 4:FARE, 5:HID}
@@ -366,23 +366,23 @@ object PuzzleCatalog {
             maxHints = 2,
             wordleClueWord = "WRIST",
             acrossClues = mapOf(
-                1 to "Calm night right before a festive _____",
-                4 to "Tiny jumper riding on a furry _____",
-                5 to "Helpful daily routine you do every _____",
-                6 to "Hot metal tool that presses a crisp _____",
-                7 to "Cool clear drops sitting on morning _____"
+                1 to "Quiet night right before a festive _____",
+                4 to "Tiny jumper hiding on a furry _____",
+                5 to "Helpful routine you keep up every _____",
+                6 to "Hot metal tool that flattens a wrinkled _____",
+                7 to "Cool clear drops resting on morning _____"
             ),
             downClues = mapOf(
-                1 to "Bendy joint connecting arm to _____",
-                2 to "Thin blue tube inside a leafy _____",
-                3 to "Take a tasty bite from a warm _____",
-                4 to "Money paid when boarding a city _____",
-                5 to "Tucked away safely inside a secret _____"
+                1 to "Joint in the middle between shoulder and _____",
+                2 to "Tiny vessel carrying water through a green _____",
+                3 to "Enjoy a tasty bite during midday _____",
+                4 to "Ticket price paid before boarding a city _____",
+                5 to "Tucked out of sight inside an old _____"
             ),
             clueWordleWords = mapOf(
                 "1A" to "PARTY",
                 "4A" to "PUPPY",
-                "5A" to "EARLY",
+                "5A" to "NIGHT",
                 "6A" to "SHIRT",
                 "7A" to "GRASS",
                 "1D" to "WRIST",
@@ -412,21 +412,21 @@ object PuzzleCatalog {
             maxHints = 2,
             wordleClueWord = "COMBS",
             acrossClues = mapOf(
-                1 to "Chubby farm pig rolling in soft _____",
-                4 to "Warm feeling shared with a close _____",
-                5 to "Flat wooden board bolted onto a _____",
-                6 to "Word meaning at any single _____",
-                7 to "Hand over cash at the corner _____"
+                1 to "Chubby farm pig rolling through a damp _____",
+                4 to "Warm affection felt deep inside your _____",
+                5 to "Flat wooden section nailed onto a backyard _____",
+                6 to "Word meaning once or across all _____",
+                7 to "Hand over money at the corner _____"
             ),
             downClues = mapOf(
-                1 to "Golden sweet syrup spun in wax _____",
-                2 to "Sitting directly above a white _____",
-                3 to "Cool wavy paste combed into neat _____",
-                4 to "Bright melted rock pouring down a _____",
-                5 to "Zippy energy boost after a quick _____"
+                1 to "Golden sweet nectar stored in wax _____",
+                2 to "Positioned directly above a fluffy white _____",
+                3 to "Clear styling paste combed into neat _____",
+                4 to "Glowing molten rock sliding down a steep _____",
+                5 to "Burst of energy following a quick _____"
             ),
             clueWordleWords = mapOf(
-                "1A" to "MUDDY",
+                "1A" to "MARSH",
                 "4A" to "HEART",
                 "5A" to "FENCE",
                 "6A" to "TIMES",
@@ -458,27 +458,27 @@ object PuzzleCatalog {
             maxHints = 2,
             wordleClueWord = "EVENT",
             acrossClues = mapOf(
-                1 to "Feels healthy after a brisk morning _____",
-                4 to "Winding dirt walk winding through a _____",
-                5 to "Small unit measured on a kitchen _____",
-                6 to "Curved stone span above an old _____",
-                7 to "Shiny metal opener turning a front _____"
+                1 to "In great shape after a lap on the _____",
+                4 to "Narrow dirt trail winding through quiet _____",
+                5 to "Small weight measured on a kitchen _____",
+                6 to "Curved stone doorway above a grand _____",
+                7 to "Shiny metal opener built for heavy _____"
             ),
             downClues = mapOf(
-                1 to "Dressed up smartly for a formal _____",
-                2 to "Small tickle cured with a gentle _____",
-                3 to "Most common starter word before a _____",
-                4 to "Clean and simple like fresh spring _____",
-                5 to "Sturdy shade tree dropping a brown _____"
+                1 to "Dressed up elegantly for a formal _____",
+                2 to "Light skin tickle eased by a soft _____",
+                3 to "Common article placed right before specific _____",
+                4 to "Clean and unmixed, like clear spring _____",
+                5 to "Sturdy shade tree that drops a brown _____"
             ),
             clueWordleWords = mapOf(
-                "1A" to "RUNNY",
+                "1A" to "TRACK",
                 "4A" to "WOODS",
                 "5A" to "SCALE",
                 "6A" to "ENTRY",
                 "7A" to "LOCKS",
                 "1D" to "EVENT",
-                "2D" to "PINCH",
+                "2D" to "BRUSH",
                 "3D" to "NOUNS",
                 "4D" to "WATER",
                 "5D" to "ACORN"
@@ -504,18 +504,18 @@ object PuzzleCatalog {
             maxHints = 2,
             wordleClueWord = "JELLY",
             acrossClues = mapOf(
-                1 to "Hot brewed leaf _____ in a mug",
-                4 to "Rise high like a graceful _____",
-                5 to "Slow-cook dinner on a hot _____",
-                6 to "Something _____ on the menu",
-                7 to "Tiny round mark like a _____"
+                1 to "Hot steeped leaf _____ poured into a mug",
+                4 to "Rise high overhead like a graceful _____",
+                5 to "Slow-cook a savory meal on a hot _____",
+                6 to "Something _____ waiting on the menu",
+                7 to "Tiny round mark shaped like a _____"
             ),
             downClues = mapOf(
-                1 to "Crispy warm bread topped with _____",
-                2 to "Gentle calm without a _____",
-                3 to "Painted work inside a bright _____",
-                4 to "Performed alone on a quiet _____",
-                5 to "Bright ruby hue of an _____"
+                1 to "Warm crispy bread topped with sweet _____",
+                2 to "Calm comfort free of any _____",
+                3 to "Painted work displayed inside a bright _____",
+                4 to "Performed alone upon a quiet _____",
+                5 to "Bright ruby hue of a ripe _____"
             ),
             clueWordleWords = mapOf(
                 "1A" to "DRINK",
@@ -550,18 +550,18 @@ object PuzzleCatalog {
             maxHints = 2,
             wordleClueWord = "CLERK",
             acrossClues = mapOf(
-                1 to "Restless crowd gathered around a glowing _____",
-                4 to "Color-coded district flagged inside a _____",
-                5 to "Time marker stretching past a prior _____",
-                6 to "Pivot hinge cushioned below a running _____",
-                7 to "Glossy coating across a winter _____"
+                1 to "Restless crowd surging across a bright _____",
+                4 to "Color-coded district mapped inside a _____",
+                5 to "Word counting forward from an earlier _____",
+                6 to "Hinged leg bend centered on a flexing _____",
+                7 to "Slick with frost, like a frozen winter _____"
             ),
             downClues = mapOf(
-                1 to "Crisp bills counted by a cautious _____",
-                2 to "Fleeting instant never given a _____",
-                3 to "Striped pollinator tending a fragrant _____",
-                4 to "Pale silver element protecting steel from _____",
-                5 to "Curved runner gliding down a powdery _____"
+                1 to "Crisp bills counted quickly by a bank _____",
+                2 to "On a single occasion, never _____",
+                3 to "Striped pollinator visiting a fragrant _____",
+                4 to "Pale silver metal keeping iron from turning _____",
+                5 to "Carve brisk turns down a snowy _____"
             ),
             clueWordleWords = mapOf(
                 "1A" to "PLAZA",
@@ -596,18 +596,18 @@ object PuzzleCatalog {
             maxHints = 2,
             wordleClueWord = "WOODS",
             acrossClues = mapOf(
-                1 to "Silent hunter scanning from a twilight _____",
-                4 to "Watchful tending offered to a fragile _____",
-                5 to "Slow-browned dish lifted from a sizzling _____",
-                6 to "Balanced score showing neither side is _____",
-                7 to "Tucked-away parlor fitted with a snug _____"
+                1 to "Silent night hunter watching from a high _____",
+                4 to "Gentle tending given to a fragile _____",
+                5 to "Browned golden on a hot oven _____",
+                6 to "Tied score meaning neither rival stands _____",
+                7 to "Cozy side parlor centered around a plush _____"
             ),
             downClues = mapOf(
-                1 to "Dark aged cask shaped from stout _____",
-                2 to "Bouncy songbird perched beside a mossy _____",
-                3 to "Guided others safely down a foggy _____",
-                4 to "Echoing grotto sheltering a quiet _____",
-                5 to "Soft quilt smoothed before a quiet _____"
+                1 to "Built of sturdy timber cut from deep _____",
+                2 to "Lively songbird darting through dense _____",
+                3 to "Guided travelers safely down a foggy _____",
+                4 to "Echoing stone grotto hiding a quiet _____",
+                5 to "Soft frame draped with quilts for deep _____"
             ),
             clueWordleWords = mapOf(
                 "1A" to "PERCH",
@@ -642,18 +642,18 @@ object PuzzleCatalog {
             maxHints = 2,
             wordleClueWord = "LIGHT",
             acrossClues = mapOf(
-                1 to "Coax loose a nailed board using a _____",
-                4 to "Unbound promise granting a clear _____",
-                5 to "Hard spark-stone tucked inside a scout _____",
-                6 to "Swiftly remove a rival from their _____",
-                7 to "Faceted treasure sparkling beneath a _____"
+                1 to "Wedge loose a stubborn lid using a _____",
+                4 to "Unburdened promise offering a clean _____",
+                5 to "Hard spark-stone carried in a camp _____",
+                6 to "Swiftly unseat a rival from their _____",
+                7 to "Faceted jewel gleaming inside a royal _____"
             ),
             downClues = mapOf(
-                1 to "Beveled glass block splitting bright _____",
-                2 to "Monthly obligation owed toward a corner _____",
-                3 to "Hedge word holding hope against an early _____",
-                4 to "Brick vent drawing smoke off a _____",
-                5 to "Low harbor cloud dimming a brass _____"
+                1 to "Cut glass triangle refracting bright _____",
+                2 to "Monthly fee paid toward a corner _____",
+                3 to "Short word signaling hope despite early _____",
+                4 to "Brick chimney shaft venting a hot _____",
+                5 to "Thick harbor mist dimming a brass _____"
             ),
             clueWordleWords = mapOf(
                 "1A" to "LEVER",
