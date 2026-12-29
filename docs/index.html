@@ -1408,7 +1408,8 @@
       }
 
       // Persistence
-      const STORE_KEY = "gridle_web_v1";
+      const STORE_KEY = "gridle_web_v2";
+      const STATS_RESET_EPOCH_MS = 1798564723000;
       function loadStore() {
         try {
           const raw = localStorage.getItem(STORE_KEY);
@@ -3497,6 +3498,26 @@
         }
       });
 
+      // Live Sunday 11:59 PM weekly rollover watcher
+      let lastObservedWeek = currentWeekIndex();
+      function checkWeeklyRollover() {
+        const wk = currentWeekIndex();
+        if (wk !== lastObservedWeek) {
+          lastObservedWeek = wk;
+          const nextP = getTodayPuzzle();
+          toast(`Week ${wk + 1} is live! ${nextP.tag} (${nextP.day}) unlocked`);
+          if (!isInCurrentWeek(currentPuzzle) && status !== "IN_PROGRESS") {
+            loadPuzzle(nextP);
+          }
+          if (modalRoot.innerHTML.includes("Next week generates")) openModal("archive");
+        }
+      }
+      setInterval(() => {
+        checkWeeklyRollover();
+        if (modalRoot.innerHTML.includes("Next week generates")) openModal("archive");
+      }, 15000);
+      document.addEventListener("visibilitychange", () => { if (!document.hidden) checkWeeklyRollover(); });
+
       // Boot
       loadPuzzle(getTodayPuzzle());
       startTimer();
@@ -3589,7 +3610,7 @@
               zenMode: !!x.zenMode,
               createdMs: x.createdAt && x.createdAt.toMillis ? x.createdAt.toMillis() : Date.now()
             };
-          }).sort((a, b) => b.createdMs - a.createdMs).slice(0, 200);
+          }).filter(item => item.createdMs >= 1798564723000).sort((a, b) => b.createdMs - a.createdMs).slice(0, 200);
           onData(items);
         }, onError);
       },
@@ -3606,27 +3627,6 @@
         }
       }));
     });
-  
-      // Live Sunday 11:59 PM weekly rollover watcher
-      let lastObservedWeek = currentWeekIndex();
-      function checkWeeklyRollover() {
-        const wk = currentWeekIndex();
-        if (wk !== lastObservedWeek) {
-          lastObservedWeek = wk;
-          const nextP = getTodayPuzzle();
-          toast(`Week ${wk + 1} is live! ${nextP.tag} (${nextP.day}) unlocked`);
-          if (!isInCurrentWeek(currentPuzzle) && status !== "IN_PROGRESS") {
-            loadPuzzle(nextP);
-          }
-          if (modalRoot.innerHTML.includes("Next week generates")) openModal("archive");
-        }
-      }
-      setInterval(() => {
-        checkWeeklyRollover();
-        if (modalRoot.innerHTML.includes("Next week generates")) openModal("archive");
-      }, 15000);
-      document.addEventListener("visibilitychange", () => { if (!document.hidden) checkWeeklyRollover(); });
-
-    </script>
+  </script>
 </body>
 </html>

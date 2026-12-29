@@ -25,6 +25,9 @@ interface GridleDao {
     @Query("DELETE FROM puzzle_progress WHERE puzzleId = :puzzleId")
     suspend fun deleteProgress(puzzleId: Int)
 
+    @Query("DELETE FROM puzzle_progress")
+    suspend fun clearAllProgress()
+
     @Query("SELECT * FROM app_preferences WHERE id = 1")
     fun observePreferences(): Flow<AppPreferencesEntity?>
 

@@ -51,6 +51,10 @@ class GridleRepository(private val dao: GridleDao) {
         dao.deleteProgress(puzzleId)
     }
 
+    suspend fun clearAllProgress() {
+        dao.clearAllProgress()
+    }
+
     suspend fun getPreferencesOnce(): AppPreferencesEntity {
         return dao.getPreferences() ?: AppPreferencesEntity()
     }
@@ -68,6 +72,7 @@ class GridleRepository(private val dao: GridleDao) {
                     it.status == PuzzleStatus.GAVE_UP
             }
             .filter { !it.isZenSession }
+            .filter { it.completedAtEpochMs >= PuzzleCatalog.STATS_RESET_EPOCH_MS }
             .sortedBy { it.completedAtEpochMs }
 
         val played = finished.size

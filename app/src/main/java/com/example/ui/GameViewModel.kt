@@ -229,6 +229,13 @@ class GameViewModel(
             }
 
             val initialPrefs = repository.preferences.first()
+            val allSaved = repository.allSavedProgress.first()
+            val hasStaleProgress = allSaved.values.any {
+                it.status != PuzzleStatus.IN_PROGRESS && it.completedAtEpochMs < PuzzleCatalog.STATS_RESET_EPOCH_MS
+            }
+            if (hasStaleProgress) {
+                repository.clearAllProgress()
+            }
             val startupPuzzle = PuzzleCatalog.getTodayPuzzle()
             loadPuzzleInternal(startupPuzzle.id, initialPrefs)
             _uiState.update {

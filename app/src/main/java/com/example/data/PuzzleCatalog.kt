@@ -24,6 +24,8 @@ object PuzzleCatalog {
     private const val DAY_MS = 24L * 60L * 60L * 1000L
     // Shift clock ahead 1 minute so Sunday 23:59:00 rolls straight into the upcoming Monday week.
     private const val ROLLOVER_LEAD_MS = 60L * 1000L
+    // Fresh launch reset timestamp (Dec 29, 2026 09:18:43 PST) — clears pre-launch beta stats & leaderboard.
+    const val STATS_RESET_EPOCH_MS = 1798564723000L
 
     fun initialize(context: Context) {
         WeeklyPuzzleGenerator.ensureLoaded(context.applicationContext)

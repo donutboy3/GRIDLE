@@ -179,7 +179,9 @@ class OnlineRepository(
                     snapshot.toObjects(
                         OnlineGameResult::class.java,
                         DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
-                    ).sortedByDescending { it.createdAt ?: Timestamp(0, 0) }
+                    ).filter {
+                        (it.createdAt?.toDate()?.time ?: 0L) >= com.example.data.PuzzleCatalog.STATS_RESET_EPOCH_MS
+                    }.sortedByDescending { it.createdAt ?: Timestamp(0, 0) }
                         .take(100)
                 }
                 .catch { error ->
