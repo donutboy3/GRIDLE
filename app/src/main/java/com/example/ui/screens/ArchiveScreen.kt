@@ -36,11 +36,16 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import kotlinx.coroutines.delay
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
@@ -60,7 +65,6 @@ import com.example.ui.theme.LocalGridleColors
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ArchiveScreen(
-    puzzles: List<PuzzleDefinition>,
     currentPuzzleId: Int,
     progressMap: Map<Int, SavedPuzzleState>,
     onSelectPuzzle: (Int) -> Unit,
@@ -68,11 +72,23 @@ fun ArchiveScreen(
 ) {
     BackHandler(onBack = onBack)
     val gridleColors = LocalGridleColors.current
-    val todayOffset = remember { PuzzleCatalog.daysSinceLaunch() }
+    var clockTick by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(15_000L)
+            clockTick = System.currentTimeMillis()
+        }
+    }
+    val todayOffset = remember(clockTick) { PuzzleCatalog.daysSinceLaunch() }
+    val activeWeekIdx = remember(todayOffset) { PuzzleCatalog.currentWeekIndex(todayOffset) }
+    val weekRange = remember(activeWeekIdx) { PuzzleCatalog.formatWeekRange(activeWeekIdx) }
+    val puzzles = remember(activeWeekIdx) { PuzzleCatalog.currentWeekPuzzles(todayOffset) }
     val todayPuzzle = remember(todayOffset) { PuzzleCatalog.getTodayPuzzle(todayOffset) }
     val publishedCount = remember(puzzles, todayOffset) {
         puzzles.count { PuzzleCatalog.isPublished(it, todayOffset) }
     }
+    val nextDropCountdown = remember(clockTick) { PuzzleCatalog.formatNextWeeklyDropCountdown() }
+    val nextDropLabel = remember(activeWeekIdx) { PuzzleCatalog.formatNextWeeklyDropLabel() }
 
     Scaffold(
         containerColor = gridleColors.canvas,
@@ -130,7 +146,7 @@ fun ArchiveScreen(
                                     .fillMaxWidth()
                                     .height(140.dp)
                             )
-                            val solvedTotal = progressMap.values.count { it.status == PuzzleStatus.WON }
+                            val solvedTotal = puzzles.count { progressMap[it.id]?.status == PuzzleStatus.WON }
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -144,14 +160,19 @@ fun ArchiveScreen(
                                 ) {
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(
-                                            text = "One Edition Every Day",
+                                            text = "Week ${activeWeekIdx + 1} · $weekRange",
                                             style = MaterialTheme.typography.titleMedium,
                                             color = MaterialTheme.colorScheme.onSurface
                                         )
                                         Text(
-                                            text = "$publishedCount published · Today: ${todayPuzzle.dayOfWeekName} (Lv ${todayPuzzle.difficultyLevel} · ${PuzzleCatalog.tierDescription(todayPuzzle.difficultyLevel)})",
+                                            text = "$publishedCount/7 live · Today: ${todayPuzzle.dayOfWeekName} (Lv ${todayPuzzle.difficultyLevel} · ${PuzzleCatalog.tierDescription(todayPuzzle.difficultyLevel)})",
                                             style = MaterialTheme.typography.bodySmall,
                                             color = gridleColors.mutedInk
+                                        )
+                                        Text(
+                                            text = "Next week generates $nextDropLabel · in $nextDropCountdown",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = gridleColors.wordleGreen
                                         )
                                     }
                                     Surface(

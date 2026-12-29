@@ -68,6 +68,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         com.example.game.WordleDictionary.ensureLoaded(applicationContext)
+        PuzzleCatalog.initialize(applicationContext)
         enableEdgeToEdge()
         setContent {
             GridleAppRoot()
@@ -264,7 +265,6 @@ private fun GridleSessionApp(
                             )
 
                             ActiveScreen.ARCHIVE -> ArchiveScreen(
-                                puzzles = PuzzleCatalog.puzzles,
                                 currentPuzzleId = state.puzzle.id,
                                 progressMap = state.allProgress,
                                 onSelectPuzzle = viewModel::openPuzzle,

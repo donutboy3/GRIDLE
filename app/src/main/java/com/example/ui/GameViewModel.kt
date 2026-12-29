@@ -345,13 +345,40 @@ class GameViewModel(
                         persistCurrentState()
                     }
                 }
+                scheduleTickCount++
+                if (scheduleTickCount % 15 == 0) {
+                    checkWeeklyRollover()
+                }
+            }
+        }
+    }
+
+    private var scheduleTickCount: Int = 0
+    private var lastObservedWeekIndex: Int = PuzzleCatalog.currentWeekIndex()
+
+    private fun checkWeeklyRollover() {
+        val currentWeek = PuzzleCatalog.currentWeekIndex()
+        if (currentWeek != lastObservedWeekIndex) {
+            lastObservedWeekIndex = currentWeek
+            val newToday = PuzzleCatalog.getTodayPuzzle()
+            val weekNum = currentWeek + 1
+            showToast(
+                "Week $weekNum is live! ${newToday.editionTag} (${newToday.dayOfWeekName}) unlocked",
+                isWarning = false
+            )
+            val state = _uiState.value
+            val onOldWeek = !PuzzleCatalog.isInCurrentWeek(state.puzzle)
+            if (onOldWeek && state.status != PuzzleStatus.IN_PROGRESS) {
+                openPuzzle(newToday.id)
             }
         }
     }
 
     fun setAppForeground(inForeground: Boolean) {
         isAppInForeground = inForeground
-        if (!inForeground) {
+        if (inForeground) {
+            checkWeeklyRollover()
+        } else {
             persistCurrentState()
         }
     }
@@ -415,6 +442,13 @@ class GameViewModel(
 
     fun openPuzzle(puzzleId: Int) {
         val target = PuzzleCatalog.getPuzzleById(puzzleId)
+        if (!PuzzleCatalog.isInCurrentWeek(target)) {
+            showToast(
+                "Only this week is published · Week ${PuzzleCatalog.currentWeekIndex() + 1}",
+                isWarning = true
+            )
+            return
+        }
         if (!PuzzleCatalog.isPublished(target)) {
             showToast(
                 "Unlocks ${PuzzleCatalog.formatPublishDate(target)} (${target.dayOfWeekName} · Lv ${target.difficultyLevel})",

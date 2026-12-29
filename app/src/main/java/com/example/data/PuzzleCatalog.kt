@@ -1,19 +1,18 @@
 package com.example.data
 
+import android.content.Context
 import com.example.data.model.PuzzleDefinition
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
 
 /**
- * Daily 2-week (14-puzzle) escalating schedule for Gridle.
- * One puzzle unlocks per day, ramping smoothly from Monday (Lv 1 · Easiest)
- * through Sunday (Lv 7 · Hardest). Since the catalog length (14) is a multiple
- * of 7, modulo wrapping keeps every weekday aligned with its difficulty tier.
+ * Infinite single-week-at-a-time publishing schedule for Gridle.
  *
- * Every clue contains a load-bearing, essential 5-letter Wordle keyword (`_____`)
- * validated against `res/raw/wordle_words.txt`, with zero overlapping grid words
- * across all 14 puzzles.
+ * - Only ONE week (7 puzzles, Monday Lv 1 Easiest -> Sunday Lv 7 Hardest) is published at a time.
+ * - Every Sunday at 11:59:00 PM local time, the next upcoming week's 7 puzzles are
+ *   deterministically generated and published infinitely via [WeeklyPuzzleGenerator].
+ * - Weeks 0–1 (#1–#14) remain curated for historical leaderboard/stats resolution.
  *
  * Launch epoch: Monday, December 14, 2026 (dayOffset = 0).
  */
@@ -22,6 +21,13 @@ object PuzzleCatalog {
     private const val LAUNCH_YEAR = 2026
     private const val LAUNCH_MONTH = Calendar.DECEMBER // 0-indexed
     private const val LAUNCH_DAY = 14 // Monday
+    private const val DAY_MS = 24L * 60L * 60L * 1000L
+    // Shift clock ahead 1 minute so Sunday 23:59:00 rolls straight into the upcoming Monday week.
+    private const val ROLLOVER_LEAD_MS = 60L * 1000L
+
+    fun initialize(context: Context) {
+        WeeklyPuzzleGenerator.ensureLoaded(context.applicationContext)
+    }
 
     val puzzles: List<PuzzleDefinition> = listOf(
         // #1 (Mon Lv 1 · Easiest, off=0) — A={1:ADD, 4:SPAR, 5:EMPTY, 6:ROLE, 7:AGE} | D={1:APPLE, 2:DATE, 3:DRY, 4:SMOG, 5:ERA}
@@ -688,39 +694,121 @@ object PuzzleCatalog {
             set(Calendar.MILLISECOND, 0)
         }
 
-    /** Exact whole-day offset from launch epoch (Mon, Dec 14, 2026) in local timezone. */
+    /** Applies the Sunday 11:59 PM rollover lead so Sun 23:59 becomes the upcoming Monday. */
+    private fun effectiveCalendar(now: Calendar = Calendar.getInstance()): Calendar =
+        (now.clone() as Calendar).apply {
+            timeInMillis += ROLLOVER_LEAD_MS
+        }
+
+    /**
+     * Exact whole-day offset from launch epoch (Mon, Dec 14, 2026) in local timezone,
+     * advancing at 11:59 PM each night for Sunday 11:59 PM weekly rollover.
+     */
     fun daysSinceLaunch(now: Calendar = Calendar.getInstance()): Int {
         val start = launchCalendar()
-        val today = midnightCalendar(now)
-        val diffMs = today.timeInMillis - start.timeInMillis
-        val dayMs = 24L * 60L * 60L * 1000L
+        val effective = midnightCalendar(effectiveCalendar(now))
+        val diffMs = effective.timeInMillis - start.timeInMillis
         // Round to absorb DST 23/25-hour transitions cleanly
-        return Math.round(diffMs.toDouble() / dayMs.toDouble()).toInt()
+        return Math.round(diffMs.toDouble() / DAY_MS.toDouble()).toInt()
     }
 
-    /** Returns true if the puzzle has reached its 1-per-day release date. */
+    /** 0-based active week index (advances every Sunday at 11:59:00 PM local time, infinitely). */
+    fun currentWeekIndex(todayOffset: Int = daysSinceLaunch()): Int =
+        if (todayOffset >= 0) todayOffset / 7 else 0
+
+    /** 0-based week index (Mon–Sun) for any puzzle. */
+    fun weekIndexForPuzzle(puzzle: PuzzleDefinition): Int =
+        (puzzle.dayOffsetFromLaunch / 7).coerceAtLeast(0)
+
+    /** Returns the 7 puzzles (Mon Lv1 .. Sun Lv7) for a specific week index (infinite). */
+    fun getWeekPuzzles(weekIndex: Int): List<PuzzleDefinition> {
+        val safeWeek = weekIndex.coerceAtLeast(0)
+        if (safeWeek < 2) {
+            val startIdx = safeWeek * 7
+            return puzzles.subList(startIdx, (startIdx + 7).coerceAtMost(puzzles.size))
+        }
+        val generated = WeeklyPuzzleGenerator.generateWeek(safeWeek)
+        if (generated.isNotEmpty()) return generated
+        // Fallback before raw bank loads (e.g. headless initialization)
+        val templateWeek = puzzles.subList(0, 7)
+        return templateWeek.mapIndexed { dayInWeek, base ->
+            val offset = safeWeek * 7 + dayInWeek
+            val id = offset + 1
+            base.copy(
+                id = id,
+                editionTag = "${base.dayOfWeekName.take(3)} #$id",
+                dayOffsetFromLaunch = offset
+            )
+        }
+    }
+
+    /** Strictly returns ONLY the single currently published week (7 puzzles). */
+    fun currentWeekPuzzles(todayOffset: Int = daysSinceLaunch()): List<PuzzleDefinition> =
+        getWeekPuzzles(currentWeekIndex(todayOffset))
+
+    /** True if the puzzle belongs to the single active published week. */
+    fun isInCurrentWeek(puzzle: PuzzleDefinition, todayOffset: Int = daysSinceLaunch()): Boolean =
+        weekIndexForPuzzle(puzzle) == currentWeekIndex(todayOffset)
+
+    /** Returns true if the puzzle belongs to the active week AND has reached its release day. */
     fun isPublished(puzzle: PuzzleDefinition, todayOffset: Int = daysSinceLaunch()): Boolean {
-        return puzzle.dayOffsetFromLaunch <= todayOffset
+        return isInCurrentWeek(puzzle, todayOffset) && puzzle.dayOffsetFromLaunch <= todayOffset
     }
 
-    /** Returns all puzzles released up through today. */
+    /** Returns all unlocked puzzles within the single active week. */
     fun publishedPuzzles(todayOffset: Int = daysSinceLaunch()): List<PuzzleDefinition> {
-        val unlocked = puzzles.filter { isPublished(it, todayOffset) }
+        val week = currentWeekPuzzles(todayOffset)
+        val unlocked = week.filter { it.dayOffsetFromLaunch <= todayOffset }
         return if (unlocked.isEmpty()) listOf(getTodayPuzzle(todayOffset)) else unlocked
     }
 
-    /** Returns today's scheduled daily puzzle (Monday=Lv1 .. Sunday=Lv7). */
+    /** Returns today's scheduled daily puzzle from the active week (Monday=Lv1 .. Sunday=Lv7). */
     fun getTodayPuzzle(todayOffset: Int = daysSinceLaunch()): PuzzleDefinition {
-        val mod = ((todayOffset % puzzles.size) + puzzles.size) % puzzles.size
-        return puzzles[mod]
+        val safeOff = todayOffset.coerceAtLeast(0)
+        val week = getWeekPuzzles(safeOff / 7)
+        return week[(safeOff % 7).coerceIn(0, week.lastIndex)]
     }
 
-    /** Formats a puzzle's publish date, e.g. "Mon, Dec 21". */
+    /** Exact epoch timestamp (ms) of the next Sunday 11:59:00 PM local weekly generation. */
+    fun nextWeeklyDropTimeMs(now: Calendar = Calendar.getInstance()): Long {
+        val nextWeek = currentWeekIndex(daysSinceLaunch(now)) + 1
+        return launchCalendar().apply {
+            add(Calendar.DAY_OF_MONTH, nextWeek * 7)
+            timeInMillis -= ROLLOVER_LEAD_MS
+        }.timeInMillis
+    }
+
+    /** Milliseconds remaining until the next Sunday 11:59 PM weekly puzzle drop. */
+    fun msUntilNextWeeklyDrop(now: Calendar = Calendar.getInstance()): Long =
+        (nextWeeklyDropTimeMs(now) - now.timeInMillis).coerceAtLeast(0L)
+
+    /** Human-readable countdown, e.g. "5d 18h 16m" or "12m 30s". */
+    fun formatNextWeeklyDropCountdown(now: Calendar = Calendar.getInstance()): String {
+        val totalSec = msUntilNextWeeklyDrop(now) / 1000L
+        val days = totalSec / 86400L
+        val hours = (totalSec % 86400L) / 3600L
+        val mins = (totalSec % 3600L) / 60L
+        val secs = totalSec % 60L
+        return when {
+            days > 0 -> "${days}d ${hours}h ${mins}m"
+            hours > 0 -> "${hours}h ${mins}m"
+            mins > 0 -> "${mins}m ${secs}s"
+            else -> "${secs}s"
+        }
+    }
+
+    /** Formats a puzzle's publish date, e.g. "Tue, Dec 29". */
     fun formatPublishDate(puzzle: PuzzleDefinition): String {
         val cal = launchCalendar().apply {
             add(Calendar.DAY_OF_MONTH, puzzle.dayOffsetFromLaunch)
         }
         return SimpleDateFormat("EEE, MMM d", Locale.getDefault()).format(cal.time)
+    }
+
+    /** Formats the exact upcoming Sunday drop date, e.g. "Sun, Jan 3 at 11:59 PM". */
+    fun formatNextWeeklyDropLabel(now: Calendar = Calendar.getInstance()): String {
+        val cal = Calendar.getInstance().apply { timeInMillis = nextWeeklyDropTimeMs(now) }
+        return "${SimpleDateFormat("EEE, MMM d", Locale.getDefault()).format(cal.time)} at 11:59 PM"
     }
 
     /** Label for the 7 weekday difficulty tiers (1 = Monday easiest .. 7 = Sunday hardest). */
@@ -735,18 +823,7 @@ object PuzzleCatalog {
         else -> "Daily"
     }
 
-    /** 0-based week index (Mon–Sun) from launch epoch. */
-    fun weekIndexForPuzzle(puzzle: PuzzleDefinition): Int =
-        (puzzle.dayOffsetFromLaunch / 7).coerceAtLeast(0)
-
-    /** 0-based current published week index. */
-    fun currentWeekIndex(todayOffset: Int = daysSinceLaunch()): Int {
-        val raw = (todayOffset / 7).coerceAtLeast(0)
-        val maxKnown = puzzles.maxOfOrNull { weekIndexForPuzzle(it) } ?: 0
-        return raw.coerceAtMost(maxKnown)
-    }
-
-    /** Formats a week's Mon–Sun date span, e.g. "Dec 21 – Dec 27". */
+    /** Formats a week's Mon–Sun date span, e.g. "Dec 28 – Jan 3". */
     fun formatWeekRange(weekIndex: Int): String {
         val fmt = SimpleDateFormat("MMM d", Locale.getDefault())
         val start = launchCalendar().apply { add(Calendar.DAY_OF_MONTH, weekIndex * 7) }
@@ -757,6 +834,12 @@ object PuzzleCatalog {
     val defaultPuzzleId: Int
         get() = getTodayPuzzle().id
 
-    fun getPuzzleById(id: Int): PuzzleDefinition =
-        puzzles.firstOrNull { it.id == id } ?: getTodayPuzzle()
+    /** Resolves ANY historical, current, or future puzzle ID deterministically (infinite). */
+    fun getPuzzleById(id: Int): PuzzleDefinition {
+        if (id < 1) return getTodayPuzzle()
+        val weekIdx = (id - 1) / 7
+        val dayInWeek = (id - 1) % 7
+        val week = getWeekPuzzles(weekIdx)
+        return week.getOrElse(dayInWeek) { getTodayPuzzle() }
+    }
 }
