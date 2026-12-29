@@ -236,7 +236,7 @@ fun GameScreen(
                             text = stringResource(R.string.app_name),
                             fontFamily = PlayfairDisplayFontFamily,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 26.sp,
+                            fontSize = 23.sp,
                             color = MaterialTheme.colorScheme.onBackground,
                             letterSpacing = (-0.5).sp
                         )
@@ -319,7 +319,7 @@ fun GameScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                        .padding(horizontal = 8.dp, vertical = 2.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
@@ -645,7 +645,7 @@ fun GameScreen(
                                 onNextClue = onNextClue,
                                 onToggleDirection = onToggleDirection,
                                 onOpenAllClues = onOpenAllClues,
-                                modifier = Modifier.padding(bottom = 10.dp),
+                                modifier = Modifier.padding(bottom = 6.dp),
                                 wordleClueWord = activeClue?.let { state.puzzle.wordleWordForClue(it.wordKey) },
                                 isWordleUnlocked = actUnlocked,
                                 wordleAttemptsLabel = actLabel,
