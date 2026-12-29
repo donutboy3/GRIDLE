@@ -14,7 +14,6 @@
     <string name="cd_all_clues">View all clues</string>
     <string name="cd_backspace">Delete letter</string>
     <string name="cd_submit_word">Check active word</string>
-    <string name="cd_theme_toggle">Toggle dark theme</string>
     <string name="cd_archive_banner">Editorial crossword and word tile banner</string>
 
     <string name="label_across">ACROSS</string>
@@ -47,8 +46,6 @@
     <string name="label_anonymous_name">anonymous</string>
     <string name="label_zen_mode">Zen Mode (Unlimited Checks)</string>
     <string name="label_zen_mode_desc">Relax and solve without a check limit. Streaks only count in Standard mode.</string>
-    <string name="label_dark_mode">Dark Paper Theme</string>
-    <string name="label_dark_mode_desc">Switch between warm broadsheet light and charcoal slate dark mode.</string>
     <string name="label_haptics">Haptic Feedback</string>
     <string name="label_haptics_desc">Subtle tactile vibrations for typing, checks, and locked letters.</string>
     <string name="label_clues_history_empty">Fill this word and tap CHECK for Wordle color feedback.</string>

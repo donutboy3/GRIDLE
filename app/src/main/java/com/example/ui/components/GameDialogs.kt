@@ -976,11 +976,9 @@ fun ResultDialog(
 fun SettingsDialog(
     playerName: String,
     isAnonymous: Boolean,
-    darkTheme: Boolean,
     zenMode: Boolean,
     hapticsEnabled: Boolean,
     onChangeName: () -> Unit,
-    onToggleDark: () -> Unit,
     onToggleZen: () -> Unit,
     onToggleHaptics: () -> Unit,
     onResetPuzzle: () -> Unit,
@@ -1066,13 +1064,6 @@ fun SettingsDialog(
                     }
                 }
 
-                SettingSwitchRow(
-                    title = stringResource(R.string.label_dark_mode),
-                    subtitle = stringResource(R.string.label_dark_mode_desc),
-                    checked = darkTheme,
-                    onToggle = onToggleDark,
-                    tag = "switch_dark_mode"
-                )
                 SettingSwitchRow(
                     title = stringResource(R.string.label_zen_mode),
                     subtitle = stringResource(R.string.label_zen_mode_desc),

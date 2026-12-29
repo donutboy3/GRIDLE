@@ -103,7 +103,6 @@ fun GameScreen(
     onSavePlayerName: (String) -> Unit,
     onOpenAllClues: () -> Unit,
     onCloseAllClues: () -> Unit,
-    onToggleDarkTheme: () -> Unit,
     onToggleZenMode: () -> Unit,
     onToggleHaptics: () -> Unit,
     onResetPuzzle: () -> Unit,
@@ -523,7 +522,7 @@ fun GameScreen(
                                             )
                                         }
                                     },
-                                    modifier = Modifier.padding(bottom = 12.dp)
+                                    modifier = Modifier.padding(bottom = 2.dp)
                                 )
                             }
 
@@ -610,7 +609,7 @@ fun GameScreen(
                         Column(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .padding(horizontal = 10.dp),
+                                .padding(horizontal = 4.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.SpaceBetween
                         ) {
@@ -631,7 +630,7 @@ fun GameScreen(
                                 },
                                 modifier = Modifier
                                     .weight(1f)
-                                    .padding(vertical = 6.dp)
+                                    .padding(horizontal = 6.dp, vertical = 4.dp)
                             )
 
                             val actCW = activeClue?.let { state.clueWordles[it.wordKey] }
@@ -645,7 +644,7 @@ fun GameScreen(
                                 onNextClue = onNextClue,
                                 onToggleDirection = onToggleDirection,
                                 onOpenAllClues = onOpenAllClues,
-                                modifier = Modifier.padding(bottom = 6.dp),
+                                modifier = Modifier.padding(start = 6.dp, end = 6.dp, bottom = 4.dp),
                                 wordleClueWord = activeClue?.let { state.puzzle.wordleWordForClue(it.wordKey) },
                                 isWordleUnlocked = actUnlocked,
                                 wordleAttemptsLabel = actLabel,
@@ -678,7 +677,7 @@ fun GameScreen(
                                     }
                                 },
                                 modifier = Modifier
-                                    .padding(bottom = 10.dp)
+                                    .padding(bottom = 2.dp)
                                     .windowInsetsPadding(WindowInsets.navigationBars)
                             )
                         }
@@ -755,14 +754,12 @@ fun GameScreen(
         SettingsDialog(
             playerName = state.playerName,
             isAnonymous = state.isAnonymous,
-            darkTheme = state.prefs.darkTheme,
             zenMode = state.prefs.zenMode,
             hapticsEnabled = state.prefs.hapticsEnabled,
             onChangeName = {
                 onCloseSettings()
                 onOpenChangeName()
             },
-            onToggleDark = onToggleDarkTheme,
             onToggleZen = onToggleZenMode,
             onToggleHaptics = onToggleHaptics,
             onResetPuzzle = onResetPuzzle,

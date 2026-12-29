@@ -338,7 +338,7 @@ fun WordleGateView(
                 onBackspace = onBackspace,
                 onCheck = onSubmit,
                 modifier = Modifier
-                    .padding(bottom = 10.dp)
+                    .padding(bottom = 2.dp)
                     .windowInsetsPadding(WindowInsets.navigationBars)
             )
         }

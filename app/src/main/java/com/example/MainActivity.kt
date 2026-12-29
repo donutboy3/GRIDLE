@@ -108,7 +108,7 @@ private fun GridleAppRoot(auth: FirebaseAuth = Firebase.auth) {
         }
 
         else -> {
-            GridleTheme(darkTheme = false) {
+            GridleTheme {
                 AuthScreen(
                     onAuthSuccess = { playAsAnonymous = false },
                     onPlayAnonymous = { playAsAnonymous = true }
@@ -183,7 +183,7 @@ private fun GridleSessionApp(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val feedState by viewModel.feedState.collectAsStateWithLifecycle()
 
-    GridleTheme(darkTheme = state.prefs.darkTheme) {
+    GridleTheme {
         Surface(
             modifier = Modifier.fillMaxSize(),
             color = LocalGridleColors.current.canvas
@@ -239,7 +239,6 @@ private fun GridleSessionApp(
                                 onSavePlayerName = viewModel::savePlayerName,
                                 onOpenAllClues = { viewModel.setAllCluesSheetVisible(true) },
                                 onCloseAllClues = { viewModel.setAllCluesSheetVisible(false) },
-                                onToggleDarkTheme = viewModel::toggleDarkTheme,
                                 onToggleZenMode = viewModel::toggleZenMode,
                                 onToggleHaptics = viewModel::toggleHaptics,
                                 onResetPuzzle = viewModel::resetCurrentPuzzle,

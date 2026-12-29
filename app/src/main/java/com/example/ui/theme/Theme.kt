@@ -3,7 +3,6 @@ package com.example.ui.theme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
-import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -57,28 +56,6 @@ private val LightGridleColors = GridleColors(
     hintGold = AmberBadge
 )
 
-private val DarkGridleColors = GridleColors(
-    canvas = CharcoalCanvas,
-    tileSurface = CharcoalSurface,
-    tileBorder = TileBorderDark,
-    gridFrame = GridLineDark,
-    blackSquare = BlackSquareDark,
-    activeWordBg = ActiveWordSkyDark,
-    activeCellBg = ActiveCellBlueDark,
-    activeCellBorder = ActiveCellBorderDark,
-    wordleGreen = WordleGreenDark,
-    wordleYellow = WordleYellowDark,
-    wordleAbsent = WordleAbsentDark,
-    wordleGreenSoft = WordleGreenSoftDark,
-    wordleYellowSoft = WordleYellowSoftDark,
-    onFeedback = Color.White,
-    keyBg = KeySurfaceDark,
-    onKey = KeyOnSurfaceDark,
-    mutedInk = CharcoalMutedInk,
-    warning = DangerCrimson,
-    hintGold = AmberBadge
-)
-
 val LocalGridleColors = staticCompositionLocalOf { LightGridleColors }
 
 private val LightColorScheme = lightColorScheme(
@@ -102,27 +79,6 @@ private val LightColorScheme = lightColorScheme(
     onError = Color.White
 )
 
-private val DarkColorScheme = darkColorScheme(
-    primary = WordleGreenDark,
-    onPrimary = Color.White,
-    primaryContainer = WordleGreenSoftDark,
-    onPrimaryContainer = CharcoalInk,
-    secondary = WordleYellowDark,
-    onSecondary = Color.White,
-    secondaryContainer = ActiveWordSkyDark,
-    onSecondaryContainer = CharcoalInk,
-    background = CharcoalCanvas,
-    onBackground = CharcoalInk,
-    surface = CharcoalSurface,
-    onSurface = CharcoalInk,
-    surfaceVariant = CharcoalElevated,
-    onSurfaceVariant = CharcoalMutedInk,
-    outline = TileBorderDark,
-    outlineVariant = Color(0xFF2E3035),
-    error = DangerCrimson,
-    onError = Color.White
-)
-
 private val GridleShapes = Shapes(
     small = RoundedCornerShape(8.dp),
     medium = RoundedCornerShape(14.dp),
@@ -131,15 +87,11 @@ private val GridleShapes = Shapes(
 
 @Composable
 fun GridleTheme(
-    darkTheme: Boolean,
     content: @Composable () -> Unit
 ) {
-    val scheme = if (darkTheme) DarkColorScheme else LightColorScheme
-    val gridleColors = if (darkTheme) DarkGridleColors else LightGridleColors
-
-    CompositionLocalProvider(LocalGridleColors provides gridleColors) {
+    CompositionLocalProvider(LocalGridleColors provides LightGridleColors) {
         MaterialTheme(
-            colorScheme = scheme,
+            colorScheme = LightColorScheme,
             typography = GridleTypography,
             shapes = GridleShapes,
             content = content

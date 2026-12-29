@@ -1087,12 +1087,6 @@ class GameViewModel(
         editor.apply()
     }
 
-    fun toggleDarkTheme() {
-        viewModelScope.launch {
-            repository.updatePreferences { it.copy(darkTheme = !it.darkTheme) }
-        }
-    }
-
     fun toggleZenMode() {
         viewModelScope.launch {
             val next = !_uiState.value.prefs.zenMode
